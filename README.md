@@ -34,6 +34,7 @@ An **AC6502** retro-style 8-bit computer based on the **65C02** microprocessor.
 - [Extra pins: `EXP0`–`EXP3` and `HRDB`](#extra-pins-exp0exp3-and-hrdb)
 - [Jumpers](#jumpers)
 - [Off-board headers](#off-board-headers)
+- [Bench](#bench)
 - [Libraries](#libraries)
 - [Bill of Materials](#bill-of-materials)
 - [License](#license)
@@ -270,6 +271,10 @@ The table lists every off-board header on each board's newest revision, read fro
 | DEV Board | 1.1 | J3 | `PANEL` | Pin header, 2×4, 2.54 mm | Four buttons on the case, each between its pin and ground: Run/Stop on pin 1, Step on pin 3, Clock on pin 5 and Reset on pin 7. Pins 2, 4, 6 and 8 are ground. Each button is wired across one of SW1–SW4, the board's own buttons. | SW1–SW4, if the case covers them. Both sets of buttons work if they stay. |
 
 <!-- End of off-board headers -->
+
+## Bench
+
+**[Bench](Bench/README.md)**: the log of every bench session on the DEV, with the sessions' raw logs, and a pointer to each session on another machine that used a board from this repository.
 
 ## Libraries
 `Libraries/`
