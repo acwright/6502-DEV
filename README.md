@@ -98,6 +98,17 @@ The main board hosting the Teensy 4.1. Provides 65C02 bus emulation, SD card sto
 
 The AV output board hosting a Teensy 4.0 and a 2.4" ILI9341 TFT LCD. Emulates a TMS9918A Video Display Processor and a MOS 6581 SID audio synthesizer, driven in real time via high-speed serial from the DEV Board. The DEV Board sends the same AV packets over USB at the same time, so a browser can render the output in parallel with this board — the two paths are simultaneous, not alternatives.
 
+**Joining it to the DEV Board:** four female-to-female jumper wires, the kind made for 2.54 mm pin headers, from the DEV Board's J2 (`SPI`) to this board's J2 (`SERIAL`). The link crosses over, and this board takes its 3.3 V power over the first wire:
+
+| DEV Board J2 | DEV Output Board J2 | Carries |
+|---|---|---|
+| 1, `3V3` | 1, `3V3` | This board's power |
+| 5, `CS1` (Teensy 4.1 pin 29, TX7) | 2, `RX` (Teensy 4.0 pin 0) | The video and sound packets, at 6 Mbps |
+| 3, `CS0` (Teensy 4.1 pin 28, RX7) | 3, `TX` (Teensy 4.0 pin 1) | Nothing yet: the DOB Display firmware doesn't send |
+| 8, `GND` | 4, `GND` | Ground |
+
+The DB Emulator uses the DEV Board's `CS0` and `CS1` pins as this serial link, so an SPI device on J2 can use `CS2` only.
+
 ### DEV LCD Board
 `Hardware/DEV LCD Board/`
 
