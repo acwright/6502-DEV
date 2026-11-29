@@ -21,7 +21,7 @@ Every revision of every board in this repository, and what is known about each. 
 | Board | Rev | Status | Label | Order | Ordered | Made from | Tindie stock | Size (mm) | Holes | Top panel | Enclosure | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | DEV Board | 1.0 | Made, matches order | **Tested** | Y68 | 2025-10-28 | `6502-COB 9b9e95d` | — | 100×100 | 6 mm | yes | — | symbol has pins the footprint lacks: J6 shield pads |
-| DEV Board | 1.1 | Drawn | **Proven design**: rev 1.0's circuit, except that J6's CC resistors pull up to `5V_HOST` (56 kΩ), as a USB-C host's should, where Rev 1.0 pulls them down. Nothing Rev 1.0 was tested with changes. Two designators moved |  |  |  | — | 100×100 | 6 mm | — | — | symbol has pins the footprint lacks: J6 shield pads |
+| DEV Board | 1.1 | Drawn | **Proven design**: rev 1.0's circuit, except that J6's CC resistors pull up to `5V_HOST` (56 kΩ), as a USB-C host's should, where Rev 1.0 pulls them down. Nothing Rev 1.0 was tested with changes. Two designators moved |  |  |  | — | 100×100 | 6 mm | yes | — | symbol has pins the footprint lacks: J6 shield pads |
 | DEV LCD Board | 1.0 | Made, matches order | **Tested** | Y80 | 2026-01-13 | `6502-COB 2a232e3` | — | 100×100 | 6 mm | yes | — | made as the COB LCD Board (6502-COB, order Y80): its silk says 6502 LCD BOARD |
 | DEV LCD Board | 1.1 | Drawn | **Proven design**: the DEV's name in the logo, JLCPCB's marker removed; silkscreen only |  |  |  | — | 100×100 | 6 mm | yes | — |  |
 | DEV Output Board | 1.0 | Made, matches order | **Tested** | Y88 | 2026-03-26 | `6502-COB ddaceb3` | — | 100×100 | 6 mm | yes | — | symbol has pins the footprint lacks: Teensy back-side pads |
