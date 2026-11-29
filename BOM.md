@@ -46,12 +46,14 @@ How to build each board, where it needs more than its parts list.
 
 <!-- Build notes: hand-written. Tools/bom/gen_bom.py keeps everything between these two markers. -->
 
+**Build guides:** each revision of the DEV has a printed guide for the whole computer, in `Docs/Build Guide/`: the [DEV Rev 1.0 Build Guide](Docs/Build%20Guide/Rev%201.0/DEV%20Build%20Guide.pdf) and the [DEV Rev 1.1 Build Guide](Docs/Build%20Guide/Rev%201.1/DEV%20Build%20Guide.pdf). Each follows these notes, step by step, with figures, the jumpers, the meter checks and the first power-on.
+
 **DEV Board**
 
 **Rev 1.0's limits:**
 - **Pull-ups:** fit 10kΩ for R1–R4, as the parts list says. Rev 1.0 was first drawn with 1kΩ there, and its files have said 10kΩ since 2026-11-04. With a 1kΩ pull-up, a device that pulls `IRQB` low sinks 5 mA, more than the 3.2 mA that the W65C22's and W65C21's IRQ outputs are rated for.
 
-**Building a Rev 1.0:** nothing to do, as built. Rev 1.1 moves two designators on the silkscreen, and pulls J6's CC pins up to `5V_HOST` through R9 and R10 (56 kΩ), as a USB-C host should; Rev 1.0 pulls them down to GND. A keyboard or controller through a USB-A adapter, or one that simply runs from VBUS, works on Rev 1.0, as tested. A device on a USB-C to USB-C cable that waits for a host's pull-up may stay off. To make a Rev 1.0 match Rev 1.1 (optional, not yet tried): lift the GND end of R9 and of R10 (pad 1, away from J6's CC tracks) off its pad, and wire both lifted ends to `5V_HOST` at J7 pin 1.
+**Building a Rev 1.0:** nothing to do, as built. Rev 1.1 moves two designators on the silkscreen, and pulls J6's CC pins up to `5V_HOST` through R9 and R10 (56 kΩ), as a USB-C host should; Rev 1.0 pulls them down to GND. A keyboard or controller through a USB-A adapter, or one that simply runs from VBUS, works on Rev 1.0, as tested. A device on a USB-C to USB-C cable that waits for a host's pull-up may stay off. To make a Rev 1.0 match Rev 1.1 (optional, not yet tried): lift the GND end of R9 and of R10 (pad 1, away from J6's CC tracks) off its pad, and wire both lifted ends to `5V_HOST` at J7 pin 1. The [DEV Rev 1.0 Build Guide](Docs/Build%20Guide/Rev%201.0/DEV%20Build%20Guide.pdf) has the pull-up check as change 1 and this optional change as change 2, each with a figure.
 
 **What it connects to:**
 - **`RESB`:** the DEV Board stands in for a Main Board, so it owns reset. The Teensy drives `RESB` onto the bus through U3, a level shifter that only sends signals out, so there's no `RESB` pull-up, and nothing else may pull `RESB` low. Connect a DEV only to a passive backplane, never to the COB Backplane Pro, whose reset circuit would pull against U3, and don't fit a card that pulls `RESB` low, such as the COB RTC Card.

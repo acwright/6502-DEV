@@ -1,0 +1,106 @@
+{
+ "rev10": {
+  "calls": [
+   {
+    "args": [
+     [
+      "DEV",
+      "DEV Board",
+      "1.0"
+     ],
+     [
+      "DEV",
+      "DEV Output Board",
+      "1.0"
+     ],
+     [
+      "DEV",
+      "DEV LCD Board",
+      "1.0"
+     ]
+    ],
+    "fn": "labels",
+    "sha1": "fd2160724d788ad07057ffd1a9b6679dcd4fb9a9"
+   },
+   {
+    "args": [
+     [
+      "DEV",
+      "DEV Board",
+      "1.0"
+     ],
+     [
+      "DEV",
+      "DEV Output Board",
+      "1.0"
+     ],
+     [
+      "DEV",
+      "DEV LCD Board",
+      "1.0"
+     ]
+    ],
+    "fn": "jumpers",
+    "sha1": "f048537e6f14f51c66026bfda69460250a2ef48a"
+   }
+  ],
+  "pages": 4,
+  "pdf": "Docs/Build Guide/Rev 1.0/DEV Build Guide.pdf",
+  "read": [
+   "6502-DEV/CAD/Images/DEV Board/Rev 1.0/Front.png"
+  ],
+  "sha1": "0d0d2d09c8f33a781568e749040cba513d0b8b33"
+ },
+ "rev11": {
+  "calls": [
+   {
+    "args": [
+     [
+      "DEV",
+      "DEV Board",
+      "1.1"
+     ],
+     [
+      "DEV",
+      "DEV Output Board",
+      "1.1"
+     ],
+     [
+      "DEV",
+      "DEV LCD Board",
+      "1.1"
+     ]
+    ],
+    "fn": "labels",
+    "sha1": "6c31af720bc7ddae51f067b85612162ca8d5fbde"
+   },
+   {
+    "args": [
+     [
+      "DEV",
+      "DEV Board",
+      "1.1"
+     ],
+     [
+      "DEV",
+      "DEV Output Board",
+      "1.1"
+     ],
+     [
+      "DEV",
+      "DEV LCD Board",
+      "1.1"
+     ]
+    ],
+    "fn": "jumpers",
+    "sha1": "e2aace9dbd9263f06361feb160b216dff0d83575"
+   }
+  ],
+  "pages": 3,
+  "pdf": "Docs/Build Guide/Rev 1.1/DEV Build Guide.pdf",
+  "read": [
+   "6502-DEV/CAD/Images/DEV Board/Rev 1.1/Front.png"
+  ],
+  "sha1": "33eb66e97bc89e6c067ee9c99e07493ee937291e"
+ }
+}

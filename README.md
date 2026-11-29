@@ -34,6 +34,7 @@ An **AC6502** retro-style 8-bit computer based on the **65C02** microprocessor.
 - [Extra pins: `EXP0`–`EXP3` and `HRDB`](#extra-pins-exp0exp3-and-hrdb)
 - [Jumpers](#jumpers)
 - [Off-board headers](#off-board-headers)
+- [Docs](#docs)
 - [Bench](#bench)
 - [Libraries](#libraries)
 - [Bill of Materials](#bill-of-materials)
@@ -271,6 +272,15 @@ The table lists every off-board header on each board's newest revision, read fro
 | DEV Board | 1.1 | J3 | `PANEL` | Pin header, 2×4, 2.54 mm | Four buttons on the case, each between its pin and ground: Run/Stop on pin 1, Step on pin 3, Clock on pin 5 and Reset on pin 7. Pins 2, 4, 6 and 8 are ground. Each button is wired across one of SW1–SW4, the board's own buttons. | SW1–SW4, if the case covers them. Both sets of buttons work if they stay. |
 
 <!-- End of off-board headers -->
+
+## Docs
+`Docs/`
+
+**Build guides** (PDF, for printing), one for each revision of the DEV, for the computer you are assembling:
+- **[DEV Rev 1.0 Build Guide](Docs/Build%20Guide/Rev%201.0/DEV%20Build%20Guide.pdf)**: the DEV Board, the DEV Output Board and the DEV LCD Board at Rev 1.0, which need nothing beyond their parts lists: a check of the DEV Board's pull-ups, and an optional, untried change to its USB-C port. Then the jumpers, the programmed parts and the first power-on.
+- **[DEV Rev 1.1 Build Guide](Docs/Build%20Guide/Rev%201.1/DEV%20Build%20Guide.pdf)**: the same boards at Rev 1.1. Rev 1.1 needs no hand work, and the guide says so: it gives the boards, the programmed parts, the meter check and the first power-on.
+
+`Tools/build-notes/make.py` builds both from the boards' PCB files and the guides' sources in `Tools/data/build-notes/`.
 
 ## Bench
 
