@@ -44,7 +44,7 @@ def power_on_page(G):
     ["Pin 3, CS0 (Teensy 4.1 pin 28, RX7)", "Pin 3, TX (Teensy 4.0 pin 1)", "Nothing yet: the DOB Display firmware doesn't send"],
     ["Pin 8, GND", "Pin 4, GND", "Ground"],
 ], ["150pt", "150pt", None])}
-<p style="margin-top:4pt">The DB Emulator uses the DEV Board's CS0 and CS1 pins as this serial link, so an SPI device on J2 can use CS2 only.</p>
+<p style="margin-top:4pt">The DB Emulator uses the DEV Board's CS0 and CS1 pins as this serial link, so an SPI device on J2 can use CS2 only. The Output Board's Teensy can be programmed over USB with the wires connected; its USB then also powers the DEV Board's Teensy, back through the 3V3 wire, but not the DEV Board's 5 V, so the DEV Board needs its own USB to run.</p>
 {h2(None, "First power-on")}
 {boxes("The microSD card in the Teensy 4.1, with <code>ROMs/BIOS.bin</code> on it.", "The DEV Output Board's J2 joined to the DEV Board's J2 by its four wires, as <i>Joining the DEV Board to the DEV Output Board</i> shows.", "USB from a computer to the Teensy 4.1. It powers the board.")}
 {boxes("A serial terminal on the Teensy's USB port, at 115200 baud, shows the emulator's banner and status. <code>R</code> runs or stops the emulator, and <code>S</code> steps one instruction when stopped.", "The DEV Output Board's TFT shows the BIOS's start screen, <code>-- 6502 BIOS v1.8 --</code> and <code>ENTER=BASIC  ESC=MONITOR</code>, as a TMS9918A would draw it, and its audio output plays the start-up beep. After about five seconds, or ENTER on a USB keyboard, BASIC starts.", "The buttons: RUN/STOP, STEP, the clock button that changes the frequency, and RESET.", "With Ethernet connected, the web control page answers at <code>http://6502.local/</code>.")}

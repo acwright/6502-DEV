@@ -109,6 +109,8 @@ The AV output board hosting a Teensy 4.0 and a 2.4" ILI9341 TFT LCD. Emulates a 
 
 The DB Emulator uses the DEV Board's `CS0` and `CS1` pins as this serial link, so an SPI device on J2 can use `CS2` only.
 
+This board's Teensy can be programmed over USB with the wires connected; that has caused no problems. Its USB then also powers the DEV Board's Teensy, back through the 3V3 wire, but not the DEV Board's 5 V, so the DEV Board needs its own USB to run.
+
 ### DEV LCD Board
 `Hardware/DEV LCD Board/`
 
