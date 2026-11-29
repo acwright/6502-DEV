@@ -1,0 +1,37 @@
+{
+ "_about": "How the DEV is put together: which boards, at which revision, where each sits on the plate and which way round, which tops sit on them, and where the printed parts go. Tools/cad/ reads it, with the family's standards in Tools/cad/standards.json. Positions are mm, looking down on the plate as the computer is used: x to the right, y towards the front, from the plate's back-left corner. A board's position is its own back-left corner as it sits on the plate; rot turns it from its PCB file, clockwise looking down.",
+ "machine": "DEV",
+ "drawing": {
+  "title": "DEV base plate: mounting drawing",
+  "subtitle": "Looking down on the plate, as the computer is used. All dimensions in mm.",
+  "notes": ["Both boards are turned 180° from their PCB files, with the DEV Board's bus connector to the left and its card slot toward the front."]
+ },
+ "builds": [
+  {
+   "name": "DEV",
+   "phrase": "the DEV",
+   "short": "Used by",
+   "boards": [
+    {"board": "DEV Board", "rev": "1.1", "at": [10, 10], "rot": 180, "hide_refs": true,
+     "top": {"generated": true, "draft": true, "also": ["1.0"],
+      "holes": [{"ref": "SW1", "d": 3.3, "why": "the Run/Stop button, under a printed Reset Button"},
+                {"ref": "SW2", "d": 3.3, "why": "the Step button, under a printed Reset Button"},
+                {"ref": "SW3", "d": 3.3, "why": "the Clock button, under a printed Reset Button"}]}},
+    {"board": "DEV Output Board", "rev": "1.1", "at": [120, 10], "rot": 180, "hide_refs": true,
+     "top": {"generated": true, "draft": true, "also": ["1.0"], "openings": [{"refs": ["U3"], "kind": "lcd", "why": "the LCD"}]}}
+   ]
+  }
+ ],
+ "off_plate": [
+  {"board": "DEV LCD Board", "rev": "1.1", "rot": 180, "top": {"generated": true, "draft": true, "also": ["1.0"]}}
+ ],
+ "printed_parts": [
+  {"name": "Corner", "holes": "corners", "builds": ["DEV"], "note": "Corners go on all four corners of the plate."}
+ ],
+ "hardware": {
+  "DEV Output Board": [["M2 × 10 standoff, female-female, for the LCD", 4], ["M2 × 6 pan head, for the LCD", 8], ["M2 washer, for the LCD", 4]]
+ },
+ "notes": [
+  "The LCD on the DEV Output Board: a standard socket and pin header, on female-female M2 × 10 standoffs with an M2 washer on each to make up the height. An M2 × 6 pan head goes in each end of each standoff, above the LCD and under the board."
+ ]
+}
