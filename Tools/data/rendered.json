@@ -5,5 +5,5 @@
  "DEV|DEV LCD Board|1.1": "8ec56f8930e8e64841c7b83d2355b5951cbab30f",
  "DEV|DEV Output Board|1.0": "0dd4dd585e78baa3cf5bdeaf2f03f20f8871235a",
  "DEV|DEV Output Board|1.1": "f9befeb709dfc22605575646d036f56695e710ff",
- "_about": "What each revision's PCB looked like when its images were rendered. Tools/board-images/render.py writes it, and derived-check.py compares."
+ "_about": "What each revision's PCB looked like when its images were rendered. Tools/board-images/render.py writes it, and forge check compares."
 }
