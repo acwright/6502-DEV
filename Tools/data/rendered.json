@@ -1,9 +1,0 @@
-{
- "DEV|DEV Board|1.0": "0a79885e59cdbcddaf3a2c87f72dd4039956b802",
- "DEV|DEV Board|1.1": "cf448971e9f494d0d87070d8252c707bbef35ac7",
- "DEV|DEV LCD Board|1.0": "f9fe11108b8c72774257ac1fe7ebd41a3ccc259d",
- "DEV|DEV LCD Board|1.1": "8ec56f8930e8e64841c7b83d2355b5951cbab30f",
- "DEV|DEV Output Board|1.0": "0dd4dd585e78baa3cf5bdeaf2f03f20f8871235a",
- "DEV|DEV Output Board|1.1": "f9befeb709dfc22605575646d036f56695e710ff",
- "_about": "What each revision's PCB looked like when its images were rendered. Tools/board-images/render.py writes it, and forge check compares."
-}

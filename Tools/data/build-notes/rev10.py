@@ -1,5 +1,5 @@
 """The DEV Rev 1.0 build guide: the DEV Board, the DEV Output Board and the DEV LCD Board at Rev 1.0. Tools/build-notes/
-make.py builds it into Docs/Build Guide/Rev 1.0/DEV Build Guide.pdf. The text follows BOM.md's build notes; the
+guides.py builds it into Docs/Build Guide/Rev 1.0/DEV Build Guide.pdf. The text follows BOM.md's build notes; the
 figures are drawn from the DEV Board's PCB file."""
 from guide import *  # noqa: F401,F403
 from figs import marked

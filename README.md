@@ -295,7 +295,7 @@ The table lists every off-board header on each board's newest revision, read fro
 - **[DEV Rev 1.0 Build Guide](Docs/Build%20Guide/Rev%201.0/DEV%20Build%20Guide.pdf)**: the DEV Board, the DEV Output Board and the DEV LCD Board at Rev 1.0, which need nothing beyond their parts lists: a check of the DEV Board's pull-ups, and an optional, untried change to its USB-C port. Then the jumpers, the programmed parts and the first power-on.
 - **[DEV Rev 1.1 Build Guide](Docs/Build%20Guide/Rev%201.1/DEV%20Build%20Guide.pdf)**: the same boards at Rev 1.1. Rev 1.1 needs no hand work, and the guide says so: it gives the boards, the programmed parts, the meter check and the first power-on.
 
-`Tools/build-notes/make.py` builds both from the boards' PCB files and the guides' sources in `Tools/data/build-notes/`.
+`Tools/forge/forge build` builds both (with `Tools/build-notes/`) from the boards' PCB files and the guides' sources in `Tools/data/build-notes/`.
 
 ## Bench
 

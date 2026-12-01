@@ -1,6 +1,6 @@
 """The DEV Rev 1.1 build guide: the DEV Board, the DEV Output Board and the DEV LCD Board at Rev 1.1. Rev 1.1 needs no
 hand work, so the guide gives the boards, the programmed parts, the meter check and the first power-on.
-Tools/build-notes/make.py builds it into Docs/Build Guide/Rev 1.1/DEV Build Guide.pdf."""
+Tools/build-notes/guides.py builds it into Docs/Build Guide/Rev 1.1/DEV Build Guide.pdf."""
 from guide import *  # noqa: F401,F403
 from _dev_common import boards_page, power_on_page
 
