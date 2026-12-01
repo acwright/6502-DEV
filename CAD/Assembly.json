@@ -1,34 +1,25 @@
 {
- "_about": "How the DEV is put together: which boards, at which revision, where each sits on the plate and which way round, which tops sit on them, and where the printed parts go. Tools/cad/ reads it, with the family's standards in Tools/cad/standards.json. Positions are mm, looking down on the plate as the computer is used: x to the right, y towards the front, from the plate's back-left corner. A board's position is its own back-left corner as it sits on the plate; rot turns it from its PCB file, clockwise looking down.",
+ "_about": "How the DEV is put together: which boards, at which revision, where each sits on the plate and which way round, and where the printed parts go. Tools/cad/ reads it, and each top's data file beside the top (CAD/Tops/, CAD/Enclosures/) is the top itself; plate_drawing.approved is the date the owner approved the plate's dimensioned drawing; with the family's standards in Tools/cad/standards.json. Positions are mm, looking down on the plate as the computer is used: x to the right, y towards the front, from the plate's back-left corner. A board's position is its own back-left corner as it sits on the plate; rot turns it from its PCB file, clockwise looking down.",
  "machine": "DEV",
  "drawing": {
   "title": "DEV base plate: mounting drawing",
   "subtitle": "Looking down on the plate, as the computer is used. All dimensions in mm.",
   "notes": ["Both boards are turned 180° from their PCB files, with the DEV Board's bus connector to the left and its card slot toward the front."]
  },
+ "plate_drawing": {"approved": "2026-11-29"},
  "builds": [
   {
    "name": "DEV",
    "phrase": "the DEV",
    "short": "Used by",
    "boards": [
-    {"board": "DEV Board", "rev": "1.1", "at": [10, 10], "rot": 180, "hide_refs": true,
-     "top": {"generated": true, "also": ["1.0"],
-      "holes": [{"ref": "SW1", "d": 3.3, "why": "the Run/Stop button, under a printed Reset Button"},
-                {"ref": "SW2", "d": 3.3, "why": "the Step button, under a printed Reset Button"},
-                {"ref": "SW3", "d": 3.3, "why": "the Clock button, under a printed Reset Button"}]}},
-    {"board": "DEV Output Board", "rev": "1.1", "at": [120, 10], "rot": 180, "hide_refs": true,
-     "top": {"generated": true, "also": ["1.0"], "openings": [{"refs": ["U3"], "kind": "lcd", "why": "the LCD"}]}}
+    {"board": "DEV Board", "rev": "1.1", "at": [10, 10], "rot": 180, "hide_refs": true},
+    {"board": "DEV Output Board", "rev": "1.1", "at": [120, 10], "rot": 180, "hide_refs": true}
    ]
   }
  ],
  "off_plate": [
-  {"board": "DEV LCD Board", "rev": "1.1", "rot": 180, "top": {"generated": true, "also": ["1.0"],
-   "openings": [{"block": {"name": "TFT window", "at": [6.99, 16.51], "size": [71.8, 52.49]}, "kind": "window", "margin": 0, "why": "the TFT's screen, as Fusion's top has it"},
-                {"block": {"name": "TFT notch", "at": [11.4, 69.0], "size": [4.6, 4.66]}, "kind": "window", "margin": 0, "why": "a notch beside D1, as Fusion's top has it"},
-                {"block": {"name": "TFT slot", "at": [79.49, 17.13], "size": [3, 51.26]}, "kind": "window", "margin": 0, "why": "a slot beside the TFT, as Fusion's top has it"},
-                {"block": {"name": "TFT slot", "at": [3.29, 17.13], "size": [3, 51.26]}, "kind": "window", "margin": 0, "why": "a slot beside the TFT, as Fusion's top has it"}],
-   "holes": [{"ref": "U2", "pads": 3.0, "why": "the TFT's mounting screws"}]}}
+  {"board": "DEV LCD Board", "rev": "1.1", "rot": 180}
  ],
  "printed_parts": [
   {"name": "Corner", "holes": "corners", "builds": ["DEV"], "note": "Corners go on all four corners of the plate."}
