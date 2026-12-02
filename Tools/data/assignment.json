@@ -100,7 +100,7 @@
  "DEV|DEV LCD Board|1.1|U3": "74HC138|DIP-16_W7.62mm",
  "DEV|DEV LCD Board|1.1|C1": "100nF|disc-p2.5",
  "DEV|DEV LCD Board|1.1|C3": "100nF|disc-p2.5",
- "DEV|DEV LCD Board|1.1|U1": "65C22|DIP-40_W15.24mm",
+ "DEV|DEV LCD Board|1.1|U1": "W65C22N|DIP-40_W15.24mm",
  "DEV|DEV LCD Board|1.1|C4": "100nF|disc-p2.5",
  "DEV|DEV LCD Board|1.1|D1": "schottky|D_DO-35_SOD27_P7.62mm_Horizontal",
  "DEV|DEV LCD Board|1.1|C2": "100nF|disc-p2.5",

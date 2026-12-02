@@ -74,6 +74,7 @@ What changed in each revision of each board, newest first. The table above has t
 - The board belongs to the DEV, so it moved here from 6502-COB, where it was the LCD Board (owner, 2026-11-13). Rev 1.1 carries its new name: the logo reads `6502 DEV LCD BOARD`, drawn by `Tools/logos/generate.py`, and sits on the top holes' line with its end 11.5 mm from the corner, as every logo on a revision not yet made does.
 - JLCPCB's order-number marker, `JLCJLCJLCJLC`, is gone from the silkscreen, as from every revision not yet made: JLCPCB stopped printing order numbers in May 2026 and asks for the text not to be there.
 - The silkscreen's revision reads Rev 1.1. The circuit, parts, copper, holes and outline are Rev 1.0's.
+- The silkscreen and the schematic name U1 `W65C22N`, the WDC part the parts list orders, where Rev 1.0's say `65C22` (2026-12-02). A W65C22S fits too: cut `JP1`, so its interrupt goes through the diode.
 
 **Rev 1.0**
 
