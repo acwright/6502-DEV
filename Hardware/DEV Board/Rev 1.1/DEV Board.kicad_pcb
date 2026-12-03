@@ -8833,6 +8833,17 @@
 			(uuid "45c0c4a4-5c87-4d69-914d-9c0ff28dd8f2")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/../../../Models/CR2032 Holder.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz -90 -0 -0)
+			)
+		)
 	)
 	(footprint "6502 Parts:6502 Card Slot"
 		(layer "F.Cu")
