@@ -142,7 +142,7 @@
 <text x="298" y="107.4" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">Corners go on all four corners of the plate.</text>
 <text x="298" y="113.1" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">Both boards are turned 180° from their PCB files, with the DEV Board's bus connector to the left and its</text>
 <text x="298" y="117" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">card slot toward the front.</text>
-<text x="298" y="122.7" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">The plate is a stack of three 3 mm clear acrylic layers, each cut from Plate.svg.</text>
+<text x="298" y="122.7" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">The plate is a stack of three 3 mm clear acrylic layers, each cut from DEV Multi-Board Plate.svg.</text>
 <text x="298" y="128.4" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">The SVG is drawn 1:1, so it can be printed at full size to check a plate.</text>
 <text x="298" y="138.1" font-size="4.2" text-anchor="start" fill="#16202c" font-weight="bold">Hardware</text>
 <text x="298" y="145.1" font-size="3.1" text-anchor="start" fill="#16202c" font-weight="bold">Part</text>
@@ -178,8 +178,8 @@
 <text x="298" y="241.1" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">standoffs with an M2 nylon washer on each to make up the height. An M2 × 6 nylon pan head goes in each</text>
 <text x="298" y="245" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">end of each standoff, above the LCD and under the board.</text>
 <text x="298" y="250.7" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">Rubber feet: one in the Ø10 recess under each Corner.</text>
-<text x="42" y="15" font-size="7.2" text-anchor="start" fill="#16202c" font-weight="bold">DEV base plate: mounting drawing</text>
+<text x="42" y="15" font-size="7.2" text-anchor="start" fill="#16202c" font-weight="bold">DEV Multi-Board Plate: mounting drawing</text>
 <text x="42" y="23" font-size="3.6" text-anchor="start" fill="#7b8794" font-weight="normal">Looking down on the plate, as the computer is used. All dimensions in mm.</text>
 <line x1="34" y1="276.6" x2="494" y2="276.6" stroke="#16202c" stroke-width="0.25"/>
-<text x="34" y="281.6" font-size="3" text-anchor="start" fill="#7b8794" font-weight="normal">6502-DEV · CAD/Drawings/Plate Mounting Drawing.svg · three layers of 3 mm clear acrylic</text>
+<text x="34" y="281.6" font-size="3" text-anchor="start" fill="#7b8794" font-weight="normal">6502-DEV · CAD/Drawings/DEV Multi-Board Plate Mounting Drawing.svg · three layers of 3 mm clear acrylic</text>
 <text x="494" y="281.6" font-size="3" text-anchor="end" fill="#7b8794" font-weight="normal">© 2026 A.C. Wright Design</text></svg>

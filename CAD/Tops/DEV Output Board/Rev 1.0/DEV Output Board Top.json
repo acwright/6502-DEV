@@ -40,7 +40,7 @@
    "Hardware/DEV Output Board/Rev 1.1/DEV Output Board.kicad_pcb",
    "Tools/cad/standards.json"
   ],
-  "placed_by": "CAD/Assembly.json",
+  "placed_by": "CAD/Parts/DEV Multi-Board Plate/DEV Multi-Board Plate.json",
   "notes": [
    "U2: opening reaches the board's edge, a notch in the outline"
   ]

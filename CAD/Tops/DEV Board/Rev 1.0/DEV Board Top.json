@@ -56,7 +56,7 @@
    "Hardware/DEV Board/Rev 1.1/DEV Board.kicad_pcb",
    "Tools/cad/standards.json"
   ],
-  "placed_by": "CAD/Assembly.json",
+  "placed_by": "CAD/Parts/DEV Multi-Board Plate/DEV Multi-Board Plate.json",
   "notes": [
    "J5: one side pulled back 0.25 mm to keep 3.5 mm round a mounting hole",
    "U4+J8: opening reaches the board's edge, a notch in the outline"

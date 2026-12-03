@@ -107,7 +107,7 @@
    "Hardware/DEV LCD Board/Rev 1.1/DEV LCD Board.kicad_pcb",
    "Tools/cad/standards.json"
   ],
-  "placed_by": "CAD/Assembly.json",
+  "placed_by": "CAD/Parts/DEV Multi-Board Plate/DEV Multi-Board Plate.json",
   "notes": [
    "J1: one side pulled back 0.25 mm to keep 3.5 mm round a mounting hole",
    "J3+J1+TFT window…: opening kept 3.5 mm clear of a mounting hole"
