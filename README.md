@@ -111,6 +111,8 @@ The DB Emulator uses the DEV Board's `CS0` and `CS1` pins as this serial link, s
 
 This board's Teensy can be programmed over USB with the wires connected; that has caused no problems. Its USB then also powers the DEV Board's Teensy, back through the 3V3 wire, but not the DEV Board's 5 V, so the DEV Board needs its own USB to run.
 
+**On the base plate,** it goes in the Backplane's place, on the same four holes. Its LCD sits in a standard socket, with a pin header, on four female-female M2 × 10 nylon standoffs, each with an M2 nylon washer to make up the height. An M2 × 6 nylon pan head goes in each end of each standoff (eight in all), above the LCD and under the board.
+
 ### DEV LCD Board
 `Hardware/DEV LCD Board/`
 
@@ -194,7 +196,7 @@ See [Firmware/DOB Display/README.md](./Firmware/DOB%20Display/README.md) for set
 
 **Top panels are versioned by board revision**, like `Hardware/`: `CAD/Tops/<Board>/Rev X/`. Each revision has its own complete folder, even when two revisions share the same files. `Parts/` holds the parts for a whole computer, not for one board, each in its own folder (`Parts/DEV Multi-Board Plate/`, `Parts/Corner/`), so it isn't versioned; a part kept in more than one repository, such as the Corner, is the same file in each. `Drawings/` holds the drawings: the plate's mounting drawing and the parts' dimensioned drawings.
 
-The base plate is the **DEV Multi-Board Plate**, in [`CAD/Parts/DEV Multi-Board Plate/`](CAD/Parts/DEV%20Multi-Board%20Plate/). Its [mounting drawing](CAD/Drawings/DEV%20Multi-Board%20Plate%20Mounting%20Drawing.png) ([SVG](CAD/Drawings/DEV%20Multi-Board%20Plate%20Mounting%20Drawing.svg)) shows where the DEV Board and the DEV Output Board mount on the base plate, with every hole's position and the hardware the build needs. The plate is a stack of three 3 mm acrylic layers.
+The base plate is the **DEV Multi-Board Plate**, in [`CAD/Parts/DEV Multi-Board Plate/`](CAD/Parts/DEV%20Multi-Board%20Plate/). Its [mounting drawing](CAD/Drawings/DEV%20Multi-Board%20Plate%20Mounting%20Drawing.png) ([SVG](CAD/Drawings/DEV%20Multi-Board%20Plate%20Mounting%20Drawing.svg)) shows where the DEV Board and a Backplane mount on the base plate, with every hole's position and the hardware the build needs. The Backplane is the standard passive one from [6502-COB](https://github.com/acwright/6502-COB). The DEV Output Board mounts on the same four holes, in its place. The plate is a stack of three 3 mm acrylic layers.
 
 Its [dimensioned drawing](CAD/Drawings/DEV%20Multi-Board%20Plate%20Drawing.png) ([SVG](CAD/Drawings/DEV%20Multi-Board%20Plate%20Drawing.svg)) is the plate as it is cut: its outline, every hole's position and size, and the material.
 
