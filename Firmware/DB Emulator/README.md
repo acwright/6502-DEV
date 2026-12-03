@@ -11,7 +11,7 @@ DB Emulator transforms a Teensy 4.1 into a powerful 65C02 computer system emulat
 - **Complete 65C02 CPU Emulation**: Accurate cycle-by-cycle emulation using [vrEmu6502](https://github.com/visrealm/vrEmu6502)
 - **Memory Management**: 
   - Base RAM: up to 32KB (configurable)
-  - Banked RAM: 32KB (default), up to 512KB with PSRAM installed
+  - Banked RAM: 512KB with a PSRAM chip on the Teensy, or 32KB without one (see [Build Flags](#build-flags))
   - ROM support (full 32KB `BIOS.bin` image; 24KB visible at `$A000-$FFFF` once I/O overlays `$8000-$9FFF`)
   - Cartridge loading — 16 KB flat, or 128 KB to 1 MB banked (Flash Cart), the larger sizes in PSRAM
 - **I/O Support**:
@@ -130,7 +130,7 @@ depends on them is meant to be caught.
 - **Optional**:
   - USB keyboard
   - USB joystick (Xbox 360/One)
-  - PSRAM chip (for extended memory support)
+  - PSRAM chip, 8 MB, on the Teensy's underside (for the RAM Card's full 512KB, and 512 KB and 1 MB cartridge images). Without one, take out `MEM_EXTMEM`: see [Build Flags](#build-flags)
 
 ### Software Requirements
 
@@ -209,6 +209,8 @@ build_flags =
     ; -D KEYBOARD_DEBUG     ; Enable keyboard debugging output
     -D MEM_EXTMEM           ; Use external PSRAM
 ```
+
+`MEM_EXTMEM` is on as the repository comes, and it puts the RAM Card's 512KB in the PSRAM chip. **On a Teensy with no PSRAM chip, remove it** from your board's section of `platformio.ini` before you build: the RAM Card is then 32KB in the Teensy's own RAM. Cartridge images don't depend on the flag: 32 KB, 128 KB and 256 KB images load without the chip, and the firmware refuses 512 KB and 1 MB images unless it finds one.
 
 ### SD Card Setup (Optional)
 
@@ -451,7 +453,7 @@ Forwards browser keyboard events to the emulator:
 **Problem**: Compilation errors with PSRAM
 
 **Solutions**:
-- Ensure `MEM_EXTMEM` flag matches your hardware configuration
+- Ensure the `MEM_EXTMEM` flag matches your hardware: on with a PSRAM chip fitted, removed without one
 - Check PSRAM wiring and connections
 
 ### Upload Issues
@@ -612,7 +614,7 @@ Enable debug flags in `platformio.ini` for verbose logging:
 
 - **Maximum Emulation Speed**: 1 MHz (Teensy 4.1 @ 600 MHz)
 - **Accurate Timing**: Down to microsecond precision
-- **Memory**: 32KB base RAM + 32KB banked RAM (default), up to 544KB total with PSRAM (32KB base + 512KB banked)
+- **Memory**: 32KB base RAM + 512KB banked RAM with a PSRAM chip (544KB total), or 32KB base + 32KB banked without one
 - **Storage**: Limited only by SD card size
 
 ## Related Documentation

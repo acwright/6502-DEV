@@ -55,6 +55,11 @@ How to build each board, where it needs more than its parts list.
 
 **Building a Rev 1.0:** nothing to do, as built. Rev 1.1 moves two designators on the silkscreen, and pulls J6's CC pins up to `5V_HOST` through R9 and R10 (56 kΩ), as a USB-C host should; Rev 1.0 pulls them down to GND. A keyboard or controller through a USB-A adapter, or one that simply runs from VBUS, works on Rev 1.0, as tested. A device on a USB-C to USB-C cable that waits for a host's pull-up may stay off. To make a Rev 1.0 match Rev 1.1 (optional, not yet tried): lift the GND end of R9 and of R10 (pad 1, away from J6's CC tracks) off its pad, and wire both lifted ends to `5V_HOST` at J7 pin 1. The [DEV Rev 1.0 Build Guide](Docs/Build%20Guide/Rev%201.0/DEV%20Build%20Guide.pdf) has the pull-up check as change 1 and this optional change as change 2, each with a figure.
 
+**Fitting the Teensy 4.1 (Rev 1.0 and Rev 1.1):** it plugs into two 1×24 sockets. Its USB host, Ethernet and clock battery (`VBAT`) are on pads inside its edge rows, so J6, J8 and BT1 do nothing until those pads are joined to the board, in one of two ways. Both build guides have the steps, the figures, the pin-to-pin wiring and the meter checks.
+- **Option 1, under the Teensy:** pin headers under it and 8.5 mm sockets on the board, for the edge rows, the USB host and the row with `VBAT`. For Ethernet, PJRC's [pins and socket](https://www.pjrc.com/store/header_socket_3x2.html), the socket under the Teensy and the longer pins on the board; J9's header is too short for this. The two boards end up about 11 mm apart. Choose this for a board with its top on, or in a case. J1, J7 and J9 aren't needed.
+- **Option 2, jumper wires:** headers on top of the Teensy, wired to J7 (`USB HOST`), J9 (`ETHERNET`) and J1 (`VBAT`, its `+`). It needs a second 2×3 2 mm header like J9, a 1×5 header and a single pin cut from the strip, six 2.54 mm female-to-female jumper wires, and six 2 mm ones or the ribbon cable from PJRC's [Ethernet kit](https://www.pjrc.com/store/ethernet_kit.html). Allow about 30 mm above the board for the plugs.
+- **The PSRAM chip** is optional, soldered to the smaller pads on the Teensy's underside before any header. With it, the RAM Card has its full 512 KB and every cartridge image loads, to 1 MB. Without it, the RAM Card has 32 KB, the 512 KB and 1 MB images are refused, and `-D MEM_EXTMEM` has to come out of `platformio.ini` before you build the firmware. It clears the board and option 1's headers.
+
 **What it connects to:**
 - **`RESB`:** the DEV Board stands in for a Main Board, so it owns reset. The Teensy drives `RESB` onto the bus through U3, a level shifter that only sends signals out, so there's no `RESB` pull-up, and nothing else may pull `RESB` low. Connect a DEV only to a passive backplane, never to the COB Backplane Pro, whose reset circuit would pull against U3, and don't fit a card that pulls `RESB` low, such as the COB RTC Card.
 
@@ -99,14 +104,21 @@ Cart files: [digikey.csv](BOM/DEV%20Board/Rev%201.1/digikey.csv), [mouser.csv](B
 | SW4 | 1 | Reset | TS-1187A-B-A-B |  |  | LCSC [C318884](https://www.lcsc.com/search?q=C318884) | Yes |
 | U1–U3, U5, U6 | 5 | SN74LVC4245APWR | Texas Instruments SN74LVC4245APWR | [296-12183-1-ND](https://www.digikey.com/en/products/filter?keywords=296-12183-1-ND) | [595-SN74LVC4245APWR](https://www.mouser.com/ProductDetail/595-SN74LVC4245APWR) | LCSC [C7859](https://www.lcsc.com/search?q=C7859) | Yes |
 | U4 | 1 | Teensy4.1 | Teensy4.1, Teensy41 |  |  | [PJRC](https://www.pjrc.com/store/teensy41.html) | |
+| U4 | 2 | | Pin socket 1×24, 2.54 mm, 8.5 mm tall | [S7022-ND](https://www.digikey.com/en/products/filter?keywords=S7022-ND) | [200-SSW12401TS](https://www.mouser.com/ProductDetail/200-SSW12401TS) |  | |
+| U4, option 1 | 2 | | Pin socket 1×5, 2.54 mm, 8.5 mm tall | [S6103-ND](https://www.digikey.com/en/products/filter?keywords=S6103-ND) | [200-SSW10501TS](https://www.mouser.com/ProductDetail/200-SSW10501TS) |  | |
+| U4, option 1 | 1 | | Pins and socket for the Teensy 4.1's Ethernet, 2×3, 2 mm, sold as a pair |  |  | [PJRC](https://www.pjrc.com/store/header_socket_3x2.html) | |
+| U4, optional | 1 | | AP Memory APS6404L-3SQR-SN, 8 MB PSRAM |  | [878-APS6404L-3SQR-SN](https://www.mouser.com/ProductDetail/878-APS6404L-3SQR-SN) | [PJRC](https://www.pjrc.com/store/psram.html) | |
 
 Pin headers are cut from strips, and the cart files count whole strips.
+
+The pin headers under the Teensy, two 1×24 and, for option 1, two 1×5, are cut from the strips. *Option 1* is the Teensy's USB host, Ethernet and clock battery joined to the board by pins and sockets under it. For option 2, jumper wires, take the option 1 rows out of your cart. The PSRAM chip is optional, and the Mouser cart includes it. See the build notes, *Fitting the Teensy 4.1*.
 
 - **BT1:** Retainer for a CR2032 cell. BAT-HLD-001-THM, on the tested boards, is obsolete; this is its listed continuation. Digi-Key has none in stock today.
 - **J5:** Male box header with a keying notch, for a 40-way ribbon cable.
 - **J6:** What LCSC C2988369 is. The footprint is HRO TYPE-C-31-M-12, and JLCPCB placed this part on the made boards.
 - **J8:** Replaces WIZnet J1B1211CCD, now discontinued, which older builds used. Its pinout, LEDs and pad positions match this footprint on the datasheet. No board has been built with it yet.
 - **J9:** Mouser sells Samtec TMM-103-01-T-D, the same 2 mm 2×3; its Adam Tech listing has a minimum of 10,000.
+- **U4:** The Teensy 4.1 with the Ethernet chip, not the `NE` version, which has none.
 
 ### DEV Board Rev 1.0
 
@@ -137,14 +149,21 @@ Cart files: [digikey.csv](BOM/DEV%20Board/Rev%201.0/digikey.csv), [mouser.csv](B
 | SW4 | 1 | Reset | TS-1187A-B-A-B |  |  | LCSC [C318884](https://www.lcsc.com/search?q=C318884) | |
 | U1–U3, U5, U6 | 5 | SN74LVC4245APWR | Texas Instruments SN74LVC4245APWR | [296-12183-1-ND](https://www.digikey.com/en/products/filter?keywords=296-12183-1-ND) | [595-SN74LVC4245APWR](https://www.mouser.com/ProductDetail/595-SN74LVC4245APWR) | LCSC [C7859](https://www.lcsc.com/search?q=C7859) | Yes |
 | U4 | 1 | Teensy4.1 | Teensy4.1, Teensy41 |  |  | [PJRC](https://www.pjrc.com/store/teensy41.html) | |
+| U4 | 2 | | Pin socket 1×24, 2.54 mm, 8.5 mm tall | [S7022-ND](https://www.digikey.com/en/products/filter?keywords=S7022-ND) | [200-SSW12401TS](https://www.mouser.com/ProductDetail/200-SSW12401TS) |  | |
+| U4, option 1 | 2 | | Pin socket 1×5, 2.54 mm, 8.5 mm tall | [S6103-ND](https://www.digikey.com/en/products/filter?keywords=S6103-ND) | [200-SSW10501TS](https://www.mouser.com/ProductDetail/200-SSW10501TS) |  | |
+| U4, option 1 | 1 | | Pins and socket for the Teensy 4.1's Ethernet, 2×3, 2 mm, sold as a pair |  |  | [PJRC](https://www.pjrc.com/store/header_socket_3x2.html) | |
+| U4, optional | 1 | | AP Memory APS6404L-3SQR-SN, 8 MB PSRAM |  | [878-APS6404L-3SQR-SN](https://www.mouser.com/ProductDetail/878-APS6404L-3SQR-SN) | [PJRC](https://www.pjrc.com/store/psram.html) | |
 
 Pin headers are cut from strips, and the cart files count whole strips.
+
+The pin headers under the Teensy, two 1×24 and, for option 1, two 1×5, are cut from the strips. *Option 1* is the Teensy's USB host, Ethernet and clock battery joined to the board by pins and sockets under it. For option 2, jumper wires, take the option 1 rows out of your cart. The PSRAM chip is optional, and the Mouser cart includes it. See the build notes, *Fitting the Teensy 4.1*.
 
 - **BT1:** Retainer for a CR2032 cell. BAT-HLD-001-THM, on the tested boards, is obsolete; this is its listed continuation. Digi-Key has none in stock today.
 - **J5:** Male box header with a keying notch, for a 40-way ribbon cable.
 - **J6:** What LCSC C2988369 is. The footprint is HRO TYPE-C-31-M-12, and JLCPCB placed this part on the made boards.
 - **J8:** Replaces WIZnet J1B1211CCD, now discontinued, which older builds used. Its pinout, LEDs and pad positions match this footprint on the datasheet. No board has been built with it yet.
 - **J9:** Mouser sells Samtec TMM-103-01-T-D, the same 2 mm 2×3; its Adam Tech listing has a minimum of 10,000.
+- **U4:** The Teensy 4.1 with the Ethernet chip, not the `NE` version, which has none.
 
 
 ## DEV LCD Board

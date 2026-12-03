@@ -6,6 +6,86 @@
    "R2": "10k|R_0805_2012Metric",
    "R3": "10k|R_0805_2012Metric",
    "R4": "10k|R_0805_2012Metric"
+  },
+  "extra": [
+   {
+    "part": "Pin socket 1×24, 2.54 mm, 8.5 mm tall",
+    "digikey": "S7022-ND",
+    "mouser": "200-SSW12401TS",
+    "qty": 2,
+    "refs": "U4",
+    "other": ""
+   },
+   {
+    "part": "Pin socket 1×5, 2.54 mm, 8.5 mm tall",
+    "digikey": "S6103-ND",
+    "mouser": "200-SSW10501TS",
+    "qty": 2,
+    "refs": "U4, option 1",
+    "other": ""
+   },
+   {
+    "part": "Pins and socket for the Teensy 4.1's Ethernet, 2×3, 2 mm, sold as a pair",
+    "digikey": "",
+    "mouser": "",
+    "qty": 1,
+    "refs": "U4, option 1",
+    "other": "https://www.pjrc.com/store/header_socket_3x2.html"
+   },
+   {
+    "part": "AP Memory APS6404L-3SQR-SN, 8 MB PSRAM",
+    "digikey": "",
+    "mouser": "878-APS6404L-3SQR-SN",
+    "qty": 1,
+    "refs": "U4, optional",
+    "other": "https://www.pjrc.com/store/psram.html"
+   }
+  ],
+  "strip": 58,
+  "note": "The pin headers under the Teensy, two 1×24 and, for option 1, two 1×5, are cut from the strips. *Option 1* is the Teensy's USB host, Ethernet and clock battery joined to the board by pins and sockets under it. For option 2, jumper wires, take the option 1 rows out of your cart. The PSRAM chip is optional, and the Mouser cart includes it. See the build notes, *Fitting the Teensy 4.1*.",
+  "notes": {
+   "U4": "The Teensy 4.1 with the Ethernet chip, not the `NE` version, which has none."
+  }
+ },
+ "DEV|DEV Board|1.1": {
+  "extra": [
+   {
+    "part": "Pin socket 1×24, 2.54 mm, 8.5 mm tall",
+    "digikey": "S7022-ND",
+    "mouser": "200-SSW12401TS",
+    "qty": 2,
+    "refs": "U4",
+    "other": ""
+   },
+   {
+    "part": "Pin socket 1×5, 2.54 mm, 8.5 mm tall",
+    "digikey": "S6103-ND",
+    "mouser": "200-SSW10501TS",
+    "qty": 2,
+    "refs": "U4, option 1",
+    "other": ""
+   },
+   {
+    "part": "Pins and socket for the Teensy 4.1's Ethernet, 2×3, 2 mm, sold as a pair",
+    "digikey": "",
+    "mouser": "",
+    "qty": 1,
+    "refs": "U4, option 1",
+    "other": "https://www.pjrc.com/store/header_socket_3x2.html"
+   },
+   {
+    "part": "AP Memory APS6404L-3SQR-SN, 8 MB PSRAM",
+    "digikey": "",
+    "mouser": "878-APS6404L-3SQR-SN",
+    "qty": 1,
+    "refs": "U4, optional",
+    "other": "https://www.pjrc.com/store/psram.html"
+   }
+  ],
+  "strip": 58,
+  "note": "The pin headers under the Teensy, two 1×24 and, for option 1, two 1×5, are cut from the strips. *Option 1* is the Teensy's USB host, Ethernet and clock battery joined to the board by pins and sockets under it. For option 2, jumper wires, take the option 1 rows out of your cart. The PSRAM chip is optional, and the Mouser cart includes it. See the build notes, *Fitting the Teensy 4.1*.",
+  "notes": {
+   "U4": "The Teensy 4.1 with the Ethernet chip, not the `NE` version, which has none."
   }
  }
 }

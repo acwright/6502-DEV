@@ -3,7 +3,7 @@ guides.py builds it into Docs/Build Guide/Rev 1.0/DEV Build Guide.pdf. The text 
 figures are drawn from the DEV Board's PCB file."""
 from guide import *  # noqa: F401,F403
 from figs import marked
-from _dev_common import boards_page, power_on_page
+from _dev_common import boards_page, power_on_page, teensy_pages
 
 GUIDE = {
     'computer': 'DEV',
@@ -43,4 +43,4 @@ def pages(G):
 ], ["86pt", "92pt", None, "150pt"])}
 {power_on_page(G)}
 '''
-    return [p1, boards_page(G), p3, p4]
+    return [p1, boards_page(G), p3, *teensy_pages(3), p4]
