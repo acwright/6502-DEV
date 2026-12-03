@@ -61,7 +61,13 @@ How to build each board, where it needs more than its parts list.
 - **The PSRAM chip** is optional, soldered to the smaller pads on the Teensy's underside before any header. With it, the RAM Card has its full 512 KB and every cartridge image loads, to 1 MB. Without it, the RAM Card has 32 KB, the 512 KB and 1 MB images are refused, and `-D MEM_EXTMEM` has to come out of `platformio.ini` before you build the firmware. It clears the board and option 1's headers: the tested Rev 1.0 has a PSRAM chip and option 1 together.
 
 **What it connects to:**
-- **`RESB`:** the DEV Board stands in for a Main Board, so it owns reset. The Teensy drives `RESB` onto the bus through U3, a level shifter that only sends signals out, so there's no `RESB` pull-up, and nothing else may pull `RESB` low. Connect a DEV only to a passive backplane, never to the COB Backplane Pro, whose reset circuit would pull against U3, and don't fit a card that pulls `RESB` low, such as the COB RTC Card.
+- **`RESB`:** the DEV Board stands in for a Main Board, so it owns reset. The Teensy drives `RESB` onto the bus through U3, a level shifter that only sends signals out, so there's no `RESB` pull-up, and nothing else may pull `RESB` low. Connect a DEV only to a passive backplane, never to the COB Backplane Pro, whose reset circuit would pull against U3.
+- **Not compatible** (all COB boards, every revision):
+  - **RTC Card:** its clock chip can pull `RESB` low against U3. The DEV's clock is the Teensy's own.
+  - **Clock Card:** it drives `PHI2` and pulls `RESB` low, and U3 drives both.
+  - **Clock Helper:** it halts and steps a real CPU through `RDY`. The DEV Board has its own Run/Stop and Step buttons.
+  - **Blinkenlights Card:** the DEV's CPU and memory are inside the Teensy and their traffic stays there, so the LEDs wouldn't show the program running.
+- **`BE`:** unsupported, because the DEV Board can't release the bus.
 
 **DEV LCD Board**
 

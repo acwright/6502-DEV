@@ -31,7 +31,8 @@ def boards_page(G):
     ["A microSD card, for the Teensy 4.1", "<code>ROMs/BIOS.bin</code>: BIOS 1.x, from the <code>v1.x</code> branch of 6502-BIOS. The DB Emulator is written for BIOS 1.x and can't run BIOS 2.x yet", "Format it FAT32, and make the folders <code>ROMs</code>, <code>Carts</code>, <code>Programs</code>, <code>Snapshots</code> and <code>WWW</code>. The firmware loads <code>ROMs/BIOS.bin</code> at start-up"],
 ], ["120pt", "150pt", None])}
 {h2(None, "What the DEV Board connects to")}
-<p>The DEV Board stands in for a Main Board, so it owns <code>RESB</code>. The Teensy drives <code>RESB</code> onto the bus through U3, a level shifter that only sends, so there is no <code>RESB</code> pull-up and nothing else may pull it low. Connect a DEV only to a passive backplane, never to the COB Backplane Pro, whose reset circuit would pull against U3, and don't fit a card that pulls <code>RESB</code> low, such as the COB RTC Card.</p>
+<p>The DEV Board stands in for a Main Board, so it owns <code>RESB</code>. The Teensy drives <code>RESB</code> onto the bus through U3, a level shifter that only sends, so there is no <code>RESB</code> pull-up and nothing else may pull it low. Connect a DEV only to a passive backplane, never to the COB Backplane Pro, whose reset circuit would pull against U3.</p>
+<p><b>Not compatible with the DEV Board</b> (all COB boards, every revision): the <b>RTC Card</b>, whose clock chip can pull <code>RESB</code> low against U3; the <b>Clock Card</b>, which drives <code>PHI2</code> and pulls <code>RESB</code> low; the <b>Clock Helper</b>, which halts a real CPU through <code>RDY</code> (use the DEV Board's Run/Stop and Step buttons); and the <b>Blinkenlights Card</b>, because the program's traffic stays inside the Teensy. <code>BE</code> is unsupported.</p>
 '''
 
 
