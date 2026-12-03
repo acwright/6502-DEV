@@ -52,7 +52,7 @@ def teensy_pages(n):
 {h2(None, "Fitting the Teensy 4.1")}
 <p>Buy the Teensy 4.1 <b>with the Ethernet chip</b>, not the NE version, which has none. It plugs into two 1×24 sockets on the DEV Board, on two 1×24 pin headers soldered under it. Its USB connector faces the board's edge, beside J8, the Ethernet jack.</p>
 <p>The edge pins don't carry everything. The USB host, Ethernet and the clock battery are on three groups of pads inside them (Figures {n} and {n + 1}), and <b>the USB jack (J6), the Ethernet jack (J8) and the battery holder (BT1) do nothing until those pads are joined to the DEV Board.</b> There are two ways:</p>
-{table(["", "Option 1: under the Teensy", "Option 2: jumper wires"], [
+{table(["", "Option 1: under the Teensy (tested)", "Option 2: jumper wires"], [
     ["How", "Pins and sockets under the Teensy meet the DEV Board's pads below them", "Headers on top of the Teensy, with wires to J7, J9 and J1 on the DEV Board"],
     ["Choose it for", "<b>Any board with its top on, or in a case.</b> Nothing stands above the Teensy and there are no loose wires", "A Teensy whose headers are already soldered on top, or a board on the bench"],
     ["Height", "The Teensy's board is about 13 mm above the DEV Board, and its USB and microSD sockets stand on that", "Allow about 30 mm above the DEV Board, for the plugs on the Teensy"],
@@ -70,6 +70,7 @@ def teensy_pages(n):
 """
     b = f"""
 {h2(None, "Option 1: pins and sockets under the Teensy")}
+<p><b>Tested:</b> the tested DEV Board Rev 1.0 is built this way. Rev 1.1 has the same pads in the same places.</p>
 {table(["Parts", "On the Teensy's underside", "On the DEV Board (U4)"], [
     ["Edge rows", "Two 1×24 pin headers, 2.54 mm", "Two 1×24 sockets, 2.54 mm, 8.5 mm tall"],
     ["USB host", "One 1×5 pin header, 2.54 mm", "One 1×5 socket, 2.54 mm, 8.5 mm tall"],
@@ -81,7 +82,7 @@ def teensy_pages(n):
        "Put every part in place without solder, and plug the Teensy in. It sits flat and level, its USB connector at the board's edge.",
        "With the boards still together, solder the DEV Board's parts from its back and the Teensy's from its top. Hold each part flat against its own board while you solder its first pin.")}
 {h2(None, "Option 2: jumper wires")}
-<p>Fit the 1×24 headers and sockets as in option 1. On <b>top</b> of the Teensy, solder a 1×5 pin header (2.54 mm) to the USB host pads, a 2×3 pin header (2 mm, the same part as J9) to the Ethernet pads, and one pin to VBAT. Solder them before the 1×24 headers. Then wire, with the power off:</p>
+<p>This wiring comes from the schematic, and has no test on record. Fit the 1×24 headers and sockets as in option 1. On <b>top</b> of the Teensy, solder a 1×5 pin header (2.54 mm) to the USB host pads, a 2×3 pin header (2 mm, the same part as J9) to the Ethernet pads, and one pin to VBAT. Solder them before the 1×24 headers. Then wire, with the power off:</p>
 {table(["Teensy 4.1 pad", "DEV Board", "Wires"], [
     ["USB host: 5V, D−, D+, GND, GND, with 5V nearest the Teensy's USB connector", "J7: pin 1 5V, pin 2 D−, pin 3 D+, pin 4 GND, pin 5 GND", "Five female-to-female, 2.54 mm, in the same order"],
     ["Ethernet: RX+, RX−, LED, GND, TX−, TX+, as Figure %d shows" % n, "J9: pin 1 RX+, pin 2 RX−, pin 3 LED, pin 4 GND, pin 5 TX−, pin 6 TX+", "Six female-to-female, 2 mm, or the 6-way ribbon cable from PJRC's Ethernet kit, turned so that RX+ meets RX+"],

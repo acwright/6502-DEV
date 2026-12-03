@@ -95,8 +95,8 @@ The main board hosting the Teensy 4.1. Provides 65C02 bus emulation, SD card sto
 
 **Fitting the Teensy 4.1.** Use the version with the Ethernet chip, not the `NE` version. Its USB host, Ethernet and clock battery are on pads inside its edge rows, so the board's USB jack (J6), Ethernet jack (J8) and battery holder (BT1) work only once those pads are joined to the board. There are two ways:
 
-1. **Under the Teensy:** pins and sockets that meet the board's pads below, with the two boards about 11 mm apart. Ethernet needs PJRC's [Pins & Socket for Teensy 4.1 Ethernet](https://www.pjrc.com/store/header_socket_3x2.html). Choose this for a board with its top on, or in a case.
-2. **Jumper wires:** headers on top of the Teensy, wired to the board's `USB HOST` (J7), `ETHERNET` (J9) and `VBAT` (J1) headers.
+1. **Under the Teensy:** pins and sockets that meet the board's pads below, with the two boards about 11 mm apart. Ethernet needs PJRC's [Pins & Socket for Teensy 4.1 Ethernet](https://www.pjrc.com/store/header_socket_3x2.html). Choose this for a board with its top on, or in a case. **Tested:** the tested Rev 1.0 is built this way.
+2. **Jumper wires:** headers on top of the Teensy, wired to the board's `USB HOST` (J7), `ETHERNET` (J9) and `VBAT` (J1) headers. This has no test on record.
 
 An 8 MB PSRAM chip on the Teensy's underside is optional. The RAM Card's full 512 KB and the 512 KB and 1 MB cartridge images need it, and the firmware is built differently without it. The steps, the wiring and the checks are in *Fitting the Teensy 4.1* in the build guides ([Rev 1.0](Docs/Build%20Guide/Rev%201.0/DEV%20Build%20Guide.pdf), [Rev 1.1](Docs/Build%20Guide/Rev%201.1/DEV%20Build%20Guide.pdf)), and the parts are in [BOM.md](BOM.md).
 
