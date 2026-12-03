@@ -61,12 +61,12 @@ def teensy_pages(n):
 <p style="margin-top:4pt">You can mix the two, one group each way. Connect only one device to the USB host and one Ethernet cable: J6 and J7 are the same port, and so are J8 and J9. Fit only one battery: BT1 and J1 are joined.</p>
 <div class="two"><div>{fig(marked('dev', usb + eth, margin=2, min_w=22, size=.8, max_h='2.1in'), f"<b>Figure {n}.</b> The USB host (red) and Ethernet (blue) pads, seen from above, the Teensy's USB connector at the bottom.")}{fig(marked('dev', bat, margin=2, min_w=22, size=.9, max_h='1in'), f"<b>Figure {n + 1}.</b> The row with VBAT, at the other end, beside the microSD socket. The other two are PROGRAM and ON/OFF.")}</div>{fig(marked('dev', far, margin=5, size=3, max_h='3.1in'), f"<b>Figure {n + 2}.</b> The same pads, and the header each group goes to in option 2. The silkscreen names the pins of J7 and J9, and J1's + and −.")}</div>
 {h2(None, "The PSRAM chip")}
-<p>An 8 MB PSRAM chip (AP Memory APS6404L-3SQR-SN, or PJRC's) goes on the Teensy's underside, under the microSD socket: on the <b>smaller</b> of the two sets of pads, pin 1 at the printed dot. It is under 2 mm tall, so it clears the DEV Board, which has no parts below it, and option 1's headers. Solder it before any header.</p>
+<p>An 8 MB PSRAM chip (AP Memory APS6404L-3SQR-SN, or PJRC's) goes on the Teensy's underside, under the microSD socket: on the <b>smaller</b> of the two sets of pads, pin 1 at the printed dot. It clears the DEV Board and option 1's headers: <b>the tested Rev 1.0 has both.</b> Solder it before any header.</p>
 {table(["", "With the chip", "Without it"], [
     ["RAM Card (IO 1 and IO 2)", "512 KB", "32 KB"],
     ["Cartridge images", "Every size, to 1 MB", "32 KB, 128 KB and 256 KB. The firmware refuses 512 KB and 1 MB"],
     ["The firmware", "As it comes", "Remove <code>-D MEM_EXTMEM</code> from <code>[env:devboard_1]</code> in <code>platformio.ini</code> before you build it. Left in, the RAM Card's memory is in the missing chip"],
-], ["110pt", "110pt", None])}
+], ["135pt", "100pt", None])}
 """
     b = f"""
 {h2(None, "Option 1: pins and sockets under the Teensy")}
