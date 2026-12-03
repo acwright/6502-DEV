@@ -152,30 +152,32 @@
 <text x="390" y="151.1" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">8</text>
 <text x="298" y="156.15" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">M3 × 10 nylon standoff, female-female</text>
 <text x="390" y="156.15" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">8</text>
-<text x="298" y="161.2" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">M3 × 12 pan head</text>
+<text x="298" y="161.2" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">M3 × 12 nylon pan head</text>
 <text x="390" y="161.2" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">8</text>
-<text x="298" y="166.25" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">M3 × 6 pan head</text>
+<text x="298" y="166.25" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">M3 × 6 nylon pan head</text>
 <text x="390" y="166.25" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">8</text>
-<text x="298" y="171.3" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">M3 × 16 countersunk</text>
+<text x="298" y="171.3" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">M3 × 16 nylon countersunk</text>
 <text x="390" y="171.3" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">4</text>
-<text x="298" y="176.35" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">M3 nut</text>
+<text x="298" y="176.35" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">M3 nylon nut</text>
 <text x="390" y="176.35" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">4</text>
 <text x="298" y="181.4" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">M2 × 10 nylon standoff, female-female, for the LCD</text>
 <text x="390" y="181.4" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">4</text>
-<text x="298" y="186.45" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">M2 × 6 pan head, for the LCD</text>
+<text x="298" y="186.45" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">M2 × 6 nylon pan head, for the LCD</text>
 <text x="390" y="186.45" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">8</text>
-<text x="298" y="191.5" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">M2 washer, for the LCD</text>
+<text x="298" y="191.5" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">M2 nylon washer, for the LCD</text>
 <text x="390" y="191.5" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">4</text>
 <text x="298" y="196.55" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">Rubber foot, Ø10</text>
 <text x="390" y="196.55" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">4</text>
 <text x="298" y="207.6" font-size="4.2" text-anchor="start" fill="#16202c" font-weight="bold">How a hole goes together</text>
-<text x="298" y="214.1" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">A normal hole, from the bottom up: an M3 × 12 pan head through the back of the plate, a female-male</text>
-<text x="298" y="218" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">nylon standoff, the board, a female-female nylon standoff, the top, and an M3 × 6 pan head.</text>
-<text x="298" y="223.7" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">Corners: an M3 × 16 countersunk screw from the top, through the plate, into a nut in the part below.</text>
-<text x="298" y="229.4" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">The LCD on the DEV Output Board: a standard socket and pin header, on female-female M2 × 10 nylon</text>
-<text x="298" y="233.3" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">standoffs with an M2 washer on each to make up the height. An M2 × 6 pan head goes in each end of each</text>
-<text x="298" y="237.2" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">standoff, above the LCD and under the board.</text>
-<text x="298" y="242.9" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">Rubber feet: one in the Ø10 recess under each Corner.</text>
+<text x="298" y="214.1" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">A normal hole, from the bottom up: an M3 × 12 nylon pan head through the back of the plate, a</text>
+<text x="298" y="218" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">female-male nylon standoff, the board, a female-female nylon standoff, the top, and an M3 × 6 nylon pan</text>
+<text x="298" y="221.9" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">head.</text>
+<text x="298" y="227.6" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">Corners: an M3 × 16 nylon countersunk screw from the top, through the plate, into a nylon nut in the</text>
+<text x="298" y="231.5" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">part below.</text>
+<text x="298" y="237.2" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">The LCD on the DEV Output Board: a standard socket and pin header, on female-female M2 × 10 nylon</text>
+<text x="298" y="241.1" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">standoffs with an M2 nylon washer on each to make up the height. An M2 × 6 nylon pan head goes in each</text>
+<text x="298" y="245" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">end of each standoff, above the LCD and under the board.</text>
+<text x="298" y="250.7" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">Rubber feet: one in the Ø10 recess under each Corner.</text>
 <text x="42" y="15" font-size="7.2" text-anchor="start" fill="#16202c" font-weight="bold">DEV base plate: mounting drawing</text>
 <text x="42" y="23" font-size="3.6" text-anchor="start" fill="#7b8794" font-weight="normal">Looking down on the plate, as the computer is used. All dimensions in mm.</text>
 <line x1="34" y1="276.6" x2="494" y2="276.6" stroke="#16202c" stroke-width="0.25"/>

@@ -25,9 +25,9 @@
   {"name": "Corner", "holes": "corners", "builds": ["DEV"], "note": "Corners go on all four corners of the plate."}
  ],
  "hardware": {
-  "DEV Output Board": [["M2 × 10 nylon standoff, female-female, for the LCD", 4], ["M2 × 6 pan head, for the LCD", 8], ["M2 washer, for the LCD", 4]]
+  "DEV Output Board": [["M2 × 10 nylon standoff, female-female, for the LCD", 4], ["M2 × 6 nylon pan head, for the LCD", 8], ["M2 nylon washer, for the LCD", 4]]
  },
  "notes": [
-  "The LCD on the DEV Output Board: a standard socket and pin header, on female-female M2 × 10 nylon standoffs with an M2 washer on each to make up the height. An M2 × 6 pan head goes in each end of each standoff, above the LCD and under the board."
+  "The LCD on the DEV Output Board: a standard socket and pin header, on female-female M2 × 10 nylon standoffs with an M2 nylon washer on each to make up the height. An M2 × 6 nylon pan head goes in each end of each standoff, above the LCD and under the board."
  ]
 }
