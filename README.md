@@ -158,7 +158,7 @@ Whether each board works with the stock BIOS, and what it takes if not. The stoc
 | Board | Rev | Stock BIOS | Why | Source |
 |---|---|---|---|---|
 | DEV Board | 1.0, 1.1 | **Compatible** | Its Teensy 4.1 runs `BIOS.bin` from its SD card on an emulated 65C02, with every card the BIOS looks for emulated in its window, IO 1 to IO 8. | [DB Emulator](Firmware/DB%20Emulator/README.md) |
-| DEV LCD Board | 1.0, 1.1 | **Not used by the BIOS** | The BIOS doesn't look for it: its 65C22 VIA goes in a window no other card uses, and your own software drives the LCD. | README [Jumpers](#jumpers) |
+| DEV LCD Board | 1.0, 1.1 | **Not used by the BIOS** | Your own software drives the LCD: the BIOS has no LCD support. The board's 65C22 VIA goes in IO 6 (`$9400`), the GPIO window, or in a window no other card uses in a machine with a GPIO Card. | README [Jumpers](#jumpers) |
 | DEV Output Board | 1.0, 1.1 | **Nothing to support** | No registers on the bus: it shows the DEV Board's emulated video and plays its emulated SID, sent over serial. | [DB Emulator](Firmware/DB%20Emulator/README.md) |
 
 <!-- End of stock BIOS -->
@@ -283,7 +283,7 @@ Where a header needs a shunt, the board's BOM lists it.
 
 | Rev | Jumper | What it's for | As shipped | What to do | Needed |
 |---|---|---|---|---|---|
-| 1.0, 1.1 | J2 | I/O window: one shunt picks the 1 KB window the board answers in. | No shunt. | Fit the shunt beside a window no other card uses. The BIOS doesn't look for this board. | To run |
+| 1.0, 1.1 | J2 | I/O window: one shunt picks the 1 KB window the board answers in. | No shunt. | Fit the shunt beside `$9400`: IO 6, the GPIO window, as the board's VIA is a 65C22, the GPIO Card's chip. The BIOS has no LCD support, so your own software drives the LCD. Two boards can't share a window: in a machine with a GPIO Card, which the BIOS needs in IO 6, fit the shunt beside a window no other card uses. | To run |
 | 1.0, 1.1 | JP1 | Across D2, the diode in the W65C22N's interrupt line. | Bridged. | Leave it. The W65C22N's interrupt output is open-drain: it only pulls the line low, so the board works as shipped and D2 isn't needed. To fit a part that drives its interrupt high as well as low, such as a W65C22S, cut JP1 so the interrupt goes through D2. |  |
 
 <!-- End of jumpers -->

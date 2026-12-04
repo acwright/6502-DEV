@@ -18,7 +18,7 @@
    "1.1"
   ],
   "category": "not used",
-  "reason": "The BIOS doesn't look for it: its 65C22 VIA goes in a window no other card uses, and your own software drives the LCD.",
+  "reason": "Your own software drives the LCD: the BIOS has no LCD support. The board's 65C22 VIA goes in IO 6 (`$9400`), the GPIO window, or in a window no other card uses in a machine with a GPIO Card.",
   "source": "README [Jumpers](#jumpers)"
  },
  {
