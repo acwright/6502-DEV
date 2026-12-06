@@ -1,0 +1,3 @@
+.pio
+# The host CPU tests build here
+test/cpu/build
