@@ -18,8 +18,8 @@
    "1.1"
   ],
   "category": "not used",
-  "reason": "Your own software drives the LCD: the BIOS has no LCD support. The board's 65C22 VIA goes in IO 6 (`$9400`), the GPIO window, or in a window no other card uses in a machine with a GPIO Card.",
-  "source": "README [Jumpers](#jumpers)"
+  "reason": "Your own software drives the LCD: the BIOS has no LCD support. In IO 6 the BIOS finds the board's 65C22 VIA at start-up and takes it for a GPIO Card, setting both its ports to inputs for a keyboard, but it never drives the LCD. The VIA goes in IO 6 (`$9400`), the GPIO window, or in a window no other card uses in a machine with a GPIO Card.",
+  "source": "README [Jumpers](#jumpers); BIOS 1.x and 2.x `Kernal.asm` `ProbeGPIO`, `InitKBImpl`"
  },
  {
   "repo": "DEV",

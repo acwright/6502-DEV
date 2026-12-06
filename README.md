@@ -158,7 +158,7 @@ Whether each board works with the stock BIOS, and what it takes if not. The stoc
 | Board | Rev | Stock BIOS | Why | Source |
 |---|---|---|---|---|
 | DEV Board | 1.0, 1.1 | **Compatible** | Its Teensy 4.1 runs `BIOS.bin` from its SD card on an emulated 65C02, with every card the BIOS looks for emulated in its window, IO 1 to IO 8. | [DB Emulator](Firmware/DB%20Emulator/README.md) |
-| DEV LCD Board | 1.0, 1.1 | **Not used by the BIOS** | Your own software drives the LCD: the BIOS has no LCD support. The board's 65C22 VIA goes in IO 6 (`$9400`), the GPIO window, or in a window no other card uses in a machine with a GPIO Card. | README [Jumpers](#jumpers) |
+| DEV LCD Board | 1.0, 1.1 | **Not used by the BIOS** | Your own software drives the LCD: the BIOS has no LCD support. In IO 6 the BIOS finds the board's 65C22 VIA at start-up and takes it for a GPIO Card, setting both its ports to inputs for a keyboard, but it never drives the LCD. The VIA goes in IO 6 (`$9400`), the GPIO window, or in a window no other card uses in a machine with a GPIO Card. | README [Jumpers](#jumpers); BIOS 1.x and 2.x `Kernal.asm` `ProbeGPIO`, `InitKBImpl` |
 | DEV Output Board | 1.0, 1.1 | **Nothing to support** | No registers on the bus: it shows the DEV Board's emulated video and plays its emulated SID, sent over serial. | [DB Emulator](Firmware/DB%20Emulator/README.md) |
 
 <!-- End of stock BIOS -->
