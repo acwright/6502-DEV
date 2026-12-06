@@ -8,17 +8,17 @@
    {
     "ref": "SW1",
     "d": 3.3,
-    "why": "the Run/Stop button, under a printed Reset Button"
+    "why": "the Run/Stop button, under a printed SMD Reset Button"
    },
    {
     "ref": "SW2",
     "d": 3.3,
-    "why": "the Step button, under a printed Reset Button"
+    "why": "the Step button, under a printed SMD Reset Button"
    },
    {
     "ref": "SW3",
     "d": 3.3,
-    "why": "the Clock button, under a printed Reset Button"
+    "why": "the Clock button, under a printed SMD Reset Button"
    }
   ]
  },
@@ -43,10 +43,10 @@
   {"at": [94.001, 6.004], "d": 3.2, "mount": true, "for": "the mounting holes, an M3 screw into each standoff"},
   {"at": [94.001, 94.004], "d": 3.2, "mount": true, "for": "the mounting holes, an M3 screw into each standoff"},
   {"at": [6.001, 6.004], "d": 3.2, "mount": true, "for": "the mounting holes, an M3 screw into each standoff"},
-  {"at": [35.601, 94.004], "d": 3.3, "mount": false, "for": "the reset button, under the printed Reset Button"},
-  {"at": [64.401, 94.004], "d": 3.3, "mount": false, "for": "the Run/Stop button, under a printed Reset Button"},
-  {"at": [54.801, 94.004], "d": 3.3, "mount": false, "for": "the Step button, under a printed Reset Button"},
-  {"at": [45.201, 94.004], "d": 3.3, "mount": false, "for": "the Clock button, under a printed Reset Button"}
+  {"at": [35.601, 94.004], "d": 3.3, "mount": false, "for": "the reset button, under the printed SMD Reset Button"},
+  {"at": [64.401, 94.004], "d": 3.3, "mount": false, "for": "the Run/Stop button, under a printed SMD Reset Button"},
+  {"at": [54.801, 94.004], "d": 3.3, "mount": false, "for": "the Step button, under a printed SMD Reset Button"},
+  {"at": [45.201, 94.004], "d": 3.3, "mount": false, "for": "the Clock button, under a printed SMD Reset Button"}
  ],
  "covers": [],
  "derived": {
