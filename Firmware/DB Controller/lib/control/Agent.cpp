@@ -11,7 +11,7 @@ static const char *const HELP[] = {
   "help", "info", "registers", "log [COUNT]", "run", "stop", "step", "tick", "reset",
   "clock", "clock HZ", "clock faster", "clock slower", "switches", "switch NAME internal|bus",
   "list roms|carts|programs", "load rom|cart|program NAME", "unload", "save", "read ADDRESS [COUNT]",
-  "snapshot", "upload SIZE CRC32 PATH", "data OFFSET HEX", "end", "cancel",
+  "snapshot", "upload SIZE CRC32 PATH", "data OFFSET HEX [CRC32]", "end", "cancel", "network", "network on|off",
 };
 
 bool Agent::ready() const { return waiting == W_NONE && cmd.settled(); }
@@ -98,10 +98,24 @@ void Agent::info() {
   else out.print("null");
   out.print(",\"program\":");
   string(cmd.programName());
-  out.printf(",\"psram\":%u,\"sd\":%s,\"time\":%u,\"registers\":", (unsigned)hal_psram_size(),
+  out.printf(",\"psram\":%u,\"sd\":%s,\"time\":%u,\"network\":", (unsigned)hal_psram_size(),
              hal_sd_present() ? "true" : "false", (unsigned)hal_clock_get());
+  network();
+  out.print(",\"registers\":");
   registersObject();
   out.print("}\n");
+}
+
+// The network: null in a build without it.
+void Agent::network() {
+  const NetState *n = cmd.net;
+  if (n == nullptr) return out.print("null");
+  char text[16];
+  out.printf("{\"on\":%s,\"listening\":%s,\"address\":", cmd.network() ? "true" : "false", n->listening ? "true" : "false");
+  if (n->address) string(addressText(n->address, text, sizeof(text)));
+  else out.print("null");
+  out.printf(",\"port\":%u,\"answered\":%u,\"refused\":%u,\"dropped\":%u}", (unsigned)n->port, (unsigned)n->answered,
+             (unsigned)n->refused, (unsigned)n->dropped);
 }
 
 void Agent::clock(bool choices) {
@@ -302,15 +316,27 @@ void Agent::execute(char *text) {
     out.print("}\n");
   } else if (!strcasecmp(verb, "data")) {
     uint32_t offset;
-    const char *o = word(&rest), *hex = word(&rest);
+    const char *o = word(&rest), *hex = word(&rest), *c = word(&rest);
     const size_t digits = hex ? strlen(hex) : 0;
-    if (!number(o, offset) || digits == 0 || digits % 2 || digits > 512) return failWith("bad", "data OFFSET HEX, up to 256 bytes");
+    if (!number(o, offset) || digits == 0 || digits % 2 || digits > 512 || word(&rest)) {
+      return failWith("bad", "data OFFSET HEX [CRC32], up to 256 bytes");
+    }
     uint8_t bytes[256];
     for (size_t i = 0; i < digits / 2; i++) {
       char pair[3] = { hex[2 * i], hex[2 * i + 1], 0 };
       char *end;
       bytes[i] = (uint8_t)strtoul(pair, &end, 16);
-      if (*end || !isxdigit((unsigned char)pair[0])) return failWith("bad", "data OFFSET HEX, up to 256 bytes");
+      if (*end || !isxdigit((unsigned char)pair[0])) return failWith("bad", "data OFFSET HEX [CRC32], up to 256 bytes");
+    }
+    // The piece's own CRC-32, when given: a piece that doesn't match is
+    // refused and the upload left where it was, so it can be sent again.
+    if (c && cmd.uploading()) {
+      char *end;
+      const uint32_t crc = (uint32_t)strtoul(c, &end, 16);
+      if (*end || !isxdigit((unsigned char)c[0])) return failWith("bad", "data OFFSET HEX [CRC32], the CRC in hexadecimal");
+      if (crc32Update(0, bytes, (uint32_t)(digits / 2)) != crc) {
+        return failWith("piece", "The piece's CRC-32 isn't the one given: send it again.");
+      }
     }
     status = cmd.uploadData(offset, bytes, (uint32_t)(digits / 2));
     if (status != CMD_OK) return fail(status);
@@ -323,6 +349,16 @@ void Agent::execute(char *text) {
   } else if (!strcasecmp(verb, "cancel")) {
     cmd.uploadCancel();
     out.print("{\"ok\":true}\n");
+  } else if (!strcasecmp(verb, "network")) {
+    const char *how = word(&rest);
+    if (how) {
+      if (strcasecmp(how, "on") && strcasecmp(how, "off")) return failWith("bad", "network on|off");
+      status = cmd.setNetwork(!strcasecmp(how, "on"));
+      if (status != CMD_OK) return fail(status);
+    }
+    out.print("{\"ok\":true,\"network\":");
+    network();
+    out.print("}\n");
   } else {
     failWith("bad", "Not a command: help lists them.");
   }

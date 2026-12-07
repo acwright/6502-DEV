@@ -8,9 +8,14 @@
 #include "../hal.h"
 #include "hal_mac.h"
 
+#include <arpa/inet.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/socket.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -248,4 +253,111 @@ uint32_t hal_millis(void) {
   struct timespec ts;
   clock_gettime(CLOCK_MONOTONIC, &ts);
   return (uint32_t)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
+}
+
+/* The network: a listening socket on 127.0.0.1 and up to HAL_NET_CONNECTIONS
+ * accepted ones, every one non-blocking. */
+static bool net_begun = false;
+static uint32_t net_started = 0, net_delay = 0;
+static int net_listener = -1;
+static uint16_t net_port = 0;
+static int net_fd[HAL_NET_CONNECTIONS] = { -1, -1, -1, -1 };
+
+static bool net_stalled = false;
+
+void hal_mac_net_delay(uint32_t ms) { net_delay = ms; }
+void hal_mac_net_stall_writes(bool stalled) { net_stalled = stalled; }
+
+int hal_mac_net_open(void) {
+  int n = 0;
+  for (int c = 0; c < HAL_NET_CONNECTIONS; c++) n += net_fd[c] >= 0;
+  return n;
+}
+
+bool hal_net_begin(void) {
+  signal(SIGPIPE, SIG_IGN);   /* a client gone must never stop devsim */
+  net_begun = true;
+  net_started = hal_millis();
+  return true;
+}
+
+void hal_net_poll(void) {}
+
+uint32_t hal_net_address(void) {
+  if (!net_begun || hal_millis() - net_started < net_delay) return 0;
+  return 0x7F000001u;
+}
+
+uint16_t hal_net_listen(uint16_t port) {
+  if (net_listener >= 0) return net_port;
+  int fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (fd < 0) return 0;
+  int one = 1;
+  setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+  setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one));   /* and every connection it accepts */
+  struct sockaddr_in a;
+  memset(&a, 0, sizeof(a));
+  a.sin_family = AF_INET;
+  a.sin_port = htons(port);
+  a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  socklen_t size = sizeof(a);
+  if (bind(fd, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(fd, 16) != 0 ||
+      getsockname(fd, (struct sockaddr *)&a, &size) != 0) {
+    close(fd);
+    return 0;
+  }
+  fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
+  net_listener = fd;
+  net_port = ntohs(a.sin_port);
+  return net_port;
+}
+
+void hal_net_unlisten(void) {
+  if (net_listener < 0) return;
+  close(net_listener);
+  net_listener = -1;
+}
+
+int hal_net_accept(void) {
+  if (net_listener < 0) return -1;
+  int c = 0;
+  while (c < HAL_NET_CONNECTIONS && net_fd[c] >= 0) c++;
+  if (c == HAL_NET_CONNECTIONS) return -1;   /* the rest wait in the backlog */
+  int fd = accept(net_listener, NULL, NULL);
+  if (fd < 0) return -1;
+  fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
+  int one = 1;
+  setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one));
+  setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+  net_fd[c] = fd;
+  return c;
+}
+
+static bool net_valid(int c) { return c >= 0 && c < HAL_NET_CONNECTIONS && net_fd[c] >= 0; }
+
+int32_t hal_net_read(int c, uint8_t *buffer, uint32_t length) {
+  if (!net_valid(c)) return -1;
+  ssize_t n = recv(net_fd[c], buffer, length, 0);
+  if (n > 0) return (int32_t)n;
+  if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) return 0;
+  return -1;   /* 0: the other end closed; or an error, a reset among them */
+}
+
+int32_t hal_net_write(int c, const uint8_t *buffer, uint32_t length) {
+  if (!net_valid(c)) return -1;
+  if (net_stalled) return 0;
+  ssize_t n = send(net_fd[c], buffer, length, 0);
+  if (n >= 0) return (int32_t)n;
+  if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) return 0;
+  return -1;
+}
+
+void hal_net_shutdown(int c) {
+  if (net_valid(c)) shutdown(net_fd[c], SHUT_WR);
+}
+
+void hal_net_close(int c) {
+  if (!net_valid(c)) return;
+  close(net_fd[c]);
+  net_fd[c] = -1;
 }

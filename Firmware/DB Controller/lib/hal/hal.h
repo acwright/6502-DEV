@@ -7,8 +7,8 @@
  * world instead).
  *
  * This holds files and folders on the SD card, the three USB serial ports, the
- * clock chip, PSRAM and the time. The pins and the cycle timer are lib/bus's
- * (bus_hw.h); USB host and the network join with the work that uses them.
+ * clock chip, PSRAM, the time and the network. The pins and the cycle timer are
+ * lib/bus's (bus_hw.h); USB host joins with the work that uses it.
  */
 #ifndef HAL_H
 #define HAL_H
@@ -75,6 +75,36 @@ void        hal_psram_free(void *memory);
 
 /* Milliseconds since power-on. */
 uint32_t    hal_millis(void);
+
+/* The network: TCP, as a server, and nothing else. On the Teensy each call is
+ * one or two of QNEthernet's, none of them one that waits; on the Mac they are
+ * sockets on 127.0.0.1. Only lib/net calls them, and only from loop().
+ *
+ * A connection is a number from 0 to HAL_NET_CONNECTIONS - 1, until it is
+ * closed. On the Teensy, what each does:
+ *
+ *   hal_net_begin      Ethernet.begin(): DHCP started, not waited for
+ *   hal_net_poll       Ethernet.loop()
+ *   hal_net_address    Ethernet.localIP(), 0 without a link
+ *   hal_net_listen     EthernetServer::begin(port)
+ *   hal_net_unlisten   EthernetServer::end()
+ *   hal_net_accept     EthernetServer::accept(), kept in a free slot
+ *   hal_net_read       available(), then read(); -1 once !connected() and empty
+ *   hal_net_write      write() of what availableForWrite() allows, then flush()
+ *   hal_net_shutdown   closeOutput()
+ *   hal_net_close      close(), never stop(), which waits */
+#define HAL_NET_CONNECTIONS 4
+
+bool        hal_net_begin(void);               /* false if there is no network hardware */
+void        hal_net_poll(void);
+uint32_t    hal_net_address(void);             /* IPv4, a.b.c.d as 0xaabbccdd; 0 while there is none */
+uint16_t    hal_net_listen(uint16_t port);       /* the port listened on (on the Mac, 0 asks for any), or 0 if it can't */
+void        hal_net_unlisten(void);
+int         hal_net_accept(void);              /* a new connection, or -1 */
+int32_t     hal_net_read(int c, uint8_t *buffer, uint32_t length);         /* bytes, 0 if none yet, -1 if it has ended */
+int32_t     hal_net_write(int c, const uint8_t *buffer, uint32_t length);  /* bytes taken, -1 if it has ended */
+void        hal_net_shutdown(int c);           /* nothing more will be sent */
+void        hal_net_close(int c);
 
 #ifdef __cplusplus
 }

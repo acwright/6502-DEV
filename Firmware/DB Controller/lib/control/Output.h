@@ -3,6 +3,9 @@
  * and the agent write here, never to the port: loop() flushes it, as much as
  * the USB port has room for on each pass. Past 16 KB it drops what doesn't fit
  * (nobody is reading), and says so the next time it can.
+ *
+ * OUTPUT_KEPT is no port: what is written stays until take() takes it. The
+ * network's agent answers into one, and lib/net sends it.
  */
 #ifndef _OUTPUT_H
 #define _OUTPUT_H
@@ -13,6 +16,8 @@
 #include <string.h>
 
 #include "../hal/hal.h"
+
+#define OUTPUT_KEPT (-1)
 
 class Output {
   public:
@@ -38,7 +43,7 @@ class Output {
 
     // To the port, as much as it takes.
     void flush() {
-      while (count) {
+      while (count && port != OUTPUT_KEPT) {
         const uint32_t run = count < sizeof(buffer) - head ? count : (uint32_t)sizeof(buffer) - head;
         const int32_t took = hal_port_write(port, buffer + head, run);
         if (took <= 0) return;
@@ -47,7 +52,20 @@ class Output {
       }
     }
     bool empty() const { return count == 0; }
+    uint32_t size() const { return count; }
     uint32_t lost() const { return dropped; }
+
+    // Up to `most` bytes, oldest first, taken out.
+    uint32_t take(uint8_t *into, uint32_t most) {
+      uint32_t n = 0;
+      while (n < most && count) {
+        into[n++] = buffer[head];
+        head = (head + 1) % sizeof(buffer);
+        count--;
+      }
+      return n;
+    }
+    void clear() { head = count = dropped = 0; }
 
   private:
     int port;

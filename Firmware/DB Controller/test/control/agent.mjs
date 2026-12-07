@@ -3,6 +3,8 @@
 // checked. Then BASIC on the console, as Tools/bench reaches it, and an upload
 // through the menu by XMODEM.
 //
+// With --net, every command goes over the network instead (DevNet), as a POST.
+//
 // Reads BIOS 1.8 and Wizards Lab from 6502-EMULATOR (EMULATOR, as test/devsim).
 import { spawn, execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
@@ -21,7 +23,8 @@ if (!existsSync(bios) || !existsSync(cart)) {
   process.exit(1)
 }
 
-const { DevAgent, DevPort, crc32 } = await import(join(tools, 'lib/dev.mjs'))
+const { DevAgent, DevNet, DevPort, crc32 } = await import(join(tools, 'lib/dev.mjs'))
+const overNet = process.argv.includes('--net')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 let failures = 0, checks = 0
@@ -43,10 +46,10 @@ execFileSync(join(root, 'devsim/build.sh'))
 const devsim = spawn(join(root, 'devsim/build/devsim'), ['--sd', sd, '--serve', ports, '--fast'], { stdio: ['ignore', 'pipe', 'inherit'] })
 let exited = null
 devsim.on('exit', (code) => { exited = code })
-for (let i = 0; i < 100 && !existsSync(join(ports, 'agent')); i++) await sleep(50)
+for (let i = 0; i < 100 && !existsSync(join(ports, overNet ? 'net' : 'agent')); i++) await sleep(50)
 process.env.DEV_PORTS = ports
 
-const agent = DevAgent.open()
+const agent = overNet ? DevNet.open() : DevAgent.open()
 const covered = new Set()
 const ask = async (line) => {
   covered.add(line.split(' ')[0])
@@ -130,6 +133,11 @@ try {
   a = await ask('cancel')
   check(a.ok && !existsSync(join(sd, 'Programs/X.BIN.part')), 'cancel')
 
+  a = await ask('network')
+  check(a.ok && a.network.on && a.network.listening && a.network.address === '127.0.0.1', `network: ${JSON.stringify(a)}`)
+  a = await ask('network on')
+  check(a.ok && a.network.on, 'network on')
+
   const missed = [...verbs].filter((v) => !covered.has(v))
   check(missed.length === 0, `agent commands not tried: ${missed.join(', ')}`)
 
@@ -184,5 +192,5 @@ try {
   for (let i = 0; i < 40 && exited === null; i++) await sleep(50)
 }
 check(exited === 0, `devsim ended with ${exited}`)
-console.log(`agent port: ${checks} checks, ${failures} failures`)
+console.log(`agent port${overNet ? ', over the network' : ''}: ${checks} checks, ${failures} failures`)
 process.exit(failures ? 1 : 0)

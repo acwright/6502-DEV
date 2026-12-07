@@ -53,6 +53,7 @@ class Menu {
     void log(uint32_t count);
     void logLine(const TraceEntry &e);
     void registers();
+    void networkLine();
     void problem(CmdStatus status);
     void uploadName(uint8_t byte);
     void uploadXmodem(uint8_t byte);

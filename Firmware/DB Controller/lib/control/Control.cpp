@@ -5,8 +5,8 @@
 
 const char *cmdWord(CmdStatus status) {
   static const char *const words[] = { "ok", "running", "no-sd", "not-found", "bad", "no-cart", "nothing-to-save",
-                                       "failed", "cart", "upload", "busy" };
-  return status <= CMD_BUSY ? words[status] : "bad";
+                                       "failed", "cart", "upload", "busy", "no-network" };
+  return status <= CMD_NO_NETWORK ? words[status] : "bad";
 }
 
 const char *cmdSentence(CmdStatus status) {
@@ -22,8 +22,9 @@ const char *cmdSentence(CmdStatus status) {
     "The cart wouldn't load.",
     "The upload went wrong.",
     "Still busy with the last one.",
+    "This build has no network.",
   };
-  return status <= CMD_BUSY ? sentences[status] : "Not understood.";
+  return status <= CMD_NO_NETWORK ? sentences[status] : "Not understood.";
 }
 
 const uint32_t FREQUENCY[FREQUENCIES] = {
@@ -51,3 +52,9 @@ int switchFromWord(const char *word) {
 }
 
 const char *const FOLDER_PATH[FOLDERS] = { "/ROMs", "/Carts", "/Programs" };
+
+const char *addressText(uint32_t address, char *buffer, unsigned size) {
+  snprintf(buffer, size, "%u.%u.%u.%u", (unsigned)(address >> 24), (unsigned)(address >> 16 & 0xFF),
+           (unsigned)(address >> 8 & 0xFF), (unsigned)(address & 0xFF));
+  return buffer;
+}

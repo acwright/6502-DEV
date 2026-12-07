@@ -366,6 +366,8 @@ static void testMenu() {
   CHECK(has(rig.menu("+"), "Frequency: 1 Hz") && has(rig.menu("-"), "Frequency: 1 MHz"), "the clock keys");
   CHECK(has(rig.menu("p"), "Success! (/Snapshots/"), "a snapshot");
   CHECK(has(rig.menu("g"), "Cycles: "), "the log");
+  CHECK(has(rig.menu("n"), "This build has no network."), "N in a build without the network");
+  CHECK(has(rig.menu("f"), "Network: None in this build"), "Info in a build without the network");
 
   // An upload by XMODEM.
   s = rig.menu("l");
@@ -435,6 +437,13 @@ static void testAgent() {
     { "cancel", "{\"ok\":true}" },
     { "end", "\"error\":\"upload\"" },
     { "frobnicate", "\"error\":\"bad\"" },
+    { "network", "{\"ok\":true,\"network\":null}" },
+    { "network on", "\"error\":\"no-network\"" },
+    { "upload 3 352441C2 /Programs/abc.bin", "{\"ok\":true" },
+    { "data 0 616263 352441C3", "\"error\":\"piece\"" },
+    { "data 0 616263 352441C2", "{\"ok\":true,\"received\":3}" },
+    { "end", "{\"ok\":true,\"size\":3}" },
+    { "data 0 61 0", "\"error\":\"upload\"" },
   };
   for (const auto &c : cases) {
     const std::string answer = rig.agent(c.line);

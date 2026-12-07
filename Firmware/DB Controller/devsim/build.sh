@@ -16,9 +16,11 @@ SOURCES=(
   "$LIB/machine/cards/SerialCard.cpp" "$LIB/machine/cards/StorageCard.cpp"
   "$LIB/machine/cards/gpio/GPIOJoystickAttachment.cpp" "$LIB/machine/cards/gpio/GPIOKeyboardEncoderAttachment.cpp"
   "$LIB/machine/cards/gpio/GPIOKeyboardMatrixAttachment.cpp"
+  "$LIB/net/NetServer.cpp"
 )
 
 cc -std=c99 -O2 -Wall -Wextra -Wpedantic -Werror -c "$LIB/w65c02/w65c02.c" -o build/w65c02.o
 cc -std=c99 -O2 -Wall -Wextra -Wpedantic -Werror -c "$LIB/hal/mac/hal_mac.c" -o build/hal_mac.o
-c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -I "$LIB/machine/cards" -I "$LIB/machine/cards/gpio" \
-    "${SOURCES[@]}" build/w65c02.o build/hal_mac.o -lz -o build/devsim
+cc -std=c99 -O2 -Wall -Wextra -Wpedantic -Werror -c "$LIB/net/http.c" -o build/http.o
+c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -DDBC_NET -I "$LIB/machine/cards" -I "$LIB/machine/cards/gpio" \
+    "${SOURCES[@]}" build/w65c02.o build/hal_mac.o build/http.o -lz -o build/devsim

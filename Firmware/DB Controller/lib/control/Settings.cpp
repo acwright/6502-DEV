@@ -41,6 +41,9 @@ void Settings::parse(const char *text) {
     } else if (!strcasecmp(key, "Run at power-on")) {
       if (!strcasecmp(value, "yes")) runAtPowerOn = true;
       if (!strcasecmp(value, "no")) runAtPowerOn = false;
+    } else if (!strcasecmp(key, "Network")) {
+      if (!strcasecmp(value, "on")) network = true;
+      if (!strcasecmp(value, "off")) network = false;
     } else {
       for (int s = 0; s < SWITCHES; s++) {
         if (strcasecmp(key, SWITCH_NAME[s])) continue;
@@ -53,8 +56,8 @@ void Settings::parse(const char *text) {
 
 uint32_t Settings::format(char *out, uint32_t size) const {
   int n = snprintf(out, size, "# The DB Controller's settings. It rewrites this file when one changes.\n"
-                              "ROM image = %s\nClock = %u\nRun at power-on = %s\n",
-                   romImage, (unsigned)frequency, runAtPowerOn ? "yes" : "no");
+                              "ROM image = %s\nClock = %u\nRun at power-on = %s\nNetwork = %s\n",
+                   romImage, (unsigned)frequency, runAtPowerOn ? "yes" : "no", network ? "on" : "off");
   for (int s = 0; s < SWITCHES && n > 0 && (uint32_t)n < size; s++) {
     n += snprintf(out + n, size - n, "%s = %s\n", SWITCH_NAME[s], internal[s] ? "internal" : "bus");
   }

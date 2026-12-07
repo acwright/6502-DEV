@@ -81,6 +81,13 @@ class Commands {
     bool readable(uint16_t address) const;
     uint8_t peek(uint16_t address) const;
 
+    // The network: on or off, kept in the settings. lib/net reads network()
+    // and follows it, after the answer it may be giving. `net` is null in a
+    // build without the network.
+    bool network() const { return net != nullptr && settings.network; }
+    CmdStatus setNetwork(bool on);
+    const NetState *net = nullptr;
+
     // RAM to /Snapshots/<seconds since 1970>.bin.
     CmdStatus snapshot(char *path, unsigned size);
 

@@ -2,7 +2,12 @@
 
 #include "../hal/hal.h"
 
-void Firmware::begin(uint32_t unixSeconds) {
+void Firmware::begin(uint32_t unixSeconds, uint16_t netPort) {
+#ifdef DBC_NET
+  net.begin(netPort);
+#else
+  (void)netPort;
+#endif
   commands.begin(unixSeconds);
   menu.begin();
   menuOut.flush();
@@ -45,4 +50,7 @@ void Firmware::pass() {
 
   menuOut.flush();
   agentOut.flush();
+#ifdef DBC_NET
+  net.pass();   // last of all
+#endif
 }

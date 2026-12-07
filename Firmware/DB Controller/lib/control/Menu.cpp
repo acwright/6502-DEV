@@ -112,6 +112,11 @@ void Menu::key(char c) {
       else if (status != CMD_OK) problem(status);
       else waiting = c == 'k' ? W_TICK : W_STEP;
       break;
+    case 'n':
+      status = cmd.setNetwork(!cmd.network());
+      if (status == CMD_OK) networkLine();
+      else problem(status);
+      break;
     case 'l':
       mode = UPLOAD_FOLDER;
       out.line();
@@ -194,6 +199,7 @@ void Menu::info() {
   out.printf("State: %s\r\n", cmd.running() ? "Running" : "Stopped");
   dateTime(hal_clock_get(), text, sizeof(text));
   out.printf("Date / Time: %s\r\n", text);
+  networkLine();
   out.line();
   keys();
 }
@@ -208,7 +214,21 @@ void Menu::keys() {
   out.line("--------------------------------------------------------------");
   out.line("| Unload Cart (U)    | Sa(V)e Cart Data    | Up(L)oad File   |");
   out.line("--------------------------------------------------------------");
+  out.line("| (N)etwork On / Off                                         |");
+  out.line("--------------------------------------------------------------");
   out.line();
+}
+
+// "Network: http://192.168.1.5/", or why not.
+void Menu::networkLine() {
+  const NetState *n = cmd.net;
+  char text[16];
+  if (n == nullptr) out.line("Network: None in this build");
+  else if (!cmd.network()) out.line("Network: Off");
+  else if (n->address == 0) out.line("Network: On, waiting for an address");
+  else if (!n->listening) out.line("Network: On, starting");
+  else if (n->port == 80) out.printf("Network: http://%s/\r\n", addressText(n->address, text, sizeof(text)));
+  else out.printf("Network: http://%s:%u/\r\n", addressText(n->address, text, sizeof(text)), (unsigned)n->port);
 }
 
 void Menu::configureIO() {

@@ -75,6 +75,13 @@ driving the model of the board, and `devsim` stops at the first rule broken; `--
 wherever the Teensy can be. The comment at the top of [`devsim/main.cpp`](devsim/main.cpp) lists every option
 and step. The TMS9918A test card is a port of 6502-EMULATOR's, held to the same pictures.
 
+**The network,** in [`lib/net/`](lib/net/NetServer.h): the same commands over Ethernet, as a POST. The body is one
+agent-port line, and the answer is the agent port's line of JSON. It is written for the DEV's rule that the network
+never holds the computer up: it answers one request at a time from the main loop, with fixed buffers, does a little
+of the work on each pass of the loop, never waits for a client, and drops one that is too slow. The computer starts
+first, and the network comes up behind it. Its request parser, [`http.c`](lib/net/http.c), is plain C, tested with
+good, bad, cut-off and random requests.
+
 ## Controlling it
 
 The Teensy shows the computer three USB serial ports:
@@ -85,7 +92,7 @@ The Teensy shows the computer three USB serial ports:
 | The console (`SerialUSB1`, the second) | The AC6502's own serial console, through the Serial Card, as on any AC6502 |
 | The agent port (`SerialUSB2`, the third) | Programs: one line in, one line of JSON out |
 
-Both control ports call the same commands, so neither can do what the other can't. Every answer on the agent
+Both control ports and the network call the same commands, so none can do what the others can't. Every answer on the agent
 port is one line: `{"ok":true,...}`, or `{"ok":false,"error":WORD,"message":SENTENCE}`. A command that takes effect
 later (run, stop, a step, a change of clock) answers when it has.
 
@@ -106,16 +113,34 @@ later (run, stop, a step, a change of clock) answers when it has.
 | Save the cart's data now | `V` | `save` | |
 | Read memory where that has no side effect: RAM, ROM, a cart | `D`; `[` and `]` page | `read ADDRESS [COUNT]` (1–256) | `bytes` in hexadecimal, `--` for the bus and the I/O windows |
 | RAM to `/Snapshots/` on the SD card | `P` | `snapshot` | `path` |
-| Upload a file to the SD card | `L`: the folder, the name, then XMODEM from the terminal | `upload SIZE CRC32 PATH`, `data OFFSET HEX` (up to 256 bytes a line, in order), `end`; `cancel` | `received`; `size` |
+| Upload a file to the SD card | `L`: the folder, the name, then XMODEM from the terminal | `upload SIZE CRC32 PATH`, `data OFFSET HEX [CRC32]` (up to 256 bytes a line, in order), `end`; `cancel` | `received`; `size` |
+| The network: its address, or turn it on or off | `F` shows it; `N` turns it on or off | `network`, `network on\|off` | `network`: `on`, `listening`, `address`, `port`, and the requests `answered`, `refused` and `dropped` (`null` in a build without the network) |
 
 An upload is written beside its place and put there only when it is whole and checked, so a failed one leaves the
-old file as it was. XMODEM pads the last block with `$1A`, and the file keeps the padding.
+old file as it was. A piece sent with its own CRC-32 that doesn't match is refused with the error `piece`, and the
+upload stays where it was, so the piece can be sent again. XMODEM pads the last block with `$1A`, and the file keeps
+the padding.
+
+**Over the network,** each command is a POST to `/`, its body the agent line, and the answer is the agent port's
+line of JSON:
+
+```
+curl -d info http://192.168.1.5/
+```
+
+Info on the menu shows the address. A request that isn't a POST to `/` with a `Content-Length` and one line is
+refused with an HTTP status and a line of JSON in the same shape:
+`{"ok":false,"error":"http","status":405,"message":"Send a command by POST."}`. A client that hasn't sent its
+whole request within 2 seconds, or takes none of the answer for 2 seconds, is dropped. Every answer closes the
+connection. `Network = off` in the settings, or `N`, turns the network off; the firmware built without `DBC_NET`
+has none.
 
 **The settings** are in `/Settings.ini` on the SD card, read at power-on and rewritten when one changes: the ROM to
-start with (the last one loaded), the clock, whether to run at power-on, and each switch.
+start with (the last one loaded), the clock, whether to run at power-on, the network, and each switch.
 
 `devctl`, in 6502-DEV's `Tools/bench/`, sends one agent line from the command line and prints the answer, or uploads
-a file: `node Tools/bench/devctl.mjs info`, `node Tools/bench/devctl.mjs upload FILE /ROMs/NAME`.
+a file: `node Tools/bench/devctl.mjs info`, `node Tools/bench/devctl.mjs upload FILE /ROMs/NAME`. With `--net`, it
+does the same over the network: `--net=192.168.1.5`, or `DEV_NET` set to the address.
 
 **On a Mac, with no board,** `devsim --serve` is the firmware with its three ports as pseudo-terminals:
 
@@ -127,11 +152,13 @@ DEV_PORTS=PORTS node ../../Tools/bench/devctl.mjs info
 
 It runs in real time at the clock, through the pin code and the model of the board, until Ctrl-C. A terminal,
 `devctl` and the bench tools open `PORTS/menu`, `PORTS/console` and `PORTS/agent` as they would the board's ports.
+Its network listens on 127.0.0.1, on the port `--net PORT` gives or any free one; `devsim` prints the address and
+writes it to `PORTS/net`, where `devctl --net` finds it. `--net-delay MS` holds the address back, as DHCP can.
 
 ## The tests
 
 ```
-test/run.sh          # everything, about a minute
+test/run.sh          # everything, about two and a half minutes
 test/run.sh quick    # only what needs nothing from another repository
 ```
 
@@ -147,6 +174,7 @@ python3. Each folder's `run.sh` names what it reads and how to point it elsewher
 | [`test/cart/`](test/cart/README.md) | the cart against the Flash Cart contract's shared fixtures |
 | `test/bus/` | the pin code against the model of the board. Each program runs twice, through the pins and with the cards called directly, and must end the same: every kind of access with the RAM switched off and the COB Memory Card on the bus, a 65C22 (the GPIO Card's) and its timer, a card holding `RDY`, the SID, interrupts from the cards, a reset, Run, Stop and Step at random moments, and clocks from 1 MHz to 1 Hz. The code is made late wherever the Teensy can be late, at random and then at every such point in turn. Then each rule is broken on purpose, 24 ways, and each must be caught. `run.sh whole` runs Klaus Dormann's functional test to its end with the RAM switched off, every cycle on the bus |
 | `test/control/` | the commands, the settings file, uploads (good, short, out of order, the wrong CRC, the wrong place), the XMODEM receiver, the menu's keys and every agent command; then, in the full run, every agent command again against `devsim --serve` through the bench tools' own client, BASIC typed on the console, and an upload through the menu by XMODEM |
+| `test/net/` | the network's request parser, with good requests, every refusal, every request cut off at every byte, and 600,000 random and mangled ones, under the address and undefined-behaviour sanitizers; then the server through real sockets with the computer running behind it: every command, every refusal, requests too slow, silent, dripped a byte at a time, cut off, reset, two in one, answers not read, several clients at once, the network turned off and on from each port, a late address, and no connection left open. Then each rule is broken on purpose, 15 ways, and each must be caught. `run.sh full` runs every agent command over the network against `devsim`, and `run.sh stability` the desk's stability check: 100,000 commands from four clients, each answer checked, with clients misbehaving meanwhile, the agent port and BASIC answering throughout, the clock at 1 MHz, and devsim's memory and open files the same at the end |
 | `test/video/` | `devsim`'s TMS9918A against 6502-EMULATOR's goldens, every pixel, and its sprites against the emulator's model in 40 random scenes |
 | `test/devsim/` | `devsim` on the released BIOS 1.8: the emulator's TMS9918A goldens replayed, every byte of video memory the same at every checkpoint (the BIOS to its prompt, typing and scrolling, and the Wizards Lab cart playing itself); a file saved and loaded on the Storage Card, and again after a power-off; a program run; BankedDemo-512K through all eight banks; all 512 KB of the RAM Card; and the USB keyboard. All of it three times: with the cards called directly, through the pins and the model of the board, and through the pins made late |
 

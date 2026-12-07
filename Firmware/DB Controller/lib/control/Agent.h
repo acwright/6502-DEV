@@ -26,8 +26,9 @@ class Agent {
     bool ready() const;           // ready for the next byte
     void feed(uint8_t byte);
     void service();               // loop(): a command ending
+    bool answering() const { return waiting != W_NONE; }   // a command's answer still to come
 
-    // One line, as if it had arrived: for the network, later, and the tests.
+    // One line, as if it had arrived: for the network and the tests.
     void execute(char *line);
 
   private:
@@ -50,6 +51,7 @@ class Agent {
     void info();
     void clock(bool choices);
     void switches();
+    void network();
 };
 
 #endif

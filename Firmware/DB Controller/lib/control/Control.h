@@ -1,6 +1,6 @@
 /*
  * Control.h: what the command layer and its three faces (the menu, the agent
- * port and, later, the network) share: the answers a command gives, the clock's
+ * port and the network) share: the answers a command gives, the clock's
  * speeds, and the names of the switches and folders.
  */
 #ifndef _CONTROL_H
@@ -24,6 +24,7 @@ enum CmdStatus : uint8_t {
   CMD_CART,             // the cart wouldn't load: Commands::cartStatus() says why
   CMD_UPLOAD,           // an upload went wrong: Commands::uploadProblem() says how
   CMD_BUSY,             // still doing the last one (a step, or a change of clock)
+  CMD_NO_NETWORK,       // this build has no network
 };
 const char *cmdWord(CmdStatus status);
 const char *cmdSentence(CmdStatus status);
@@ -40,6 +41,18 @@ enum Switch : uint8_t { SW_RAM, SW_ROM, SW_RAMCARD, SW_RTC, SW_STORAGE, SW_SERIA
 extern const char *const SWITCH_WORD[SWITCHES];    // "ramcard": for the agent port and the settings
 extern const char *const SWITCH_NAME[SWITCHES];    // "RAM Card": for people
 int switchFromWord(const char *word);              // -1 if none
+
+// The network, as the faces show it: lib/net keeps it up to date.
+struct NetState {
+  uint16_t port = 0;        // listened on, when on
+  uint32_t address = 0;     // IPv4 as 0xaabbccdd; 0 while there is none
+  bool listening = false;
+  uint32_t answered = 0;    // requests answered, commands and refusals
+  uint32_t refused = 0;     // of those, refused with an HTTP error
+  uint32_t dropped = 0;     // connections dropped: too slow, or gone before the answer
+};
+// "192.168.1.5"
+const char *addressText(uint32_t address, char *buffer, unsigned size);
 
 // The SD card's folders the menu lists.
 enum Folder : uint8_t { FOLDER_ROMS, FOLDER_CARTS, FOLDER_PROGRAMS, FOLDERS };

@@ -22,13 +22,17 @@
 //   --report            with --pins: the model's counts at the end
 //
 // Or, as the board, until Ctrl-C:
-//   devsim --sd FOLDER --serve PORTS [--fast] [--late SEED]
+//   devsim --sd FOLDER --serve PORTS [--fast] [--late SEED] [--net PORT] [--net-delay MS]
 // runs the firmware's own loop through the pins, in real time at its clock,
 // with its three USB serial ports as pseudo-terminals linked from the folder
 // PORTS: PORTS/menu, PORTS/console and PORTS/agent. A terminal, devctl or the
 // bench tools open them as the board's. The settings, the ROM and the clock come
 // from the SD card's /Settings.ini, as on the board. --fast runs as fast as the
 // Mac can instead of in real time.
+//
+// The network listens on 127.0.0.1, on --net PORT, or on any free port without
+// it; once it does, devsim says where, and writes "127.0.0.1:PORT" to PORTS/net
+// for devctl --net. --net-delay holds the address back that long, as DHCP can.
 //
 // Steps, run in order after power-on, which loads /ROMs/BIOS.bin if it is there:
 //   --rom PATH          load a ROM image
@@ -230,12 +234,14 @@ static uint64_t nanoseconds() {
 }
 
 // The board, until Ctrl-C: the firmware's loop() between batches, in real time.
-static int serve(const char *ports, bool fast) {
+static int serve(const char *ports, bool fast, uint16_t netPort) {
   if (!hal_mac_open_ports(ports)) fail("the serial ports couldn't be made in", ports);
+  const std::string netFile = std::string(ports) + "/net";
+  unlink(netFile.c_str());
   runner = new BusRunner(*machine);
   runner->begin();
   Firmware *firmware = new Firmware(*machine, *runner);
-  firmware->begin(hal_clock_get());
+  firmware->begin(hal_clock_get(), netPort);
   board.powerOn();
   printf("devsim: the DEV's ports are %s/menu, %s/console and %s/agent. Ctrl-C stops it.\n", ports, ports, ports);
   fflush(stdout);
@@ -244,7 +250,18 @@ static int serve(const char *ports, bool fast) {
 
   const uint64_t startNs = nanoseconds(), startClock = board.time();
   uint32_t wake = busNow();
+  uint16_t listening = 0;
   while (!quit) {
+    if (firmware->net.state.listening && firmware->net.state.port != listening) {
+      listening = firmware->net.state.port;
+      printf("devsim: the network is http://127.0.0.1:%u/\n", (unsigned)listening);
+      fflush(stdout);
+      FILE *f = fopen(netFile.c_str(), "w");
+      if (f) {
+        fprintf(f, "127.0.0.1:%u\n", (unsigned)listening);
+        fclose(f);
+      }
+    }
     const uint64_t target = fast ? board.time() + BUS_CPU_HZ / 1000 : startClock + (nanoseconds() - startNs) * 3 / 5;
     while (board.time() < target) {
       board.wakeAt(wake);
@@ -268,6 +285,7 @@ int main(int argc, char **argv) {
   bool pins = false, report = false, fast = false;
   uint32_t lateSeed = 0;
   const char *servePorts = nullptr;
+  uint16_t netPort = 0;
 
   // Options first, wherever they are
   for (int i = 1; i < argc; i++) {
@@ -284,6 +302,8 @@ int main(int argc, char **argv) {
     else if (!strcmp(a, "--report")) report = true;
     else if (!strcmp(a, "--serve") && hasValue) servePorts = argv[++i];
     else if (!strcmp(a, "--fast")) fast = true;
+    else if (!strcmp(a, "--net") && hasValue) netPort = (uint16_t)strtoul(argv[++i], nullptr, 0);
+    else if (!strcmp(a, "--net-delay") && hasValue) hal_mac_net_delay((uint32_t)strtoul(argv[++i], nullptr, 0));
   }
   if (sd == nullptr) fail("--sd FOLDER is needed", nullptr);
   hal_mac_set_sd(sd);
@@ -301,7 +321,7 @@ int main(int argc, char **argv) {
       board.lateness(lateSeed, 400, 4, 50);
       board.jitterCycle = 60;
     }
-    return serve(servePorts, fast);
+    return serve(servePorts, fast, netPort);
   }
   if (pins) {
     busUseHardware(&board);

@@ -254,6 +254,15 @@ CmdStatus Commands::snapshot(char *path, unsigned size) {
 // Uploads
 //
 
+CmdStatus Commands::setNetwork(bool on) {
+  if (net == nullptr) return CMD_NO_NETWORK;
+  if (settings.network != on) {
+    settings.network = on;
+    save();
+  }
+  return CMD_OK;
+}
+
 CmdStatus Commands::uploadFail(const char *why) {
   uploadWhy = why;
   return CMD_UPLOAD;

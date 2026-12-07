@@ -6,6 +6,7 @@
  *   ROM image = BIOS.bin
  *   Clock = 1000000
  *   Run at power-on = yes
+ *   Network = on
  *   RAM = internal
  *   ROM = internal
  *   RAM Card = internal
@@ -27,6 +28,7 @@ struct Settings {
   char romImage[64] = "BIOS.bin";       // in /ROMs
   uint32_t frequency = 1000000;
   bool runAtPowerOn = true;
+  bool network = true;
   bool internal[SWITCHES] = { true, true, true, true, true, true, true };
 
   // False if there is no file, or no SD card: the defaults stand.
