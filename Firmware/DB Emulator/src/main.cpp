@@ -49,6 +49,7 @@ void toggleRunStop();
 void unloadCart();
 void saveCartData();
 String cartStatusLine();
+String psramStatusLine();
 void readROMs();
 void listROMs();
 void loadROM(uint index);
@@ -573,6 +574,22 @@ void onJoystick() {
 // METHODS
 //
 
+// The PSRAM line of the Info banner, the build's check that the chip is found.
+extern "C" uint8_t external_psram_size;  // the Teensy core
+extern bool psramOnSecondFootprint;      // psram.cpp
+String psramStatusLine() {
+  if (external_psram_size == 0) {
+#ifdef MEM_EXTMEM
+    return "None. The RAM Card needs it: build without MEM_EXTMEM";
+#else
+    return "None";
+#endif
+  }
+  String line = String(external_psram_size) + " MB";
+  if (psramOnSecondFootprint) line += ", on the larger pads";
+  return line;
+}
+
 void info() {
   Serial.println();
   Serial.println("888888 888888     88888                                              ");                        
@@ -595,6 +612,8 @@ void info() {
   Serial.println(rom.file);
   Serial.print("Cart: ");
   Serial.println(cartStatusLine());
+  Serial.print("PSRAM: ");
+  Serial.println(psramStatusLine());
   Serial.print("Frequency: ");
   Serial.println(FREQ_LABELS[freqIndex]);
   Serial.print("IP Address: ");

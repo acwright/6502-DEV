@@ -130,7 +130,7 @@ depends on them is meant to be caught.
 - **Optional**:
   - USB keyboard
   - USB joystick (Xbox 360/One)
-  - PSRAM chip, 8 MB, on the Teensy's underside (for the RAM Card's full 512KB, and 512 KB and 1 MB cartridge images). Without one, take out `MEM_EXTMEM`: see [Build Flags](#build-flags)
+  - PSRAM chip, 8 MB, on the Teensy's underside (for the RAM Card's full 512KB, and 512 KB and 1 MB cartridge images). Without one, take out `MEM_EXTMEM`: see [Build Flags](#build-flags). The chip belongs on the smaller of the two sets of pads; the firmware finds it on the larger pads too, which the Teensy's own start-up code does not. Info (`F`) shows what it found: `PSRAM: 8 MB`, or `None`
 
 ### Software Requirements
 
@@ -450,11 +450,11 @@ Forwards browser keyboard events to the emulator:
 - Delete `.pio` folder and rebuild
 - Check internet connection for library downloads
 
-**Problem**: Compilation errors with PSRAM
+**Problem**: The RAM Card loses what is written to it, or 512 KB and 1 MB cartridge images are refused
 
 **Solutions**:
-- Ensure the `MEM_EXTMEM` flag matches your hardware: on with a PSRAM chip fitted, removed without one
-- Check PSRAM wiring and connections
+- Press `F` for Info and read the `PSRAM` line. `None` means no chip was found: check its soldering and that pin 1 is at the printed dot
+- With no PSRAM chip, remove `MEM_EXTMEM` from your board's section of `platformio.ini` and rebuild, so the RAM Card uses the Teensy's own RAM
 
 ### Upload Issues
 
