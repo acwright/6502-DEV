@@ -129,8 +129,9 @@ static void startRung() {
 #endif
 #ifdef DBC_CORE_CARDS
   // The RAM Card's memory, and Storage.bin made if the card has none (about
-  // half a minute for 256 MB): the watchdog lengthened to a minute for it.
-  guardStretch(120);
+  // half a minute for 256 MB): the watchdog lengthened to its longest, 127.5 s.
+  // (Give the card a whole Storage.bin first: one cut short is never remade.)
+  guardStretch(255);
   machine.begin();
   guardRestore();
 #endif
@@ -310,9 +311,9 @@ uint32_t coreConsole(char *out, uint32_t size) {
 uint32_t coreConsoleTotal() { return consoleCount; }
 
 bool coreType(const char *text) {
-  for (const char *c = text; *c; c++) {
-    if (!machine.serialIn.push((uint8_t)*c)) return false;
-  }
+  const uint32_t n = (uint32_t)strlen(text) + 1;
+  if (machine.serialIn.count() + n > SC_RING_SIZE) return false;   // all of it, or none
+  for (const char *c = text; *c; c++) machine.serialIn.push((uint8_t)*c);
   return machine.serialIn.push('\r');
 }
 #endif
@@ -323,6 +324,8 @@ bool coreType(const char *text) {
 
 static uint32_t anomalyNext = 0;
 static uint32_t warningsSeen = 0;
+static uint32_t lastServiceUs = 0;   // the stand-ins' loop() side, this pass: a gap it explains isn't the stall
+uint32_t coreServiceMaxUs = 0;
 
 void coreAnomaly(const char *kind, uint32_t value, uint32_t extra) {
   Anomaly &a = anomalies[anomalyNext++ % CORE_ANOMALIES];
@@ -340,6 +343,7 @@ void coreClearStats() {
   memset(anomalies, 0, sizeof(anomalies));
   anomalyNext = 0;
   runner.clearWorst();
+  coreServiceMaxUs = 0;
   warningsSeen = 0;   // guardClear() zeroes the boot's warnings too
   disturbed = true;
 }
@@ -383,7 +387,7 @@ static void serviceChecks(uint32_t now) {
       stats.maxGapAtCyccnt = now;
       stats.maxGapAtMs = millis();
     }
-    if (gapUs > 10000u) coreAnomaly("gap", gapUs);
+    if (gapUs > 10000u) coreAnomaly("gap", gapUs, lastServiceUs);   // extra: how much of it machine.service() took
   }
   lastPass = now;
 
@@ -451,7 +455,10 @@ void loop() {
   const uint32_t now = ARM_DWT_CYCCNT;
 #if defined(DBC_CORE_CARDS)
   if (rungStarted) {
+    const uint32_t from = ARM_DWT_CYCCNT;
     machine.service();      // every pass, as the release's loop() does: the Storage Card's sectors, the clock chip
+    lastServiceUs = (ARM_DWT_CYCCNT - from) / (BUS_CPU_HZ / 1000000u);
+    if (lastServiceUs > coreServiceMaxUs) coreServiceMaxUs = lastServiceUs;
     serviceConsole();
   }
 #elif defined(DBC_CORE_SD)

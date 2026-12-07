@@ -177,7 +177,8 @@ static void info() {
       (unsigned long)SRC_SCR, (unsigned long)millis(), (unsigned long)ARM_DWT_CYCCNT, workloadName(coreWorkload()),
       coreLoading() ? "true" : "false", runner.stopped() ? "false" : "true", (unsigned long)coreFrequency());
 #if defined(DBC_CORE_CARDS)
-  add("\"rung\":\"cards\",\"sd\":%s,\"console\":%lu,", hal_sd_present() ? "true" : "false", (unsigned long)coreConsoleTotal());
+  add("\"rung\":\"cards\",\"sd\":%s,\"console\":%lu,\"serviceMaxUs\":%lu,", hal_sd_present() ? "true" : "false",
+      (unsigned long)coreConsoleTotal(), (unsigned long)coreServiceMaxUs);
 #elif defined(DBC_CORE_SD)
   add("\"rung\":\"sd\",\"sd\":%s,", hal_sd_present() ? "true" : "false");
 #else
@@ -336,20 +337,25 @@ static void execute(char *line) {
     }
 #ifdef DBC_CORE_CARDS
   } else if (!strcasecmp(verb, "console")) {
-    static char text[1024];
+    // The newest 512 bytes at most: escaped, each takes up to 6 characters, and
+    // 3 KB of them fits the reply with room for its newline.
+    static char text[512];
     const uint32_t n = coreConsole(text, sizeof(text));
     add("{\"ok\":true,\"total\":%lu,\"text\":\"", (unsigned long)coreConsoleTotal());
     for (uint32_t i = 0; i < n; i++) {
       const uint8_t c = (uint8_t)text[i];
       if (c == '"' || c == '\\') add("\\%c", c);
+      else if (c == '\r') add("\\r");
+      else if (c == '\n') add("\\n");
+      else if (c == '\t') add("\\t");
       else if (c >= 0x20 && c < 0x7F) add("%c", c);
       else add("\\u%04x", c);
     }
     add("\"}");
     send();
   } else if (!strcasecmp(verb, "type")) {
-    while (*rest == ' ') rest++;
-    if (!coreType(rest)) return fail("full", "the Serial Card's input is full");
+    // Everything after "type " as it is, spaces included, then a CR.
+    if (!coreType(rest)) return fail("full", "the Serial Card's input hasn't room for the line");
     add("{\"ok\":true}");
     send();
 #endif
@@ -363,7 +369,13 @@ static void execute(char *line) {
     send();
 #endif
   } else if (!strcasecmp(verb, "help")) {
-    add("{\"ok\":true,\"commands\":\"info anomalies clear start stop freq regs peek bootloader reboot hang help\"}");
+    add("{\"ok\":true,\"commands\":\"info anomalies clear start stop freq regs peek bootloader reboot hang help"
+#if defined(DBC_CORE_CARDS)
+        " console type"
+#elif defined(DBC_CORE_SD)
+        " sd"
+#endif
+        "\"}");
     send();
   } else {
     fail("unknown", "not a command: help lists them");

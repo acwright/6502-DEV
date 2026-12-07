@@ -3,11 +3,14 @@
 //
 //   node bench/core.mjs images             BIOS 1.8 and Klaus Dormann's tests into bench/build/core/
 //   node bench/core.mjs flash [--env E]    images, build, upload; recovers a hung board by itself
-//                                          (E: devboard_core, the default, or devboard_core_sd)
+//                                          (E: devboard_core, the default; devboard_core_sd; devboard_core_cards)
 //   node bench/core.mjs info               ...or any agent command (core/agent.cpp lists them)
-//   node bench/core.mjs soak --minutes N [--workload klaus|bios]
+//   node bench/core.mjs soak --minutes N [--workload klaus|bios|storage]
 //                                          the workload watched; resets, safe mode and anomalies logged,
-//                                          safe mode left again so the soak goes on
+//                                          safe mode left again so the soak goes on. storage (the cards
+//                                          rung): the BIOS, and a BASIC loop typed to its console that
+//                                          BSAVEs and BLOADs a file for ever, so the Storage Card and
+//                                          the SD card are used all the while
 //   node bench/core.mjs prove              the recovery proven: a hang in loop(), in a batch and a fault,
 //                                          each ended by the watchdog; then an upload onto a hung board
 //
@@ -252,19 +255,33 @@ function describeWarning(w) {
   return `in ${where} at PC 0x${w.pc.toString(16)} (LR 0x${w.lr.toString(16)}), cycle counter ${w.cyccnt}, ${w.uptimeMs} ms after boot ${w.boot}`
 }
 
+// The storage soak's BASIC program, typed after each start (its file, SOAKDAT, is the only one it writes).
+const STORAGE_PROGRAM = ['NEW', '10 C=0', '20 BSAVE 20480,512,"SOAKDAT"', '30 BLOAD 20480,"SOAKDAT"', '40 C=C+1',
+  '50 IF C-INT(C/50)*50=0 THEN PRINT "SOAK";C', '60 GOTO 20', 'RUN']
+
+async function startWorkload(workload) {
+  await command(`start ${workload === 'storage' ? 'bios' : workload}`, 4000)
+  if (workload !== 'storage') return
+  await sleep(5000)   // the BIOS's boot
+  for (const line of STORAGE_PROGRAM) {
+    await command(`type ${line}`, 4000)
+    await sleep(300)
+  }
+}
+
 async function soak(minutes, workload = 'klaus') {
   const until = Date.now() + minutes * 60000
   const samples = []
   const events = []
-  const totals = { passes: [0, 0], failures: 0, lost: 0, resets: {}, safe: 0, silent: 0 }
+  const totals = { passes: [0, 0], failures: 0, lost: 0, resets: {}, safe: 0, silent: 0, sdMissing: 0 }
   let last = null
   let anomaliesSeen = 0   // the last anomaly's number logged, this boot
   let silentSince = null
   say(`soak: ${minutes} min, ${workload}`)
   const first = await command('info', 4000)
   if (first?.ok) say(`the ${first.rung} rung, build ${first.build}`)
-  await command(`start ${workload}`, 4000)   // from the beginning, and out of safe mode
   await command('clear', 4000)               // the counts are the soak's own, not an earlier run's
+  await startWorkload(workload)              // from the beginning, and out of safe mode
   while (Date.now() < until) {
     const info = await command('info', 4000)
     if (!info?.ok) {
@@ -300,9 +317,10 @@ async function soak(minutes, workload = 'klaus') {
     if (info.mode === 'safe') {
       totals.safe++
       say('safe mode: starting the workload again')
-      await command(`start ${workload}`, 4000)
+      await startWorkload(workload)
     }
-    samples.push({ t: Date.now(), boots: info.boots, rate: info.rate, busy: info.busyPermille, gap: info.maxGapUs, cycles: info.cycles, klaus: info.klaus })
+    if (info.sd === false) totals.sdMissing++
+    samples.push({ t: Date.now(), sd: info.sd, serviceMaxUs: info.serviceMaxUs, console: info.console, boots: info.boots, rate: info.rate, busy: info.busyPermille, gap: info.maxGapUs, cycles: info.cycles, klaus: info.klaus })
     last = info
     await sleep(1000)
   }
@@ -312,15 +330,15 @@ async function soak(minutes, workload = 'klaus') {
     totals.lost += last.klaus.lost
   }
   const resets = Object.values(totals.resets).reduce((a, b) => a + b, 0)
-  const clean = resets === 0 && totals.failures === 0 && totals.lost === 0 && totals.silent === 0 && (last?.slowSeconds ?? 1) === 0 &&
+  const clean = resets === 0 && totals.sdMissing === 0 && totals.failures === 0 && totals.lost === 0 && totals.silent === 0 && (last?.slowSeconds ?? 1) === 0 &&
     (last?.warnings ?? 1) === 0 && (last?.noBatch ?? 1) === 0
   const console_ = last?.rung === 'cards' ? (await command('console', 4000))?.text ?? null : null
-  if (console_) say(`the Serial Card's console, its last ${console_.length} characters:\n${console_}`)
+  if (console_) say(`the Serial Card's console, its last ${console_.length} characters: ${JSON.stringify(console_)}`)
   const summary = {
     clean, minutes, workload, rung: last?.rung ?? null, romSource: last?.romSource ?? null, sd: last?.sd ?? null, console: console_, totals, resets,
     last: last && {
       seconds: last.seconds, slowSeconds: last.slowSeconds, minRate: last.minRate, maxBusyPermille: last.maxBusyPermille,
-      maxGapUs: last.maxGapUs, noBatch: last.noBatch, moves: last.moves, warnings: last.warnings, watchdogResets: last.watchdogResets,
+      maxGapUs: last.maxGapUs, serviceMaxUs: last.serviceMaxUs, noBatch: last.noBatch, moves: last.moves, warnings: last.warnings, watchdogResets: last.watchdogResets,
       worstWakeLate: last.worstWakeLate, lowestLead: last.lowestLead, worstEnd: last.worstEnd, hz: last.hz, workload: last.workload,
     },
     events,
@@ -426,7 +444,7 @@ try {
   else if (verb === 'upload') await upload()
   else if (verb === 'soak') {
     const workload = option('--workload', 'klaus')
-    if (!['klaus', 'bios'].includes(workload)) throw new Error('--workload klaus or bios')
+    if (!['klaus', 'bios', 'storage'].includes(workload)) throw new Error('--workload klaus, bios or storage')
     process.exitCode = (await logged(`soak-${workload}`, () => soak(Number(option('--minutes', '10')), workload))) ? 0 : 1
   }
   else if (verb === 'prove') process.exitCode = (await logged('prove', prove)) ? 0 : 1

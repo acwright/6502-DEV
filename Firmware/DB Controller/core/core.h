@@ -29,7 +29,14 @@
  *                     release has them by default, served by machine.service()
  *                     every pass as the release serves them. The Serial Card's
  *                     console has no port of its own yet: the agent's `console`
- *                     reads what it printed and `type` types to it
+ *                     reads what it printed and `type` types to it; it is
+ *                     emptied into memory every pass, so unlike the release it
+ *                     never sends on USB or holds the 6502 up (a later rung's).
+ *                     Klaus's tests never touch $8000-$9FFF: on this rung only
+ *                     the BIOS uses the cards, and only BASIC's LOAD, SAVE,
+ *                     BLOAD and BSAVE reach the SD card through them, so its
+ *                     soaks are the BIOS's, with storage used
+ *                     (bench/core.mjs soak --workload storage)
  */
 #ifndef _CORE_H
 #define _CORE_H
@@ -97,6 +104,7 @@ void coreClearStats();
 uint32_t coreConsole(char *out, uint32_t size);
 uint32_t coreConsoleTotal();
 bool coreType(const char *text);
+extern uint32_t coreServiceMaxUs;   // the longest machine.service() pass, us
 #endif
 
 // The agent: a line in, a line of JSON out, on the USB serial port.
