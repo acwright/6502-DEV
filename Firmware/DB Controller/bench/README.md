@@ -16,9 +16,12 @@ scripts are tested. Steps for a person, the scope or a cable are passed over the
 
 ## What to have out
 
-- The DEV Board, with its Teensy 4.1 (PSRAM fitted), the SD card and the coin cell
+- The DEV Board, with its Teensy 4.1 (PSRAM fitted), the SD card and the coin cell. The SD card is FAT32, with
+  BIOS 1.8 as `ROMs/BIOS.bin` and the folders `Carts`, `Programs` and `Snapshots`
+- A USB cable from the Teensy to this Mac: the board's power, and its three serial ports
 - A COB Backplane, in the DEV Output Board's place on the plate
-- The GPIO Card, a VGA Card, a Sound Card (a speaker on it) and the COB Memory Card, with the BIOS on its EEPROM
+- The GPIO Card, a VGA Card, a Sound Card (a speaker on it) and the COB Memory Card, with BIOS 1.8 on its EEPROM
+- A VGA monitor for the VGA Card
 - A USB keyboard and a joystick for the DEV's USB host port
 - The scope (DS1054Z), with its probes; a wire to pull RDY low
 - An Ethernet cable to the network, and this Mac on the same network
