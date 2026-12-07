@@ -275,9 +275,26 @@ bool hal_input_next(uint8_t *kind, uint8_t *value) {
   return true;
 }
 
+#ifdef DBC_BUSLOG
+extern volatile uint8_t dbcStage;
+#define HAL_STAGE(n) (dbcStage = (n))
+#else
+#define HAL_STAGE(n) ((void)0)
+#endif
+
+#ifdef DBC_BUSLOG
+volatile bool dbcUsbHostOff = false;   // the diagnostic build's switch: no USB host work in loop()
+#endif
+
 void hal_poll(void) {
+  HAL_STAGE(1);
   flushAgentPort();
+#ifdef DBC_BUSLOG
+  if (dbcUsbHostOff) return;
+#endif
+  HAL_STAGE(2);
   usb.Task();
+  HAL_STAGE(3);
   readJoystick();
 }
 

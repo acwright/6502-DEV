@@ -43,6 +43,13 @@ static inline void busWriteDR(uint8_t port, uint32_t value) {
   g->DR_CLEAR = ~value & own;
 }
 
+// A port from one state to the next, in one write: DR_TOGGLE flips exactly the
+// bits that change, so other code's pins on the port are never touched. Both
+// values hold only the bus's bits.
+static inline void busWritePort(uint8_t port, uint32_t from, uint32_t to) {
+  BUS_GPIO_PORT(port)->DR_TOGGLE = from ^ to;
+}
+
 static inline void busWriteGDIR(uint8_t port, uint32_t value) {
   IMXRT_GPIO_t *g = BUS_GPIO_PORT(port);
   const uint32_t own = busOwned[port];
@@ -52,6 +59,14 @@ static inline void busWriteGDIR(uint8_t port, uint32_t value) {
 static inline uint32_t busReadPSR(uint8_t port) { return BUS_GPIO_PORT(port)->PSR; }
 
 void busPhi2Start(uint32_t period, uint32_t at);
+#ifdef DBC_BUSLOG
+// The 32,768 Hz real-time counter's low bits: a clock that isn't the CPU's.
+static inline uint32_t busRtcTicks() { return SNVS_HPRTCLR; }
+// The diagnostic build's timing of the pin registers, in CPU clocks for each
+// pattern (see bus_hw_teensy.cpp). Writes only zero masks: no pin changes.
+#define BUS_PINBENCH 10
+void busPinBench(uint32_t clocks[BUS_PINBENCH]);
+#endif
 void busPhi2Stop();
 void busPadsInit();
 
@@ -84,5 +99,6 @@ static inline void busTraceClaim(uint32_t, uint16_t, uint8_t, uint8_t) {}
 static inline void busTraceMove(uint32_t, uint32_t, uint8_t) {}
 static inline void busTraceStop(uint32_t) {}
 static inline void busSpendCycle() {}
+static inline void busSpendPinCode() {}
 
 #endif

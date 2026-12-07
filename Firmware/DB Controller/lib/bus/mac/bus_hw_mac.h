@@ -32,6 +32,8 @@ class BusHardware {
     // The time the core and the stand-ins take for a cycle, which the model
     // adds to its clock.
     virtual void spendCycle() = 0;
+    // The pin code's own work for one change of the bus (BusPins::put), beyond its register accesses.
+    virtual void spendPinCode() {}
 };
 
 extern BusHardware *busHardware;
@@ -40,6 +42,7 @@ static inline void busUseHardware(BusHardware *hardware) { busHardware = hardwar
 static inline uint32_t busNow() { return busHardware->now(); }
 static inline void busWaitUntil(uint32_t t) { busHardware->waitUntil(t); }
 static inline void busWriteDR(uint8_t port, uint32_t value) { busHardware->writeDR(port, value); }
+static inline void busWritePort(uint8_t port, uint32_t, uint32_t to) { busHardware->writeDR(port, to); }
 static inline void busWriteGDIR(uint8_t port, uint32_t value) { busHardware->writeGDIR(port, value); }
 static inline uint32_t busReadPSR(uint8_t port) { return busHardware->readPSR(port); }
 static inline void busPhi2Start(uint32_t period, uint32_t at) { busHardware->phi2Start(period, at); }
@@ -59,5 +62,7 @@ static inline void busTraceClaim(uint32_t period, uint16_t address, uint8_t ctrl
 static inline void busTraceMove(uint32_t from, uint32_t to, uint8_t why) { busHardware->traceMove(from, to, why); }
 static inline void busTraceStop(uint32_t period) { busHardware->traceStop(period); }
 static inline void busSpendCycle() { busHardware->spendCycle(); }
+static inline void busSpendPinCode() { busHardware->spendPinCode(); }
+static inline uint32_t busRtcTicks() { return 0; }
 
 #endif

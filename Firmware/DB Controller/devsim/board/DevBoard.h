@@ -97,8 +97,13 @@ class DevBoard : public BusHardware {
     // ended: for tests that pull lines at a given moment.
     void (*onFall)(DevBoard &board, uint64_t period) = nullptr;
 
-    // Costs, in CPU clocks. Register accesses as measured on a Teensy.
-    uint32_t costWrite = 3, costRead = 13, costNow = 1;
+    // Costs, in CPU clocks, at or above what the DEV Board's Teensy measured
+    // (pinbench, 2026-12-07): a register access, and the pin code's own work
+    // for each change of the bus. A put that changes nothing measured 58, one
+    // that changes every address line about 85, a write about 100: the model
+    // charges 60 + 4 x 8, and 8 more for a turn of the data pins.
+    uint32_t costWrite = 8, costRead = 13, costNow = 1;
+    uint32_t costPinCode = 60;
     uint32_t costCycle = 100;        // the core and the stand-ins, a cycle...
     uint32_t jitterCycle = 0;        // ...plus up to this, at random
     // Lateness, at random, from a seed: a batch woken up to `entry` late, each
@@ -122,6 +127,7 @@ class DevBoard : public BusHardware {
     uint64_t accesses = 0;           // periods with a new access a card saw
     uint64_t continued = 0;          // periods a held access went on
     uint64_t cyclesTraced = 0, movesTraced = 0, stops = 0;
+    uint64_t movesStop = 0;          // of movesTraced, idle periods PHI2 ran before a stop too late for its period
     uint64_t faults[RULE_COUNT] = {};
     std::vector<std::string> messages;  // the first few faults, in words
     uint64_t totalFaults() const;
@@ -144,6 +150,7 @@ class DevBoard : public BusHardware {
     void traceMove(uint32_t from, uint32_t to, uint8_t why) override;
     void traceStop(uint32_t period) override;
     void spendCycle() override;
+    void spendPinCode() override { step(costPinCode); }
 
   private:
     uint64_t T = 0;

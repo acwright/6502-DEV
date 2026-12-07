@@ -8,9 +8,10 @@
  *                address, RWB, SYNC   (cards answer)  byte,    next cycle's
  *                and write data out                   RDY in   address, or idle
  *
- * The figures come from a prototype of this scheme run on a Teensy 4.1, and are
- * to be set again from a scope on the board. Every clock count here is a CPU clock
- * (1.67 ns); P is 600 at 1 MHz.
+ * The figures come from a prototype of this scheme run on a Teensy 4.1, and from
+ * the DEV Board itself (sitting 1, 2026-12-07: the pin code's own cost, measured
+ * with the diagnostic build). Every clock count here is a CPU clock (1.67 ns); P
+ * is 600 at 1 MHz.
  */
 #ifndef _BUS_TIMING_H
 #define _BUS_TIMING_H
@@ -22,17 +23,26 @@
 // The address, RWB, SYNC and a write's data go out no sooner than this after
 // PHI2 falls, so the last cycle's are held past the fall...
 #define BUS_ADDR_AT 40u
-// ...and must start going out by this, or the cycle moves to the next period:
-// up to five register writes of 2-4 clocks each, which leaves at least 65
-// clocks (108 ns) of set-up before PHI2 rises.
-static inline uint32_t busAddrBy(uint32_t period) { return period / 2 - 100u; }
+// The longest putting the bus in a new state takes (BusPins::putAccess or
+// putIdle), from the call to the last pin written. Measured on the DEV Board's
+// Teensy (pinbench, 2026-12-07): the idle with nothing to change 58, an access
+// with every address line changing about 85, a write with its data pins turned
+// out about 100. Before the pin code was made one write a port it was 180, and a
+// late cycle's address was still going out as PHI2 rose.
+#define BUS_PUT_MAX 120u
+// The address, RWB and SYNC steady at the cards before PHI2 rises: the
+// transceivers, a card's decoding (a 74HC138) and its chip's own set-up.
+#define BUS_SETUP 50u      // 83 ns
+// ...so a cycle's pin writes must start by this, or the cycle moves to the next
+// period, as RDY would hold a CPU: it is never put out half in time.
+static inline uint32_t busAddrBy(uint32_t period) { return period / 2 - BUS_PUT_MAX - BUS_SETUP; }
 // A read's byte, then RDY, are taken from this long before PHI2 falls. IRQB
 // and NMIB are read earlier, while the cycle waits for this.
 static inline uint32_t busLatchAt(uint32_t period) { return period - 50u; }
 // After an external cycle the bus goes idle (address $FFFF, RWB high) no sooner
-// than ADDR_AT after PHI2 falls, and must be idle this long before PHI2 rises
-// again, so no card sees the access twice.
-#define BUS_IDLE_SETUP 100u
+// than ADDR_AT after PHI2 falls, and its pin writes must start this long before
+// PHI2 rises again, so no card sees the access twice.
+#define BUS_IDLE_SETUP (BUS_PUT_MAX + BUS_SETUP)
 
 // The longest the core and the stand-ins take to end a cycle (measured on a
 // Teensy: the core's worst was 168). Between an external read's byte and the next decision

@@ -460,6 +460,7 @@ void DevBoard::traceClaim(uint32_t period, uint16_t address, uint8_t ctrl, uint8
 
 void DevBoard::traceMove(uint32_t from, uint32_t to, uint8_t why) {
   movesTraced += to - from;
+  if (why == BUS_MOVE_STOP) movesStop += to - from;
   movesSinceCycle += to - from;
   if (!running || from < segBase || to <= from) {
     fault(RULE_MOVE, "a move from period %u to %u", from, to);

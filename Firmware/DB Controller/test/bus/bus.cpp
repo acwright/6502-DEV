@@ -405,11 +405,14 @@ static MachineConfig configWith(bool ram, bool gpio) {
 //
 
 // Through the pins and straight through, with lateness as the seed says.
-static void same(const Program &p, uint64_t cycles, uint32_t seed, uint32_t entry, uint32_t access, uint32_t psram) {
+static void same(const Program &p, uint64_t cycles, uint32_t seed, uint32_t entry, uint32_t access, uint32_t psram,
+                 uint32_t hertz = 1000000) {
   char what[200];
-  snprintf(what, sizeof(what), "%s, seed %u", p.name, seed);
+  if (hertz == 1000000) snprintf(what, sizeof(what), "%s, seed %u", p.name, seed);
+  else snprintf(what, sizeof(what), "%s at %u kHz, seed %u", p.name, hertz / 1000, seed);
   const State ref = reference(p, cycles);
   PinRun run(p);
+  run.runner.setFrequency(hertz);
   run.board.lateness(seed, entry, access, psram);
   run.board.jitterCycle = 60;    // the core and the stand-ins: 100 to 160 clocks a cycle, inside BUS_END_MAX
   if (p.nmiAt) run.board.onFall = nmiOnFall;
@@ -512,6 +515,14 @@ static void testPrograms() {
     timerUnderLateness(TIMER, seed);
     timerUnderLateness(TIMER_RDY, seed);
   }
+  // At 500 kHz there is time for one external cycle straight after another,
+  // with no idle between: a read after a write turns the data pins round with
+  // the access still on the bus. At 1 MHz the idle always goes out between.
+  printf("At 500 kHz:\n");
+  for (uint32_t seed = 0; seed <= 2; seed++) {
+    same(MIX_RAM_OFF, 200000, seed, seed ? 400 : 0, seed ? 4 : 0, seed ? 50 : 0, 500000);
+    same(MIX_ON_CARD, 200000, seed, seed ? 400 : 0, seed ? 4 : 0, seed ? 50 : 0, 500000);
+  }
 }
 
 // IRQB from the 65C22 behind the pins, NMIB pulled from the bus. The core takes
@@ -554,55 +565,78 @@ static void testReset() {
   if (sameState(run.bench.state(), ref, "RESET part way")) printf("  the same as the reference after 12,000 cycles\n");
 }
 
-// Run, stop and step at any cycle, against one straight run: PHI2 stops with
-// the core, so the 65C22 counts the same, and the program ends the same.
+// Run, stop and step at any cycle, against one straight run. Up to 500 kHz PHI2
+// stops with the core, so the 65C22 counts the same and the program ends the
+// same (DEV.md phase 8: "1 Hz to 500 kHz, Run/Stop and Step on any cycle"). At
+// 1 MHz a stop decided just after a card's access is too late for that period's
+// low half (on the board the core and the stand-ins end a cycle in ~390 of the
+// 600 clocks), so PHI2 runs one idle period first, as RDY holding a CPU would
+// look: the 65C22 counts it. There every rule must still hold, and every period
+// moved must be such a stop's.
 static void testRunStopStep() {
   printf("Run, stop and step:\n");
   const uint64_t N = 10000;   // the program reaches STP at about 10,800
-  PinRun straight(TIMER);
-  straight.run(N);
-  straight.clean("one run");
-  for (uint32_t seed = 1; seed <= 3; seed++) {
-    char what[100];
-    snprintf(what, sizeof(what), "run, stop and step, seed %u", seed);
-    PinRun pieces(TIMER);
-    uint64_t rng = seed * 0x9E3779B97F4A7C15ull, stops = 0, steps = 0, instructions = 0, interrupted = 0;
-    auto rand = [&rng](uint32_t below) { rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17; return (uint32_t)(rng % below); };
-    Machine &m = *pieces.bench.m;
-    while (m.cycles < N - 3000) {
-      const uint32_t r = rand(10);
-      const uint64_t before = m.cycles;
-      if (r < 3) {
-        pieces.run(1);
-        steps++;
-        checks++;
-        if (m.cycles != before + 1) { failures++; printf("FAIL: %s: a cycle step ran %llu cycles\n", what, (unsigned long long)(m.cycles - before)); }
-      } else if (r < 6) {
-        pieces.run(BUS_FOREVER, true);
-        instructions++;
-        checks++;
-        if (!(m.pins.ctrl & W65C02_SYNC) || m.cycles == before || m.cycles > before + 8) {
-          failures++;
-          printf("FAIL: %s: an instruction step ran %llu cycles and stopped %s an opcode fetch\n", what,
-                 (unsigned long long)(m.cycles - before), (m.pins.ctrl & W65C02_SYNC) ? "before" : "away from");
-        }
-      } else if (r < 8) {
-        pieces.run(1 + rand(400));
-      } else {
-        pieces.runner.run();
-        pieces.go(1 + (int)rand(20));   // stopped from loop() after a few batches
-        interrupted++;
-      }
-      stops++;
-    }
-    pieces.run(N - m.cycles);
-    stops++;
-    pieces.clean(what);
+  for (uint32_t hertz : { 500000u, 1000000u }) {
+    PinRun straight(TIMER);
+    straight.runner.setFrequency(hertz);
+    straight.run(N);
+    straight.clean("one run");
     checks++;
-    if (pieces.board.stops != stops) { failures++; printf("FAIL: %s: PHI2 stopped %llu times, not %llu\n", what, (unsigned long long)pieces.board.stops, (unsigned long long)stops); }
-    sameState(pieces.bench.state(), straight.bench.state(), what);
-    printf("  %-40s %llu stops: %llu cycle steps, %llu instruction steps, %llu stopped while running\n", what,
-           (unsigned long long)stops, (unsigned long long)steps, (unsigned long long)instructions, (unsigned long long)interrupted);
+    if (straight.runner.moves) { failures++; printf("FAIL: one run at %u Hz moved %llu periods\n", hertz, (unsigned long long)straight.runner.moves); }
+    for (uint32_t seed = 1; seed <= 3; seed++) {
+      char what[100];
+      snprintf(what, sizeof(what), "run, stop and step at %u Hz, seed %u", hertz, seed);
+      PinRun pieces(TIMER);
+      pieces.runner.setFrequency(hertz);
+      uint64_t rng = seed * 0x9E3779B97F4A7C15ull, stops = 0, steps = 0, instructions = 0, interrupted = 0;
+      auto rand = [&rng](uint32_t below) { rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17; return (uint32_t)(rng % below); };
+      Machine &m = *pieces.bench.m;
+      while (m.cycles < N - 3000) {
+        const uint32_t r = rand(10);
+        const uint64_t before = m.cycles;
+        if (r < 3) {
+          pieces.run(1);
+          steps++;
+          checks++;
+          if (m.cycles != before + 1) { failures++; printf("FAIL: %s: a cycle step ran %llu cycles\n", what, (unsigned long long)(m.cycles - before)); }
+        } else if (r < 6) {
+          pieces.run(BUS_FOREVER, true);
+          instructions++;
+          checks++;
+          if (!(m.pins.ctrl & W65C02_SYNC) || m.cycles == before || m.cycles > before + 8) {
+            failures++;
+            printf("FAIL: %s: an instruction step ran %llu cycles and stopped %s an opcode fetch\n", what,
+                   (unsigned long long)(m.cycles - before), (m.pins.ctrl & W65C02_SYNC) ? "before" : "away from");
+          }
+        } else if (r < 8) {
+          pieces.run(1 + rand(400));
+        } else {
+          pieces.runner.run();
+          pieces.go(1 + (int)rand(20));   // stopped from loop() after a few batches
+          interrupted++;
+        }
+        stops++;
+      }
+      pieces.run(N - m.cycles);
+      stops++;
+      pieces.clean(what);
+      checks++;
+      if (pieces.board.stops != stops) { failures++; printf("FAIL: %s: PHI2 stopped %llu times, not %llu\n", what, (unsigned long long)pieces.board.stops, (unsigned long long)stops); }
+      if (hertz <= 500000) {
+        checks++;
+        if (pieces.runner.moves) { failures++; printf("FAIL: %s: %llu periods moved\n", what, (unsigned long long)pieces.runner.moves); }
+        sameState(pieces.bench.state(), straight.bench.state(), what);
+      } else {
+        checks++;
+        if (pieces.runner.moves != pieces.board.movesStop) {
+          failures++;
+          printf("FAIL: %s: %llu periods moved, only %llu of them a stop's\n", what, (unsigned long long)pieces.runner.moves, (unsigned long long)pieces.board.movesStop);
+        }
+      }
+      printf("  %-40s %llu stops: %llu cycle steps, %llu instruction steps, %llu stopped while running; %llu moved\n", what,
+             (unsigned long long)stops, (unsigned long long)steps, (unsigned long long)instructions, (unsigned long long)interrupted,
+             (unsigned long long)pieces.runner.moves);
+    }
   }
 }
 
@@ -718,15 +752,20 @@ static const Program MIX_INTERNAL = { "mix, every access internal", configWith(t
 
 static void testSlowCore() {
   printf("A core slower than PHI2:\n");
-  for (int which = 0; which < 6; which++) {
-  const Program &p = which < 3 ? MIX_ON_CARD : MIX_INTERNAL;
+  // The last two at 500 kHz: there a cycle's byte leaves time to end the cycle
+  // before the idle is due, unless the cycle takes as long as these do, which
+  // only the learnt end budget (endBudget) knows.
+  for (int which = 0; which < 8; which++) {
+  const Program &p = which < 3 || which >= 6 ? MIX_ON_CARD : MIX_INTERNAL;
+  const uint32_t hertz = which >= 6 ? 500000 : 1000000;
   const uint64_t cycles = 300000;
   const State ref = reference(p, cycles);
   const uint32_t seed = which % 3;
   {
     char what[120];
-    snprintf(what, sizeof(what), "%s, the core 1,000 clocks a cycle, seed %u", p.name, seed);
+    snprintf(what, sizeof(what), "%s, the core 1,000 clocks a cycle, %u kHz, seed %u", p.name, hertz / 1000, seed);
     PinRun run(p);
+    run.runner.setFrequency(hertz);
     run.board.costCycle = 1000;
     if (seed) run.board.lateness(seed, 400, 4, 50);
     run.run(cycles);

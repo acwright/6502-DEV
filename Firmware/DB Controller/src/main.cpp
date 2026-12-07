@@ -26,9 +26,20 @@ DMAMEM static Firmware firmware(machine, runner);
 
 // One batch, and the PIT set to wake the next at the time it asks for. The
 // PIT counts 24 MHz: 25 CPU clocks a tick.
+#ifdef DBC_BUSLOG
+volatile bool dbcPitFlagLate = false;   // the diagnostic build's switch: the PIT's flag cleared at the end
+#endif
+
 FASTRUN static void batchInterrupt() {
+#ifdef DBC_BUSLOG
+  if (!dbcPitFlagLate) PIT_TFLG0 = 1;
+#else
   PIT_TFLG0 = 1;
+#endif
   const uint32_t wake = runner.batch();
+#ifdef DBC_BUSLOG
+  if (dbcPitFlagLate) PIT_TFLG0 = 1;
+#endif
   const int32_t clocks = (int32_t)(wake - ARM_DWT_CYCCNT);
   const uint32_t ticks = clocks > 50 ? (uint32_t)clocks / 25u : 2u;
   PIT_TCTRL0 = 0;

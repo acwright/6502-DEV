@@ -1,8 +1,9 @@
 /*
  * BusPins.h: the DEV Board's bus, as register writes.
  *
- * Each call puts the whole bus in one state with at most one write to each
- * port that changes, from copies of the registers, so nothing is read back.
+ * Each call puts the whole bus in one state with one write to each port (a
+ * toggle of the bits that change), from copies of the registers, so nothing is
+ * read back.
  * The data pins are turned round in the only safe order (U5 follows the bus's
  * RWB): in before RWB rises, and out only after RWB is low.
  *

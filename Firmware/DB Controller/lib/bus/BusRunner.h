@@ -11,7 +11,8 @@
  *
  * AN EXTERNAL CYCLE waits for its own period, B:
  *   - its address, RWB, SYNC and a write's byte go out at BUS_ADDR_AT after
- *     PHI2 falls, and by busAddrBy(P);
+ *     PHI2 falls, their pin writes begun by busAddrBy(P), which leaves room for
+ *     the longest put (BUS_PUT_MAX) and the cards' set-up (BUS_SETUP);
  *   - its byte (on a read) and RDY are taken at busLatchAt(P), before PHI2 falls;
  *   - after the fall the bus goes idle again, or carries the next external
  *     cycle, before PHI2 rises again: no card sees an access twice.
@@ -51,6 +52,14 @@
 #include "../machine/machine.h"
 
 #define BUS_FOREVER UINT64_MAX
+
+#ifdef DBC_BUSLOG
+// What loop() is doing, step by step, for a batch that stalls to record.
+extern volatile uint8_t dbcStage;
+#define DBC_STAGE(n) (dbcStage = (n))
+#else
+#define DBC_STAGE(n) ((void)0)
+#endif
 
 #ifdef DBC_BUSLOG
 // A diagnostic build's record of the external cycles (DBC_BUSLOG; never in the
@@ -148,6 +157,35 @@ class BusRunner {
     uint32_t busLogNext = 0;          // entries written, ever; the newest is busLog[(busLogNext - 1) % BUSLOG_SIZE]
     volatile bool busLogFrozen = false;
     void busLogClear() { busLogFrozen = false; busLogNext = 0; logFreezeNext = false; }
+    // The longest batch, and the furthest ahead a batch asked to be woken, with
+    // the return it came from (its number in batchInner) and the state then.
+    uint32_t statLongBatch = 0, statFarWake = 0;
+    uint8_t statLongSite = 0, statFarSite = 0;
+    uint32_t statFarB = 0;
+    int32_t statFarS = 0;              // start(B) - now, when the far wake was asked for
+    uint8_t site = 0;
+    // Checkpoints through a batch: the longest time between two, and which two.
+    uint32_t markAt = 0, statMaxGap = 0;
+    uint8_t markId = 0, statGapFrom = 0, statGapTo = 0;
+    uint16_t statEventsAtGap = 0;
+    uint8_t statStageAtGap = 0;
+    uint32_t statRtcAtGap = 0;       // the 32,768 Hz RTC's ticks across that gap
+    uint32_t statStallAt = 0;        // the cycle counter when the first stall at the batch's start began
+    void mark(uint8_t id) {
+      const uint32_t now = busNow(), gap = now - markAt;
+      if (gap > statMaxGap) { statMaxGap = gap; statGapFrom = markId; statGapTo = id; }
+      markAt = now;
+      markId = id;
+    }
+    uint32_t statLongEnd = 0;          // the longest endCycle, and the cycle it ended
+    uint16_t statLongEndAddr = 0;
+    uint8_t statLongEndCtrl = 0;
+    bool statLongEndExternal = false;
+    void statsClear() { statStageAtGap = 0; statMaxGap = 0; statGapFrom = statGapTo = 0; statLongBatch = statFarWake = 0; statLongSite = statFarSite = 0; statFarB = 0; statFarS = 0; statLongEnd = 0; }
+    // The real pin code, timed with the bus idle (from loop(), locked): clocks
+    // for putIdle with nothing to change, putIdle after a read of $0000 (every
+    // address line changes), the data pins out and back in.
+    void benchPins(uint32_t clocks[3]);
 #endif
 
   private:

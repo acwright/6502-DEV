@@ -1,5 +1,21 @@
 #include "BusRunner.h"
 
+#ifdef DBC_BUSLOG
+volatile uint8_t dbcStage = 0;
+#endif
+
+// The diagnostic build tags each of batchInner's returns and waits with a number.
+#ifdef DBC_BUSLOG
+#define MARK(n) mark(n)
+#else
+#define MARK(n) ((void)0)
+#endif
+#ifdef DBC_BUSLOG
+#define BUSLOG_RET(n, value) ((site = (n)), (value))
+#else
+#define BUSLOG_RET(n, value) (value)
+#endif
+
 // A stopped runner looks for a start every millisecond.
 #define IDLE_WAKE (BUS_CPU_HZ / 1000u)
 
@@ -62,7 +78,18 @@ FASTRUN void BusRunner::endCycle(uint8_t data, uint8_t cycleLines, bool external
   // learn the budget, at a fraction of the counter's reads.
   const bool timed = external || (B & 7) == 0;
   const uint32_t from = timed ? busNow() : 0;
+#ifdef DBC_BUSLOG
+  const uint32_t logEndFrom = busNow();
+  const uint16_t logEndAddr = machine.pins.addr;
+  const uint8_t logEndCtrl = machine.pins.ctrl;
+#endif
   machine.endCycle(data, cycleLines);
+#ifdef DBC_BUSLOG
+  {
+    const uint32_t took = busNow() - logEndFrom;
+    if (took > statLongEnd) { statLongEnd = took; statLongEndAddr = logEndAddr; statLongEndCtrl = logEndCtrl; statLongEndExternal = external; }
+  }
+#endif
   busTraceCycle(B, external);
   busSpendCycle();   // the Mac's model charges the cycle's time here
   if (timed) {
@@ -79,6 +106,11 @@ FASTRUN void BusRunner::endCycle(uint8_t data, uint8_t cycleLines, bool external
 
 FASTRUN uint32_t BusRunner::batch() {
   const uint32_t entered = busNow();
+#ifdef DBC_BUSLOG
+  markAt = entered;
+  markId = 0;
+  if (!statStallAt) statStallAt = 0;
+#endif
   const int32_t late = (int32_t)(entered - wantedAt);
   if (state == RUNNING && late > 0 && (uint32_t)late > worstWakeLate) worstWakeLate = (uint32_t)late;
 #ifdef DBC_BUSLOG
@@ -86,6 +118,15 @@ FASTRUN uint32_t BusRunner::batch() {
 #endif
   wantedAt = batchInner();
   busyClocks += (uint32_t)(busNow() - entered);
+#ifdef DBC_BUSLOG
+  mark(13);
+  {
+    const uint32_t now = busNow(), took = now - entered;
+    if (took > statLongBatch) { statLongBatch = took; statLongSite = site; }
+    const int32_t ahead = (int32_t)(wantedAt - now);
+    if (ahead > 0 && (uint32_t)ahead > statFarWake) { statFarWake = (uint32_t)ahead; statFarSite = site; statFarB = B; statFarS = (int32_t)(start(B) - now); }
+  }
+#endif
   return wantedAt;
 }
 
@@ -140,25 +181,40 @@ FASTRUN uint32_t BusRunner::batchInner() {
   batches++;
   const uint32_t entered = busNow();
   if (state == STOPPED) {
-    if (!startWanted) return busNow() + IDLE_WAKE;
+    if (!startWanted) return BUSLOG_RET(1, busNow() + IDLE_WAKE);
     startWanted = false;
     const uint32_t at = busNow() + BUS_START_DELAY;
     t0 = at - P * B;
     busPhi2Start(P, at);
     state = RUNNING;
   }
+  MARK(14);
+#ifdef DBC_BUSLOG
+  __asm__ volatile("dmb" ::: "memory");
+  MARK(18);
+  const uint32_t rtcBefore = busRtcTicks();
+  MARK(19);
+  const uint16_t logEvents = machine.events.count();
+  MARK(15);
+#endif
   machine.takeEvents();
+  MARK(1);
+#ifdef DBC_BUSLOG
+  if (markAt - entered > 1000000u) { statEventsAtGap = logEvents; statStageAtGap = dbcStage; statRtcAtGap = busRtcTicks() - rtcBefore; statStallAt = entered; }
+#endif
 
   for (;;) {
+    MARK(2);
     // An external cycle half done: IRQB and NMIB while it waits, then its
     // byte and RDY before PHI2 falls.
     if (extOpen) {
       if (!extLinesTaken) {
         extLines = pins.lines();
         extLinesTaken = true;
+        MARK(3);
       }
       const uint32_t at = extStart + latchAt;
-      if (until(at) > (int32_t)BUS_WAIT_MAX) return wake(at - BUS_MARGIN);
+      if (until(at) > (int32_t)BUS_WAIT_MAX) return BUSLOG_RET(2, wake(at - BUS_MARGIN));
 #ifdef DBC_BUSLOG
       busWaitUntil(at - 40);   // 67 ns before the byte is taken; past BOARD_ACCESS after the rise
       const uint8_t logEarly = pins.dataNow();
@@ -171,6 +227,7 @@ FASTRUN uint32_t BusRunner::batchInner() {
       uint8_t data;
       const bool rdy = pins.latch(data);
       latchedAt = busNow();
+      MARK(4);
 #ifdef DBC_BUSLOG
       const bool logPhiBefore = true;   // no read before the latch now: it would move it
       const bool logPhiAfter = busPhi2High();
@@ -210,6 +267,7 @@ FASTRUN uint32_t BusRunner::batchInner() {
         idleNow();
       }
       endCycle(data, (uint8_t)((extLines & ~W65C02_RDY) | (rdy ? W65C02_RDY : 0)), true);
+      MARK(6);
       if (!idleFirst) {   // the time BUS_END_MAX stands for: from the byte to the next decision
         const uint32_t took = (uint32_t)(busNow() - latchedAt);
         if (took > worstEnd) worstEnd = took;
@@ -220,19 +278,19 @@ FASTRUN uint32_t BusRunner::batchInner() {
     // Long enough: loop()'s turn, with the bus left idle.
     if ((uint32_t)(busNow() - entered) > BUS_BATCH_MAX) {
       if (owed) {
-        if (until(idleAt) > (int32_t)BUS_WAIT_MAX) return wake(idleAt - BUS_MARGIN);
+        if (until(idleAt) > (int32_t)BUS_WAIT_MAX) return BUSLOG_RET(3, wake(idleAt - BUS_MARGIN));
         busWaitUntil(idleAt);
         idleNow();
       }
       yields++;
-      return busNow() + BUS_YIELD;
+      return BUSLOG_RET(4, busNow() + BUS_YIELD);
     }
 
     if (stopDue()) {
       // PHI2 stops in the low half that starts period B, once every cycle run
       // has had its period.
       const uint32_t s = start(B);
-      if (until(s + BUS_ADDR_AT) > (int32_t)BUS_WAIT_MAX) return wake(s - BUS_MARGIN);
+      if (until(s + BUS_ADDR_AT) > (int32_t)BUS_WAIT_MAX) return BUSLOG_RET(5, wake(s - BUS_MARGIN));
       busWaitUntil(s + BUS_ADDR_AT);
       const int32_t late = -until(s + P / 2 - BUS_STOP_SETUP);
       if (late > 0) {
@@ -255,10 +313,12 @@ FASTRUN uint32_t BusRunner::batchInner() {
       budget = 0;
       toInstruction = false;
       ranOne = false;
-      return busNow() + IDLE_WAKE;
+      return BUSLOG_RET(6, busNow() + IDLE_WAKE);
     }
 
+    MARK(7);
     const bool external = machine.cycleExternal();
+    MARK(8);
     const uint32_t s = start(B);
 
     // The last external access is still on the bus. The next external cycle's
@@ -269,7 +329,7 @@ FASTRUN uint32_t BusRunner::batchInner() {
       if (toIdle <= 0) {
         idleNow();
       } else if (external || until(idleBy) < (int32_t)(BUS_INTERNAL_MAX + endBudget)) {
-        if (toIdle > (int32_t)BUS_WAIT_MAX) return wake(idleAt - BUS_MARGIN);
+        if (toIdle > (int32_t)BUS_WAIT_MAX) return BUSLOG_RET(7, wake(idleAt - BUS_MARGIN));
         busWaitUntil(idleAt);
         idleNow();
       }
@@ -305,7 +365,7 @@ FASTRUN uint32_t BusRunner::batchInner() {
       }
 
       const int32_t ahead = until(s);
-      if (ahead + (int32_t)BUS_ADDR_AT > (int32_t)BUS_WAIT_MAX) return wake(s - BUS_MARGIN);
+      if (ahead + (int32_t)BUS_ADDR_AT > (int32_t)BUS_WAIT_MAX) return BUSLOG_RET(8, wake(s - BUS_MARGIN));
       if (-ahead > (int32_t)addrBy) {
         // Too late for its period: it moves to the first it can make, with
         // the bus idle meanwhile.
@@ -322,6 +382,7 @@ FASTRUN uint32_t BusRunner::batchInner() {
 #endif
       busWaitUntil(s + BUS_ADDR_AT);
       pins.putAccess(address, ctrl, data);
+      MARK(9);
 #ifdef DBC_BUSLOG
       {
         const uint32_t logPutTo = busNow();
@@ -347,7 +408,7 @@ FASTRUN uint32_t BusRunner::batchInner() {
 
     // An internal cycle, up to BUS_LEAD ahead.
     const int32_t lead = until(s);
-    if (lead > (int32_t)BUS_LEAD) return wake(s - BUS_LEAD / 2);
+    if (lead > (int32_t)BUS_LEAD) return BUSLOG_RET(9, wake(s - BUS_LEAD / 2));
     if (lead < lowestLead) lowestLead = lead;
     if (lead < -(int32_t)BUS_BEHIND_MAX) {
       // Far behind: on to the period under way (the bus is idle: an owed
@@ -362,15 +423,42 @@ FASTRUN uint32_t BusRunner::batchInner() {
     const bool resb = (machine.cycleCtrl() & W65C02_RESB) != 0;
     if (resb != pins.resbHigh()) {
       // RESB changes with this cycle, in its period's low half.
-      if (until(s + BUS_ADDR_AT) > (int32_t)BUS_WAIT_MAX) return wake(s + BUS_ADDR_AT - BUS_MARGIN);
+      if (until(s + BUS_ADDR_AT) > (int32_t)BUS_WAIT_MAX) return BUSLOG_RET(10, wake(s + BUS_ADDR_AT - BUS_MARGIN));
       busWaitUntil(s + BUS_ADDR_AT);
       pins.putResb(resb);
     }
     // IRQB and NMIB, every fourth internal cycle: they are read up to the lead
     // early anyway, and NMIB's edges are latched by the pin.
+    MARK(10);
     if (linesAge++ == 0) lines = pins.lines();
     else if ((lines & W65C02_NMIB) == 0) lines |= W65C02_NMIB;   // an edge counts once
     if (linesAge == 4) linesAge = 0;
+    MARK(11);
     endCycle(0xFF, lines, false);
+    MARK(12);
   }
 }
+
+#ifdef DBC_BUSLOG
+FASTRUN void BusRunner::benchPins(uint32_t clocks[3]) {
+  const uint32_t n = 32;
+  uint32_t t;
+  __disable_irq();
+  t = busNow();
+  for (uint32_t i = 0; i < n; i++) pins.putIdle();
+  clocks[0] = (busNow() - t) / n;
+  t = busNow();
+  for (uint32_t i = 0; i < n; i++) {
+    pins.putAccess(0x0000, W65C02_RWB | W65C02_RESB, 0);
+    pins.putIdle();
+  }
+  clocks[1] = (busNow() - t) / n;
+  t = busNow();
+  for (uint32_t i = 0; i < n; i++) {
+    pins.putAccess(0xFFFF, W65C02_RESB, 0xFF);   // a write's direction, RWB low, at $FFFF: the ROM's, nobody's on the bus
+    pins.putIdle();
+  }
+  clocks[2] = (busNow() - t) / n;
+  __enable_irq();
+}
+#endif

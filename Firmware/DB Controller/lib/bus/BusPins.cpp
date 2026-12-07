@@ -52,20 +52,28 @@ void BusPins::begin() {
   (void)busNmiEdge();
 }
 
+// Each port's next state straight from the tables, and one write a port: no
+// loop and no branches. On the board the old loop cost about 100 clocks before
+// it wrote anything, which put a late cycle's address out as PHI2 rose
+// (sitting 1, 2026-12-07).
 FASTRUN void BusPins::put(uint16_t address, bool read, bool sync, uint8_t data, bool resb) {
-  const uint8_t lo = (uint8_t)address, hi = (uint8_t)(address >> 8);
-  for (int p = 0; p < BUS_PORTS; p++) {
-    uint32_t v = (dr[p] & ~addressMask[p]) | low[p][lo] | high[p][hi];
-    if (p == BUS_GPIO7) v = (v & ~(DEV_RWB_MASK | DEV_SYNC_MASK)) | (read ? DEV_RWB_MASK : 0) | (sync ? DEV_SYNC_MASK : 0);
-    if (p == BUS_GPIO6) {
-      // The byte does nothing while the data pins are inputs.
-      v = (v & ~(DEV_DATA_MASK | DEV_RESB_MASK)) | ((uint32_t)data << DEV_DATA_SHIFT) | (resb ? DEV_RESB_MASK : 0);
-    }
-    if (v != dr[p]) {
-      dr[p] = v;
-      busWriteDR((uint8_t)p, v);
-    }
-  }
+  busSpendPinCode();
+  const uint32_t lo = address & 0xFFu, hi = address >> 8;
+  // The byte does nothing while the data pins are inputs. PHI2's own bit (its
+  // pad is the timer's while it runs) stays as it was.
+  const uint32_t v6 = low[BUS_GPIO6][lo] | high[BUS_GPIO6][hi] | ((uint32_t)data << DEV_DATA_SHIFT) | ((uint32_t)resb * DEV_RESB_MASK);
+  const uint32_t v7 = low[BUS_GPIO7][lo] | high[BUS_GPIO7][hi] | ((uint32_t)read * DEV_RWB_MASK) | ((uint32_t)sync * DEV_SYNC_MASK) |
+                      (dr[BUS_GPIO7] & DEV_PHI2_MASK);
+  const uint32_t v8 = low[BUS_GPIO8][lo] | high[BUS_GPIO8][hi];
+  const uint32_t v9 = low[BUS_GPIO9][lo] | high[BUS_GPIO9][hi];
+  busWritePort(BUS_GPIO6, dr[BUS_GPIO6], v6);
+  busWritePort(BUS_GPIO7, dr[BUS_GPIO7], v7);
+  busWritePort(BUS_GPIO8, dr[BUS_GPIO8], v8);
+  busWritePort(BUS_GPIO9, dr[BUS_GPIO9], v9);
+  dr[BUS_GPIO6] = v6;
+  dr[BUS_GPIO7] = v7;
+  dr[BUS_GPIO8] = v8;
+  dr[BUS_GPIO9] = v9;
 }
 
 FASTRUN void BusPins::dataPinsIn() {

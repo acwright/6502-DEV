@@ -13,7 +13,7 @@ static const char *const HELP[] = {
   "list roms|carts|programs", "load rom|cart|program NAME", "unload", "save", "read ADDRESS [COUNT]",
   "snapshot", "upload SIZE CRC32 PATH", "data OFFSET HEX [CRC32]", "end", "cancel", "network", "network on|off", "selftest",
 #ifdef DBC_BUSLOG
-  "buslog [COUNT]", "buslog clear",
+  "buslog [COUNT]", "buslog clear", "pinbench", "batchstats", "usbhost on|off", "pitflag early|late",
 #endif
 };
 
@@ -243,6 +243,62 @@ void Agent::execute(char *text) {
     cycles(count);
     out.print("}\n");
 #ifdef DBC_BUSLOG
+  } else if (!strcasecmp(verb, "dbgregs")) {
+#if defined(__IMXRT1062__)
+    // The core's debug state: DHCSR, DEMCR, DWT_CTRL and the four comparators.
+    volatile uint32_t *r = (volatile uint32_t *)0;
+    (void)r;
+    const uint32_t dhcsr = *(volatile uint32_t *)0xE000EDF0, demcr = *(volatile uint32_t *)0xE000EDFC, ctrl = *(volatile uint32_t *)0xE0001000;
+    out.printf("{\"ok\":true,\"dhcsr\":%lu,\"demcr\":%lu,\"dwtctrl\":%lu,\"cyccnt\":%lu,\"comp\":[", (unsigned long)dhcsr, (unsigned long)demcr, (unsigned long)ctrl,
+               (unsigned long)ARM_DWT_CYCCNT);
+    for (int i = 0; i < 4; i++) {
+      const uint32_t base = 0xE0001020u + 16u * (uint32_t)i;
+      out.printf("%s[%lu,%lu,%lu]", i ? "," : "", (unsigned long)*(volatile uint32_t *)base, (unsigned long)*(volatile uint32_t *)(base + 4),
+                 (unsigned long)*(volatile uint32_t *)(base + 8));
+    }
+    out.printf("],\"shcsr\":%lu,\"shpr3\":%lu}\n", (unsigned long)*(volatile uint32_t *)0xE000ED24, (unsigned long)*(volatile uint32_t *)0xE000ED20);
+#else
+    return failWith("bad", "Only on the Teensy.");
+#endif
+  } else if (!strcasecmp(verb, "pitflag")) {
+#if defined(__IMXRT1062__)
+    extern volatile bool dbcPitFlagLate;
+    const char *n = word(&rest);
+    if (n) dbcPitFlagLate = !strcasecmp(n, "late");
+    out.printf("{\"ok\":true,\"pitflag\":\"%s\"}\n", dbcPitFlagLate ? "late" : "early");
+#else
+    return failWith("bad", "Only on the Teensy.");
+#endif
+  } else if (!strcasecmp(verb, "usbhost")) {
+#if defined(__IMXRT1062__)
+    extern volatile bool dbcUsbHostOff;
+    const char *n = word(&rest);
+    if (n) dbcUsbHostOff = !strcasecmp(n, "off");
+    out.printf("{\"ok\":true,\"usbhost\":\"%s\"}\n", dbcUsbHostOff ? "off" : "on");
+#else
+    return failWith("bad", "Only on the Teensy.");
+#endif
+  } else if (!strcasecmp(verb, "batchstats")) {
+    BusRunner &r = cmd.runner;
+    out.printf("{\"ok\":true,\"longBatch\":%lu,\"longSite\":%u,\"farWake\":%lu,\"farSite\":%u,\"farB\":%lu,\"farS\":%ld,\"period\":%lu,\"B\":%lu,\"longEnd\":%lu,\"longEndAddr\":%u,\"longEndCtrl\":%u,\"longEndExternal\":%d,\"endBudget\":%lu,\"maxGap\":%lu,\"gapFrom\":%u,\"gapTo\":%u,\"events\":%u,\"stage\":%u,\"rtcTicks\":%lu,\"stallAt\":%lu}\n",
+               (unsigned long)r.statLongBatch, r.statLongSite, (unsigned long)r.statFarWake, r.statFarSite, (unsigned long)r.statFarB,
+               (long)r.statFarS, (unsigned long)r.period(), (unsigned long)r.nextPeriod(), (unsigned long)r.statLongEnd, r.statLongEndAddr,
+               r.statLongEndCtrl, r.statLongEndExternal ? 1 : 0, (unsigned long)r.endBudget, (unsigned long)r.statMaxGap, r.statGapFrom, r.statGapTo, r.statEventsAtGap, r.statStageAtGap, (unsigned long)r.statRtcAtGap, (unsigned long)r.statStallAt);
+    r.statsClear();
+  } else if (!strcasecmp(verb, "pinbench")) {
+#if defined(__IMXRT1062__)
+    uint32_t c[BUS_PINBENCH];
+    uint32_t p[3];
+    cmd.runner.lock();
+    busPinBench(c);
+    cmd.runner.benchPins(p);
+    cmd.runner.unlock();
+    out.print("{\"ok\":true,\"clocks\":[");
+    for (int k = 0; k < BUS_PINBENCH; k++) out.printf("%s%lu", k ? "," : "", (unsigned long)c[k]);
+    out.printf("],\"putIdle\":%lu,\"readThenIdle\":%lu,\"writeThenIdle\":%lu}\n", (unsigned long)p[0], (unsigned long)p[1], (unsigned long)p[2]);
+#else
+    return failWith("bad", "Only on the Teensy.");
+#endif
   } else if (!strcasecmp(verb, "buslog")) {
     // The diagnostic build's record of external cycles, oldest first.
     BusRunner &r = cmd.runner;

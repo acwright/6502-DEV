@@ -103,3 +103,38 @@ FASTRUN void busPhi2Stop() {
   TMR2_SCTRL0 = TMR_SCTRL_OEN | TMR_SCTRL_FORCE;            // low
   IOMUXC_SW_MUX_CTL_PAD_GPIO_B0_03 = 5 | 0x10;              // back to GPIO7 bit 3, which BusPins holds low
 }
+
+#ifdef DBC_BUSLOG
+// Each pattern run 64 times with interrupts off, the clocks for one pattern
+// returned (the mean, rounded). Zero masks to SET, CLEAR and TOGGLE change no pin.
+FASTRUN void busPinBench(uint32_t clocks[BUS_PINBENCH]) {
+  volatile uint32_t sink = 0;
+  IMXRT_GPIO_t *g6 = BUS_GPIO_PORT(BUS_GPIO6), *g7 = BUS_GPIO_PORT(BUS_GPIO7);
+  IMXRT_GPIO_t *g8 = BUS_GPIO_PORT(BUS_GPIO8), *g9 = BUS_GPIO_PORT(BUS_GPIO9);
+  const uint32_t n = 64;
+  for (int k = 0; k < BUS_PINBENCH; k++) {
+    __disable_irq();
+    const uint32_t from = ARM_DWT_CYCCNT;
+    for (uint32_t i = 0; i < n; i++) {
+      switch (k) {
+        case 0: break;                                                    // the loop alone
+        case 1: g6->DR_TOGGLE = 0; break;                                 // one write
+        case 2: g6->DR_SET = 0; g6->DR_CLEAR = 0; break;                  // a set and a clear, one port
+        case 3: g6->DR_SET = 0; g6->DR_CLEAR = 0; g7->DR_SET = 0; g7->DR_CLEAR = 0;
+                g8->DR_SET = 0; g8->DR_CLEAR = 0; g9->DR_SET = 0; g9->DR_CLEAR = 0; break;   // today's put, four ports
+        case 4: g6->DR_TOGGLE = 0; g7->DR_TOGGLE = 0; g8->DR_TOGGLE = 0; g9->DR_TOGGLE = 0; break;   // a toggle a port
+        case 5: sink = g6->PSR; break;                                    // one read
+        case 6: sink = g6->GDIR; break;
+        case 7: g6->GDIR = g6->GDIR; break;                               // today's direction change
+        case 8: sink = TMR2_SCTRL0; break;                                // PHI2's pin, through the timer
+        case 9: g6->DR_TOGGLE = 0; sink = g6->PSR; break;                 // a write, then a read
+      }
+    }
+    const uint32_t took = ARM_DWT_CYCCNT - from;
+    __enable_irq();
+    clocks[k] = (took + n / 2) / n;
+  }
+  (void)sink;
+  for (int k = 1; k < BUS_PINBENCH; k++) clocks[k] = clocks[k] > clocks[0] ? clocks[k] - clocks[0] : 0;
+}
+#endif
