@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 
-#define DBC_VERSION "0.1.0"
+#define DBC_VERSION "1.0.0"
 
 // What a command says back. Each has a word for the agent port and a sentence
 // for the menu.
