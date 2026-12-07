@@ -1,0 +1,42 @@
+{
+  "title": "DB Controller sitting 1: the Teensy, then the bus with real cards",
+  "machine": "DEV",
+  "boards": [
+    {
+      "board": "DEV Board",
+      "rev": "1.0",
+      "repo": "DEV",
+      "note": "its own Teensy 4.1, PSRAM on the larger footprint; DB Controller 1.0.0; SD card DBCONTROL"
+    },
+    {
+      "board": "Backplane",
+      "rev": "1.0",
+      "repo": "COB",
+      "note": "in the DEV Output Board's place"
+    },
+    {
+      "board": "GPIO Card",
+      "rev": "1.0",
+      "repo": "COB",
+      "note": "W65C22N, JP1 bridged as shipped; at IO 6 ($9400), the DEV's stand-in switched off for it"
+    },
+    {
+      "board": "Output Board",
+      "rev": "1.0",
+      "repo": "VCS",
+      "note": "in place of the VGA Card and the Sound Card: pico9918 at IO 8 ($9C00), ARMSID at IO 7 ($9800), both socketed"
+    },
+    {
+      "board": "Memory Card",
+      "rev": "1.0",
+      "repo": "COB",
+      "note": "BIOS 1.8 on its EEPROM"
+    }
+  ],
+  "parts": "VCS Output Board U1 pico9918, U2 ARMSID; GPIO Card W65C22N",
+  "supply": "the Teensy's USB from the Mac",
+  "jumpers": "VCS Output Board: J7 shunts at $9800 and $9C00, J6 on IRQB, JP1 cut (to confirm at the bench)",
+  "clock": "1 MHz, then 500 kHz to 1 Hz",
+  "rom": "BIOS 1.8 (6502-BIOS v1.x) from the SD card's ROMs/BIOS.bin",
+  "conclusion": null
+}

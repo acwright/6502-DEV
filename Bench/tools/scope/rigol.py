@@ -14,6 +14,12 @@ that fills its last 64-byte packet with a zero-length packet. PyVISA's and
 python-usbtmc's USB clients don't expect that packet and stall the endpoint; this one
 skips it. A raw read is limited to the memory depth in use (:ACQ:MDEP?) and to
 250,000 bytes a request (:WAV:STAR and :WAV:STOP).
+
+**Over USB, trust queries, the screen's waveform and the triggers, not a long raw
+read.** On 2026-12-07 a 1.2M-point raw read of PHI2 over USB came back with short
+runs of samples repeated or shifted (edges 24 ns out, a ring repeated), which the
+scope's own pulse-width trigger showed were not on the signal; the same capture
+read over TCP was clean. Read deep memory over the network.
 """
 import os, socket, struct, time
 
