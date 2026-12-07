@@ -1,0 +1,16 @@
+The fix on the board (2026-12-07): the DB Controller release build at 6502-DEV d8b0baa's code (BusPins::put one
+DR_TOGGLE a port; the address deadline and the idle from BUS_PUT_MAX and BUS_SETUP). The GPIO Card (W65C22N) in the
+DEV Board's own slot, J4, its stand-in off, 1 MHz.
+
+dev-via, three runs:     0 misses, timer 0/256 not 8, IFR $40 each; 999,695-999,935 cycles a second during the
+                         register loop, 166,410-166,450 externals, moved 0, CPU 95.2-95.3%
+viareg, two runs:        0 on every register (160-1,174 misses and 192-262 unanswered reads before the fix)
+
+The pin code timed on the board (pinbench, the diagnostic build): the idle with nothing to change 58 clocks (100
+before), a read with every address line changing then the idle 141 (260), a write then the idle 156 (268).
+
+Still open: a stall of about 1.78 s once every 2^32 CPU clocks (7.16 s): the first memory barrier of a batch waits
+until the cycle counter reaches about 4,034,887,000, the same value on every boot (an independent 32 kHz clock agrees);
+not the network, the USB host, the RAM, RTC or Storage Cards, the PIT's flag or the PHI2 timer; a bare Teensy with the
+same interrupt never shows it. DHCSR.C_DEBUGEN is 1. Two diagnostic builds hung the board outright (one with a barrier
+at each batch's start, one with an entry trampoline); the release build has run without hanging.

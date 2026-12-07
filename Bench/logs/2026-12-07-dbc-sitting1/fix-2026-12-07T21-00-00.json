@@ -1,0 +1,22 @@
+{
+  "clean": true,
+  "counts": {
+    "pass": 2,
+    "fail": 0,
+    "skip": 0
+  },
+  "steps": [
+    {
+      "id": "F1",
+      "title": "dev-via with the fix, the card in J4, 1 MHz",
+      "status": "pass",
+      "detail": "0 misses in three runs; timer 0/256"
+    },
+    {
+      "id": "F2",
+      "title": "viareg with the fix",
+      "status": "pass",
+      "detail": "0 on every register in two runs"
+    }
+  ]
+}
