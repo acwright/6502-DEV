@@ -24,6 +24,37 @@ run Klaus Dormann's, Bruce Clark's and AllSuiteA's test programs, as well as tes
 interrupts, `RDY`, `WAI` and `STP`. [`test/cpu/README.md`](test/cpu/README.md) says how to run them and lists
 every place where the core had to choose between the data sheet and the test suite.
 
+**The machine,** in [`lib/machine/`](lib/machine/machine.h): the core with the RAM, the ROM, the cart and the
+stand-in cards, and the table that sends each bus cycle to one of them or out to the bus. Each stand-in can be
+switched off so that a real card takes its window, and so can the RAM and the ROM. The stand-ins are the DB
+Emulator's cards, changed only in what they touch outside the machine:
+
+- **The Storage Card** shows `BSY` while the SD card is read or written, as a real CompactFlash card does while
+  it reads its flash, so the SD card's work happens between bus cycles and never inside one.
+- **The RTC Card** keeps the time of the Teensy's clock chip, so it is right at any clock speed and while the CPU
+  is stopped. A time a program sets is written back to the chip, which keeps it across a power-off.
+- **The Serial Card, the GPIO Card's keyboard and joystick, the Storage Card and the RTC Card** reach the USB
+  port, the USB host, the SD card and the clock chip through mailboxes that the firmware's main loop empties.
+  Nothing the machine does while it runs calls a library.
+
+**The hardware layer,** in [`lib/hal/hal.h`](lib/hal/hal.h): the one place the firmware touches the Teensy. Its
+Mac version, in `lib/hal/mac/`, puts the SD card in a folder, so the machine is tested on a desktop computer as
+it is.
+
+## The tests
+
+```
+test/run.sh          # everything, about seven seconds
+test/run.sh quick    # everything but the third-party CPU suites
+```
+
+| Folder | What it tests |
+|---|---|
+| [`test/cpu/`](test/cpu/README.md) | the CPU core |
+| `test/machine/` | every address, read and written, under every combination of the switches, with and without a cart; `RDY` holding only a cycle on the bus; `IRQB`, `NMIB` and `RESB`; the RTC Card keeping the clock chip's time at any clock speed, and writing a time it is given back to the chip |
+| `test/storage/` | the Storage Card against a real card's behaviour, and its busy handshake with the main loop |
+| [`test/cart/`](test/cart/README.md) | the cart against the Flash Cart contract's shared fixtures |
+
 ## Licence
 
 MIT, in [`LICENSE`](LICENSE). Klaus Dormann's interrupt test, translated for the tests in
