@@ -1,5 +1,5 @@
 // The router: every address, read and written, under every combination of the
-// switches, with and without a cart, goes where DEV.md's address map says.
+// switches, with and without a cart, goes where the DEV's address map says.
 // And the lines: RDY holds only an external cycle, IRQB and NMIB from the bus
 // reach the core, and RESB reaches the bus.
 #include <stdio.h>
@@ -31,7 +31,7 @@ class RecordingBus : public ExternalBus {
 
 enum Where { BUS, RAM, ROM, CART, CARD };
 
-// DEV.md, "The address map", written out again here rather than taken from the
+// The address map, written out again here rather than taken from the
 // router.
 static Where expected(uint16_t a, const MachineConfig &c, bool cart, int &slot) {
   slot = -1;

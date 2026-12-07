@@ -39,6 +39,12 @@ Machine::Machine() {
   pins = w65c02_init(&cpu);
 }
 
+Machine::~Machine() {
+  if (ramCardMemory == nullptr) return;
+  if (ramCardBanks == RC_BANKS_PSRAM) hal_psram_free(ramCardMemory);
+  else free(ramCardMemory);
+}
+
 bool Machine::begin() {
   if (ramCardMemory == nullptr) {
     uint32_t bytes = RAMCARD_BYTES_PSRAM;
@@ -122,6 +128,19 @@ void Machine::buildRoutes() {
 }
 
 FASTRUN void Machine::cycle() {
+  const uint8_t ctrl = cycleCtrl();
+  if (cycleExternal()) {
+    const uint8_t value = bus->access(pins.addr, pins.data, ctrl);
+    endCycle(value, bus->lines());
+  } else {
+    // The bus's idle cycle comes before the internal access, which may be slow
+    // (the RAM Card in PSRAM): the pins put the bus idle here.
+    bus->idle(ctrl);
+    endCycle(0xFF, bus->lines());
+  }
+}
+
+FASTRUN void Machine::endCycle(uint8_t busData, uint8_t busLines) {
   w65c02_pins_t p = pins;
 
   uint8_t resb = W65C02_RESB;
@@ -132,7 +151,6 @@ FASTRUN void Machine::cycle() {
 
   const uint16_t address = p.addr;
   const bool reading = (p.ctrl & W65C02_RWB) != 0;
-  const uint8_t ctrl = (uint8_t)((p.ctrl & (W65C02_RWB | W65C02_SYNC)) | resb);
   const uint8_t route = routes[address >> 8];
 
   // The access, while PHI2 is high
@@ -141,28 +159,22 @@ FASTRUN void Machine::cycle() {
     case ROUTE_RAM:
       if (reading) p.data = ram[address];
       else ram[address] = p.data;
-      bus->idle(ctrl);
       break;
     case ROUTE_ROM:
       if (reading) p.data = rom[address - MACHINE_ROM_BASE];
-      bus->idle(ctrl);
       break;
     case ROUTE_CART:
       if (reading) p.data = cart.read(address);
       else cart.write(address, p.data);
-      bus->idle(ctrl);
       break;
-    case ROUTE_BUS: {
+    case ROUTE_BUS:
       external = true;
-      uint8_t value = bus->access(address, p.data, ctrl);
-      if (reading) p.data = value;
+      if (reading) p.data = busData;
       break;
-    }
     default: {
       IO *card = slotCard[route - ROUTE_SLOT];
       if (reading) p.data = card->read(address & 0x3FF);
       else card->write(address & 0x3FF, p.data);
-      bus->idle(ctrl);
       break;
     }
   }
@@ -174,10 +186,9 @@ FASTRUN void Machine::cycle() {
   if (cfg.serial) irq |= serial.tick(frequency);
   if (cfg.gpio) irq |= gpio.tick(frequency);
 
-  const uint8_t lines = bus->lines();
-  uint8_t in = (uint8_t)((lines & (W65C02_IRQB | W65C02_NMIB)) | W65C02_RDY | resb);
+  uint8_t in = (uint8_t)((busLines & (W65C02_IRQB | W65C02_NMIB)) | W65C02_RDY | resb);
   if (irq & 0x80) in &= (uint8_t)~W65C02_IRQB;
-  if (external && !(lines & W65C02_RDY)) in &= (uint8_t)~W65C02_RDY;  // ruling 15: RDY on external cycles
+  if (external && !(busLines & W65C02_RDY)) in &= (uint8_t)~W65C02_RDY;  // ruling 15: RDY on external cycles
 
   p.ctrl = (uint8_t)((p.ctrl & W65C02_OUTPUTS) | in);
   pins = w65c02_tick(&cpu, p);

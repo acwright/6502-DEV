@@ -127,6 +127,9 @@ typedef Ring<InputEvent, 64> InputRing;
 class Machine {
   public:
     Machine();
+    ~Machine();
+    Machine(const Machine &) = delete;
+    Machine &operator=(const Machine &) = delete;
 
     // Once, at start-up: the RAM Card's memory, from PSRAM when there is
     // some. False if neither PSRAM nor the heap could give it.
@@ -139,10 +142,25 @@ class Machine {
     // Every card is reset; memory, the RAM Card and the RTC's time are kept.
     void reset(uint32_t cycles = 2);
 
-    // Runs one clock cycle.
+    // Runs one clock cycle, through the ExternalBus set by setBus().
     void cycle();
+
+    // The same cycle in two halves, for a bus that answers later: the pins,
+    // which may end a batch with an external cycle half done. Before the
+    // cycle: where it goes, and its RWB, SYNC and RESB as cycle() would give
+    // them to the bus. endCycle() then ends it with the bus's byte (read on an
+    // external read; ignored otherwise) and IRQB, NMIB and RDY as the bus held
+    // them (RDY counts only on an external cycle). The ExternalBus is not used.
+    bool cycleExternal() const { return routes[pins.addr >> 8] == ROUTE_BUS; }
+    uint8_t cycleCtrl() const {
+      return (uint8_t)((pins.ctrl & (W65C02_RWB | W65C02_SYNC)) | (resetHold ? 0 : W65C02_RESB));
+    }
+    void endCycle(uint8_t busData, uint8_t busLines);
     // Runs `count` clock cycles, taking the input events first.
     void run(uint32_t count);
+    // The input events, from their ring to the GPIO Card: run() does it, and
+    // the pins' batches do it as they start.
+    void takeEvents();
 
     // loop()'s share: the Storage Card's request, and the clock chip's time,
     // in and out. Calls the hardware layer.
@@ -203,7 +221,6 @@ class Machine {
     GPIOJoystickAttachment joystickB{false, 100};
 
     void buildRoutes();
-    void takeEvents();
     void resetCards();
     void serviceStorage();
 };

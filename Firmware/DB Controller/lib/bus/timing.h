@@ -1,0 +1,69 @@
+/*
+ * timing.h: the external cycle's schedule, in clocks of the Teensy's 600 MHz
+ * CPU, measured from the start of the cycle's PHI2 period (PHI2 falls, and the
+ * low half begins). PHI2 rises at P/2 and falls again at P.
+ *
+ *   PHI2  ‾‾‾‾\______________________/‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾\_______
+ *             0  ADDR_AT     ADDR_BY  P/2            LATCH_AT  P  P+ADDR_AT
+ *                address, RWB, SYNC   (cards answer)  byte,    next cycle's
+ *                and write data out                   RDY in   address, or idle
+ *
+ * The figures come from a prototype of this scheme run on a Teensy 4.1, and are
+ * to be set again from a scope on the board. Every clock count here is a CPU clock
+ * (1.67 ns); P is 600 at 1 MHz.
+ */
+#ifndef _BUS_TIMING_H
+#define _BUS_TIMING_H
+
+#include <stdint.h>
+
+#define BUS_CPU_HZ 600000000u
+
+// The address, RWB, SYNC and a write's data go out no sooner than this after
+// PHI2 falls, so the last cycle's are held past the fall...
+#define BUS_ADDR_AT 40u
+// ...and must start going out by this, or the cycle moves to the next period:
+// up to five register writes of 2-4 clocks each, which leaves at least 65
+// clocks (108 ns) of set-up before PHI2 rises.
+static inline uint32_t busAddrBy(uint32_t period) { return period / 2 - 100u; }
+// A read's byte, then RDY, are taken from this long before PHI2 falls. IRQB
+// and NMIB are read earlier, while the cycle waits for this.
+static inline uint32_t busLatchAt(uint32_t period) { return period - 50u; }
+// After an external cycle the bus goes idle (address $FFFF, RWB high) no sooner
+// than ADDR_AT after PHI2 falls, and must be idle this long before PHI2 rises
+// again, so no card sees the access twice.
+#define BUS_IDLE_SETUP 100u
+
+// The longest the core and the stand-ins take to end a cycle (measured on a
+// Teensy: the core's worst was 168). Between an external read's byte and the next decision
+// about the bus there is only that and a little bookkeeping: at 1 MHz the byte
+// and RDY are in by about 580 and the next address is due by 800, so back-to-back
+// external cycles keep their periods. If the time left is shorter than this,
+// the idle goes out before the cycle ends.
+#define BUS_END_MAX 200u
+
+// The core runs no further ahead of PHI2 than this: 6 cycles at 1 MHz.
+#define BUS_LEAD 3600u
+// A batch is woken this long before an external cycle's period begins: the
+// interrupt can be up to 240 clocks late with USB busy (measured on a Teensy).
+#define BUS_MARGIN 500u
+// A batch never waits longer than this for a moment to come: it ends, and the
+// next is woken in time for it. So slow clocks never hold the CPU.
+#define BUS_WAIT_MAX 1200u
+// The longest an internal cycle can take: the core, the stand-ins, and a PSRAM
+// store miss (measured: about 1,200). With the bus owed an idle sooner than
+// this, the idle is put out before the internal cycle runs.
+#define BUS_INTERNAL_MAX 1500u
+// PHI2 is stopped in the low half after a fall, no later than this before the
+// rise.
+#define BUS_STOP_SETUP 100u
+// A batch that has run this long ends at the next safe moment, and the next
+// starts BUS_YIELD later, so loop() always gets a share: with every cycle
+// external (RAM switched off) a batch would otherwise never end. The core falls
+// behind meanwhile, and its next external cycles move.
+#define BUS_BATCH_MAX 60000u    // 100 us
+#define BUS_YIELD 12000u        // 20 us
+// A start puts the first period this far ahead, to set up in.
+#define BUS_START_DELAY 2000u
+
+#endif

@@ -44,6 +44,23 @@ it is.
 The RAM Card's size is found at start-up, with no build setting: 512 KB in the PSRAM chip when there is one,
 on either of the Teensy's two footprints, and 32 KB in the Teensy's own RAM when there isn't.
 
+**The bus,** in [`lib/bus/`](lib/bus/BusRunner.h): the code that drives the DEV Board's pins. `PHI2` comes from
+one of the Teensy's hardware timers and never waits for the code. The core runs a few cycles ahead of it, in
+short bursts from a timer interrupt, and a cycle that goes to a real card waits for its own `PHI2` period: the
+address goes out while `PHI2` is low, a read's byte is taken before `PHI2` falls, and the bus goes back to an
+idle address before `PHI2` rises again. If the code is ever too late for a cycle's period, the cycle goes on the
+next one, and to the cards it looks like a CPU held for a cycle by `RDY`. Run, Stop and Step stop `PHI2` with the
+core, and slow clocks down to 1 Hz never hold the Teensy up.
+[`BusRunner.h`](lib/bus/BusRunner.h) and [`timing.h`](lib/bus/timing.h) give the rules and the figures. The
+figures come from a run on a Teensy and are still to be checked with a scope on a board.
+
+The code touches the Teensy only through [`bus_hw.h`](lib/bus/bus_hw.h): a handful of register reads and writes
+and the two timers. On the Mac those go to **a model of the DEV Board,** in
+[`devsim/board/`](devsim/board/DevBoard.h): the Teensy's pins, the five level shifters as the schematic wires
+them, `PHI2`, and cards on the far side. The model checks every rule of the bus as the code runs, such as the
+Teensy and the data bus's level shifter never driving the same pins, the address never changing while `PHI2` is
+high, and no card seeing an access that no cycle made, or one access twice.
+
 **`devsim`,** in [`devsim/`](devsim/main.cpp): the firmware built for a Mac, with the same machine and the Mac's
 hardware layer, and test cards on the bus in place of real ones: a TMS9918A at IO 8 and a SID at IO 7. It runs
 the steps it is given, in order:
@@ -53,14 +70,15 @@ devsim/build.sh
 devsim/build/devsim --sd SDFOLDER --until OK --type 'PRINT "HELLO"\r' --until HELLO --screen --picture screen.png
 ```
 
-`--screen` prints the screen as text and `--picture` saves it as a PNG. The comment at the top of
-[`devsim/main.cpp`](devsim/main.cpp) lists every option and step. The TMS9918A test card is a port of
-6502-EMULATOR's, held to the same pictures.
+`--screen` prints the screen as text and `--picture` saves it as a PNG. With `--pins`, the bus is the pin code
+driving the model of the board, and `devsim` stops at the first rule broken; `--late` makes the code late
+wherever the Teensy can be. The comment at the top of [`devsim/main.cpp`](devsim/main.cpp) lists every option
+and step. The TMS9918A test card is a port of 6502-EMULATOR's, held to the same pictures.
 
 ## The tests
 
 ```
-test/run.sh          # everything, about fifteen seconds
+test/run.sh          # everything, about a minute
 test/run.sh quick    # only what needs nothing from another repository
 ```
 
@@ -74,8 +92,9 @@ python3. Each folder's `run.sh` names what it reads and how to point it elsewher
 | `test/machine/` | every address, read and written, under every combination of the switches, with and without a cart; `RDY` holding only a cycle on the bus; `IRQB`, `NMIB` and `RESB`; the RTC Card keeping the clock chip's time at any clock speed, and writing a time it is given back to the chip |
 | `test/storage/` | the Storage Card against a real card's behaviour, and its busy handshake with the main loop |
 | [`test/cart/`](test/cart/README.md) | the cart against the Flash Cart contract's shared fixtures |
+| `test/bus/` | the pin code against the model of the board. Each program runs twice, through the pins and with the cards called directly, and must end the same: every kind of access with the RAM switched off and the COB Memory Card on the bus, a 65C22 (the GPIO Card's) and its timer, a card holding `RDY`, the SID, interrupts from the cards, a reset, Run, Stop and Step at random moments, and clocks from 1 MHz to 1 Hz. The code is made late wherever the Teensy can be late, at random and then at every such point in turn. Then each rule is broken on purpose, 24 ways, and each must be caught. `run.sh whole` runs Klaus Dormann's functional test to its end with the RAM switched off, every cycle on the bus |
 | `test/video/` | `devsim`'s TMS9918A against 6502-EMULATOR's goldens, every pixel, and its sprites against the emulator's model in 40 random scenes |
-| `test/devsim/` | `devsim` on the released BIOS 1.8: the emulator's TMS9918A goldens replayed, every byte of video memory the same at every checkpoint (the BIOS to its prompt, typing and scrolling, and the Wizards Lab cart playing itself); a file saved and loaded on the Storage Card, and again after a power-off; a program run; BankedDemo-512K through all eight banks; all 512 KB of the RAM Card; and the USB keyboard |
+| `test/devsim/` | `devsim` on the released BIOS 1.8: the emulator's TMS9918A goldens replayed, every byte of video memory the same at every checkpoint (the BIOS to its prompt, typing and scrolling, and the Wizards Lab cart playing itself); a file saved and loaded on the Storage Card, and again after a power-off; a program run; BankedDemo-512K through all eight banks; all 512 KB of the RAM Card; and the USB keyboard. All of it three times: with the cards called directly, through the pins and the model of the board, and through the pins made late |
 
 ## Licence
 
