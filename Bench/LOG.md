@@ -16,7 +16,7 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 - **Jumpers and switches:** VCS Output Board: J7 shunts at $9800 and $9C00, J6 on IRQB, JP1 cut (to confirm at the bench)
 - **Clock:** 1 MHz, then 500 kHz to 1 Hz
 - **ROM:** BIOS 1.8 (6502-BIOS v1.x) from the SD card's ROMs/BIOS.bin
-- **Program:** `sitting1`, `via-elimination`, `assessment`, `j4`, `buslog`, `fix`
+- **Program:** `sitting1`, `via-elimination`, `assessment`, `j4`, `buslog`, `fix`, `fix-backplane`
 - **Result**, run by run in order:
   - `sitting1` ×1: fail
   - `via-elimination` ×1: fail
@@ -24,6 +24,7 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
   - `j4` ×1: fail
   - `buslog` ×1: fail
   - `fix` ×1: clean
+  - `fix-backplane` ×1: clean
 - **Log:** [`logs/2026-12-07-dbc-sitting1/`](logs/2026-12-07-dbc-sitting1/)
 - **Conclusion:** (to be written)
 

@@ -1,0 +1,7 @@
+The fix on the Backplane (2026-12-07): the release build (6502-DEV d8b0baa's code), the GPIO Card (W65C22N) back on
+the Backplane on its ribbon, its stand-in off, 1 MHz. Where the card had 627-1,174 misses before the fix.
+
+dev-via, three runs:  0 misses, timer 0/256 not 8, IFR $40 each. One run's selftest window took in the open stall (CPU
+                      248.6%, 1,535,317 moved): no miss in it, as the bus is idle while the stall lasts. The other two:
+                      CPU 80-83%, 183,000 externals a second, nothing moved.
+viareg, two runs:     0 on every register.
