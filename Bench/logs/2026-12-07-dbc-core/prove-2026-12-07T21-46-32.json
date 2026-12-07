@@ -1,0 +1,40 @@
+{
+  "clean": true,
+  "steps": [
+    {
+      "name": "hang loop",
+      "ok": true,
+      "detail": "loop() spinning, USB alive: back in 3.2 s, reason watchdog, safe mode; warning in loop() at PC 0x1e24 (LR 0x1e11), cycle counter 1364173507, 52382 ms after boot 1"
+    },
+    {
+      "name": "started again after hang loop",
+      "ok": true,
+      "detail": "running true, normal mode"
+    },
+    {
+      "name": "hang isr",
+      "ok": true,
+      "detail": "a batch that never ends, USB starved: back in 3.2 s, reason watchdog, safe mode; warning in a batch (the PIT), 499980 us into it at PC 0x3a (LR 0xffffffe9), cycle counter 296800316, 3375 ms after boot 2"
+    },
+    {
+      "name": "started again after hang isr",
+      "ok": true,
+      "detail": "running true, normal mode"
+    },
+    {
+      "name": "hang fault",
+      "ok": true,
+      "detail": "a fault (the core's handler, interrupts off): back in 3.2 s, reason watchdog, safe mode; warning in a batch (the PIT), 499980 us into it at PC 0x3a (LR 0xffffffe9), cycle counter 296800316, 3375 ms after boot 2; crash record CFSR 0x82"
+    },
+    {
+      "name": "started again after hang fault",
+      "ok": true,
+      "detail": "running true, normal mode"
+    },
+    {
+      "name": "upload onto a hung board",
+      "ok": true,
+      "detail": "took 10.4 s with no hand on the board; normal mode, reason power"
+    }
+  ]
+}

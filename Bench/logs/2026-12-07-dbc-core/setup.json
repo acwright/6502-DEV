@@ -1,0 +1,9 @@
+{
+  "title": "DB Controller core build, the ladder's rung 1, on the loose Teensy",
+  "machine": "DEV",
+  "parts": "the loose Teensy 4.1 from phase 1b (no PSRAM), nothing on its pins, no SD card; the DEV Board's own Teensy unplugged",
+  "supply": "USB from the Mac, alone",
+  "clock": "1 MHz",
+  "rom": "the core build's own images in flash: Klaus Dormann's functional and 65C02 extended-opcode tests, looping; BIOS 1.8",
+  "conclusion": null
+}

@@ -7,6 +7,20 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 
 ---
 
+## 2026-12-07 · DB Controller core build, the ladder's rung 1, on the loose Teensy
+<!-- bench session: logs/2026-12-07-dbc-core/ -->
+
+- **Machine:** DEV
+- **Parts:** the loose Teensy 4.1 from phase 1b (no PSRAM), nothing on its pins, no SD card; the DEV Board's own Teensy unplugged
+- **Supply:** USB from the Mac, alone
+- **Clock:** 1 MHz
+- **ROM:** the core build's own images in flash: Klaus Dormann's functional and 65C02 extended-opcode tests, looping; BIOS 1.8
+- **Program:** `prove`
+- **Result**, run by run in order:
+  - `prove` ×1: clean
+- **Log:** [`logs/2026-12-07-dbc-core/`](logs/2026-12-07-dbc-core/)
+- **Conclusion:** (to be written)
+
 ## 2026-12-07 · DB Controller sitting 1: the Teensy, then the bus with real cards
 <!-- bench session: logs/2026-12-07-dbc-sitting1/ -->
 

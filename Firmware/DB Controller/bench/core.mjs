@@ -189,7 +189,20 @@ async function askForBootloader() {
   return rebootRequest(ports[0]) ? 'the reboot request (134 baud)' : 'no answer'
 }
 
+// teensy_loader_cli now and then fails partway through writing ("error writing to Teensy"), the board
+// still in its bootloader: up to three tries.
 async function upload(hex = HEX, limitMs = 120000) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await uploadOnce(hex, limitMs)
+    } catch (error) {
+      if (attempt === 3 || !/error writing|error reading|Programming/i.test(error.message)) throw error
+      say(`the write failed (${error.message.split('|').pop().trim()}): again`)
+    }
+  }
+}
+
+async function uploadOnce(hex, limitMs) {
   if (!existsSync(hex)) throw new Error(`${hex} isn't built`)
   quitTeensyApp()
   const loader = spawn(LOADER, ['--mcu=TEENSY41', '-w', '-v', hex], { stdio: ['ignore', 'pipe', 'pipe'] })

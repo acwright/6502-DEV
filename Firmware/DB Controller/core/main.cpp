@@ -48,14 +48,6 @@ FASTRUN static void batchInterrupt() {
 
 static bool engineOn = false;
 
-static void startEngine() {
-  if (engineOn) return;
-  PIT_LDVAL0 = 24 * 100 - 1;   // the first batch in 100 us
-  PIT_TCTRL0 = PIT_TCTRL_TIE | PIT_TCTRL_TEN;
-  NVIC_ENABLE_IRQ(IRQ_PIT);
-  engineOn = true;
-}
-
 // A counter the batches write, read whole from loop().
 static uint64_t read64(const uint64_t &value) {
   const volatile uint64_t *v = &value;
@@ -65,6 +57,19 @@ static uint64_t read64(const uint64_t &value) {
     b = *v;
   } while (a != b);
   return a;
+}
+
+static uint64_t batchesSeen = 0;
+static uint32_t batchesCheckedAt = 0;
+
+static void startEngine() {
+  if (engineOn) return;
+  batchesSeen = read64(runner.batches);
+  batchesCheckedAt = millis() + 100;   // the first check after the first batches
+  PIT_LDVAL0 = 24 * 100 - 1;   // the first batch in 100 us
+  PIT_TCTRL0 = PIT_TCTRL_TIE | PIT_TCTRL_TEN;
+  NVIC_ENABLE_IRQ(IRQ_PIT);
+  engineOn = true;
 }
 
 //
@@ -273,8 +278,6 @@ static void serviceSecond(uint32_t now) {
 }
 
 static uint32_t lastPass = 0;
-static uint64_t batchesSeen = 0;
-static uint32_t batchesCheckedAt = 0;
 
 static void serviceChecks(uint32_t now) {
   // The longest between two passes of loop(): anything that held the CPU.
@@ -293,7 +296,7 @@ static void serviceChecks(uint32_t now) {
   // The batches run every millisecond at least, stopped or not; while running
   // at a slow clock, up to a period apart.
   const uint32_t limitMs = 50u + (runner.stopped() ? 0u : 2000u / frequency);
-  if (engineOn && millis() - batchesCheckedAt >= limitMs) {
+  if (engineOn && (int32_t)(millis() - batchesCheckedAt) >= (int32_t)limitMs) {
     const uint64_t b = read64(runner.batches);
     if (b == batchesSeen) {
       stats.noBatch++;
@@ -321,6 +324,16 @@ void setup() {
   config.ramCard = config.rtc = config.storage = config.serial = config.gpio = false;
   machine.configure(config);
   runner.begin();   // RESB low first, the bus idle, PHI2 stopped low
+
+  // IRQB, NMIB, RDY and BE with the pad's 22k pull-up, so a Teensy with
+  // nothing on its pins (the loose one) reads them high, as the DEV Board's
+  // bus pull-ups hold them; on the DEV the transceiver drives them anyway.
+  static const uint8_t INPUT_PINS[] = { 33, 34, 36, 35 };
+  for (uint8_t pin : INPUT_PINS) {
+    *digital_pin_to_info_PGM[pin].pad = IOMUXC_PAD_DSE(7) | IOMUXC_PAD_HYS | IOMUXC_PAD_PKE | IOMUXC_PAD_PUE | IOMUXC_PAD_PUS(3);
+  }
+  delayMicroseconds(50);
+  GPIO7_ISR = DEV_NMIB_MASK;   // any NMIB edge latched while it floated, forgotten
 
   // The PIT's vector, with the interrupt off until startEngine(). Priority 16:
   // above everything but the watchdog's warning.

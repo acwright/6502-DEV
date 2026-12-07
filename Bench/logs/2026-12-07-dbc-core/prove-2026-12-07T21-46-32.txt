@@ -1,0 +1,12 @@
+21:46:39 PASS  hang loop: loop() spinning, USB alive: back in 3.2 s, reason watchdog, safe mode; warning in loop() at PC 0x1e24 (LR 0x1e11), cycle counter 1364173507, 52382 ms after boot 1
+21:46:41 PASS  started again after hang loop: running true, normal mode
+21:46:44 PASS  hang isr: a batch that never ends, USB starved: back in 3.2 s, reason watchdog, safe mode; warning in a batch (the PIT), 499980 us into it at PC 0x3a (LR 0xffffffe9), cycle counter 296800316, 3375 ms after boot 2
+21:46:46 PASS  started again after hang isr: running true, normal mode
+21:46:50 PASS  hang fault: a fault (the core's handler, interrupts off): back in 3.2 s, reason watchdog, safe mode; warning in a batch (the PIT), 499980 us into it at PC 0x3a (LR 0xffffffe9), cycle counter 296800316, 3375 ms after boot 2; crash record CFSR 0x82
+21:46:52 PASS  started again after hang fault: running true, normal mode
+21:46:54 asking for the bootloader: no answer from the agent (hung, or starting): asking again shortly
+21:46:58 asking for the bootloader: the agent
+21:46:59 the write failed (Programming...error writing to Teensy): again
+21:46:59 asking for the bootloader: no Teensy on USB
+21:47:01 uploaded
+21:47:02 PASS  upload onto a hung board: took 10.4 s with no hand on the board; normal mode, reason power
