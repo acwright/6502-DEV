@@ -1,0 +1,22 @@
+The diagnostic DB Controller (devboard_buslog, DBC_BUSLOG) on the board, 2026-12-07: a record of each external cycle's
+times against its period's start (PHI2's fall), frozen by a write to $9FFF. viamark (dev-via's write-then-read with
+cpx; the marker written at the first wrong read) on the GPIO Card in J4 at 1 MHz. Times in CPU clocks (600 a period;
+PHI2 rises at about 300 and falls at about 605, selftest's 13-21 late). Records beside this file (buslog-*.json).
+
+The pin writes, measured alone:
+  putting an access on the pins (BusPins::putAccess):  177-184 clocks (about 300 ns)
+  putting the idle on the pins (BusPins::putIdle):      142-155 clocks
+  taking a read's byte (two PSR reads):                 25 clocks
+timing.h assumes "up to five register writes of 2-4 clocks each" for an access.
+
+Every failing read (4 of 4 across the runs, $92 $92 $92 $FF) has the core reaching it 97-108 clocks after its period
+began (inside addrBy, 200, so not moved), its pin writes from about 120 to 295-300, and PHI2 high when they end: the
+address was still going out as PHI2 rose, so the 65C22 never saw the access. Reads whose pin writes ended by about 290
+came back right. The idle reaches the pins at 861-903, against the next rise at about 905.
+
+Why the core arrives late in this pattern: the write before (pin writes 50-235, the byte's RDY at 565-603, the idle
+738-893) leaves about 1,550 clocks for the four cycles to the read, which cost about 390 each (core and stand-ins).
+
+So the cause is the cost of a pin write on the Teensy, about 20 clocks a GPIO register write, which the design's
+timing (and devsim's model, costWrite) put at a few. The deadline is checked when the pin writes begin, not when they
+end.

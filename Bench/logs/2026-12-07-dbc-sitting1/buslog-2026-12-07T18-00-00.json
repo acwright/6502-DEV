@@ -1,0 +1,22 @@
+{
+  "clean": false,
+  "counts": {
+    "pass": 1,
+    "fail": 1,
+    "skip": 0
+  },
+  "steps": [
+    {
+      "id": "B1",
+      "title": "The pin writes timed on the board",
+      "status": "fail",
+      "detail": "an access 177-184 clocks, the idle 142-155: timing.h assumes a few"
+    },
+    {
+      "id": "B2",
+      "title": "Every failing read",
+      "status": "pass",
+      "detail": "found: the address still going out as PHI2 rose (core 100 clocks late, pin writes to ~300)"
+    }
+  ]
+}

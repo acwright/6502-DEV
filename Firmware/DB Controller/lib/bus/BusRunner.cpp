@@ -41,7 +41,18 @@ uint32_t BusRunner::wake(uint32_t t) const {
 
 FASTRUN void BusRunner::idleNow() {
   if (until(idleBy) < 0) lateIdles++;
+#ifdef DBC_BUSLOG
+  const uint32_t logFrom = busNow();
+#endif
   pins.putIdle();
+#ifdef DBC_BUSLOG
+  const uint32_t logTo = busNow();
+  if (logIdleSlot >= 0) {
+    busLog[logIdleSlot].idleFrom = (int16_t)(logFrom - extStart);
+    busLog[logIdleSlot].idle = (int16_t)(logTo - extStart);
+    logIdleSlot = -1;
+  }
+#endif
   owed = false;
   held = false;
 }
@@ -70,6 +81,9 @@ FASTRUN uint32_t BusRunner::batch() {
   const uint32_t entered = busNow();
   const int32_t late = (int32_t)(entered - wantedAt);
   if (state == RUNNING && late > 0 && (uint32_t)late > worstWakeLate) worstWakeLate = (uint32_t)late;
+#ifdef DBC_BUSLOG
+  batchLate = late > 0 ? (uint32_t)late : 0;
+#endif
   wantedAt = batchInner();
   busyClocks += (uint32_t)(busNow() - entered);
   return wantedAt;
@@ -145,11 +159,41 @@ FASTRUN uint32_t BusRunner::batchInner() {
       }
       const uint32_t at = extStart + latchAt;
       if (until(at) > (int32_t)BUS_WAIT_MAX) return wake(at - BUS_MARGIN);
+#ifdef DBC_BUSLOG
+      busWaitUntil(at - 40);   // 67 ns before the byte is taken; past BOARD_ACCESS after the rise
+      const uint8_t logEarly = pins.dataNow();
+#endif
       busWaitUntil(at);
       if (until(extStart + P) <= 0) lateLatches++;
+#ifdef DBC_BUSLOG
+      const uint32_t logLatchFrom = busNow();
+#endif
       uint8_t data;
       const bool rdy = pins.latch(data);
       latchedAt = busNow();
+#ifdef DBC_BUSLOG
+      const bool logPhiBefore = true;   // no read before the latch now: it would move it
+      const bool logPhiAfter = busPhi2High();
+      const uint8_t logLate = pins.dataNow();
+      if (!busLogFrozen) {
+        BusLogEntry &e = logOpen;
+        e.latch = (int16_t)(latchedAt - extStart);
+        e.latchFrom = (int16_t)(logLatchFrom - extStart);
+        e.early = logEarly;
+        e.late = logLate;
+        if (e.ctrl & W65C02_RWB) e.data = data;
+        e.flags |= (logPhiBefore ? BUSLOG_PHI2_BEFORE_LATCH : 0) | (logPhiAfter ? BUSLOG_PHI2_AFTER_LATCH : 0) | (rdy ? 0 : BUSLOG_RDY_LOW);
+        e.idle = -1;
+        const uint32_t slot = busLogNext % BUSLOG_SIZE;
+        busLog[slot] = e;
+        busLogNext++;
+        logIdleSlot = (int32_t)slot;
+        if (logFreezeNext) {
+          busLogFrozen = true;
+          logFreezeNext = false;
+        }
+      }
+#endif
       extOpen = false;
       owed = true;
       idleAt = extStart + P + BUS_ADDR_AT;
@@ -160,6 +204,9 @@ FASTRUN uint32_t BusRunner::batchInner() {
       const bool idleFirst = !held && until(idleBy) < (int32_t)endBudget;
       if (idleFirst) {
         busWaitUntil(idleAt);
+#ifdef DBC_BUSLOG
+        if (logIdleSlot >= 0) busLog[logIdleSlot].flags |= BUSLOG_IDLE_FIRST;
+#endif
         idleNow();
       }
       endCycle(data, (uint8_t)((extLines & ~W65C02_RDY) | (rdy ? W65C02_RDY : 0)), true);
@@ -250,6 +297,10 @@ FASTRUN uint32_t BusRunner::batchInner() {
         extStart = start(B);
         extB = B;
         busTraceClaim(B, address, ctrl, data);
+#ifdef DBC_BUSLOG
+        logIdleSlot = -1;
+        logOpen = BusLogEntry{B, address, ctrl, data, 0, 0, BUSLOG_HELD, (int16_t)until(extStart), -1, -1, -1, -1, -1, -1, (uint16_t)batchLate};
+#endif
         continue;
       }
 
@@ -265,8 +316,21 @@ FASTRUN uint32_t BusRunner::batchInner() {
         moves += skip;
         continue;
       }
+#ifdef DBC_BUSLOG
+      // The pin writes begin when the wait below ends: at s + BUS_ADDR_AT, or now if that has passed.
+      const uint32_t logPutFrom = (int32_t)(busNow() - (s + BUS_ADDR_AT)) > 0 ? busNow() : s + BUS_ADDR_AT;
+#endif
       busWaitUntil(s + BUS_ADDR_AT);
       pins.putAccess(address, ctrl, data);
+#ifdef DBC_BUSLOG
+      {
+        const uint32_t logPutTo = busNow();
+        const bool phiAfter = busPhi2High();
+        logOpen = BusLogEntry{B, address, ctrl, data, 0, 0, (uint8_t)(phiAfter ? BUSLOG_PHI2_AFTER_PUT : 0),
+                              (int16_t)ahead, (int16_t)(logPutTo - s), -1, -1, (int16_t)(logPutFrom - s), -1, -1, (uint16_t)batchLate};
+        if (address == BUSLOG_MARKER && !(ctrl & W65C02_RWB) && !busLogFrozen) logFreezeNext = true;
+      }
+#endif
       owed = false;
       held = false;
       onAddress = address;

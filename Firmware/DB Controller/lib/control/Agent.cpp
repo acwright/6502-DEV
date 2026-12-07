@@ -12,6 +12,9 @@ static const char *const HELP[] = {
   "clock", "clock HZ", "clock faster", "clock slower", "switches", "switch NAME internal|bus",
   "list roms|carts|programs", "load rom|cart|program NAME", "unload", "save", "read ADDRESS [COUNT]",
   "snapshot", "upload SIZE CRC32 PATH", "data OFFSET HEX [CRC32]", "end", "cancel", "network", "network on|off", "selftest",
+#ifdef DBC_BUSLOG
+  "buslog [COUNT]", "buslog clear",
+#endif
 };
 
 bool Agent::ready() const { return waiting == W_NONE && cmd.settled(); }
@@ -239,6 +242,29 @@ void Agent::execute(char *text) {
     out.print("{\"ok\":true,\"cycles\":");
     cycles(count);
     out.print("}\n");
+#ifdef DBC_BUSLOG
+  } else if (!strcasecmp(verb, "buslog")) {
+    // The diagnostic build's record of external cycles, oldest first.
+    BusRunner &r = cmd.runner;
+    const char *n = word(&rest);
+    if (n && !strcasecmp(n, "clear")) {
+      r.busLogClear();
+      out.print("{\"ok\":true}\n");
+      return;
+    }
+    uint32_t count = BUSLOG_SIZE;
+    if (n && (!number(n, count) || count < 1 || count > BUSLOG_SIZE)) return failWith("bad", "The count is 1 to 64.");
+    const uint32_t have = r.busLogNext < BUSLOG_SIZE ? r.busLogNext : BUSLOG_SIZE;
+    if (count > have) count = have;
+    out.printf("{\"ok\":true,\"frozen\":%s,\"written\":%lu,\"entries\":[", r.busLogFrozen ? "true" : "false", (unsigned long)r.busLogNext);
+    for (uint32_t i = 0; i < count; i++) {
+      const BusLogEntry &e = r.busLog[(r.busLogNext - count + i) % BUSLOG_SIZE];
+      out.printf("%s{\"period\":%lu,\"address\":%u,\"rwb\":%d,\"data\":%u,\"early\":%u,\"late\":%u,\"flags\":%u,\"ahead\":%d,\"putFrom\":%d,\"put\":%d,\"latchFrom\":%d,\"latch\":%d,\"idleFrom\":%d,\"idle\":%d,\"wakeLate\":%u}",
+                 i ? "," : "", (unsigned long)e.period, e.address, (e.ctrl & W65C02_RWB) ? 1 : 0, e.data, e.early, e.late, e.flags,
+                 e.ahead, e.putFrom, e.put, e.latchFrom, e.latch, e.idleFrom, e.idle, e.wakeLate);
+    }
+    out.print("]}\n");
+#endif
   } else if (!strcasecmp(verb, "run") || !strcasecmp(verb, "stop")) {
     status = !strcasecmp(verb, "run") ? cmd.run() : cmd.stop();
     if (status != CMD_OK) return fail(status);

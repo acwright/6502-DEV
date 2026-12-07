@@ -52,6 +52,35 @@
 
 #define BUS_FOREVER UINT64_MAX
 
+#ifdef DBC_BUSLOG
+// A diagnostic build's record of the external cycles (DBC_BUSLOG; never in the
+// release): each one's timing against its period's start and the PHI2 pin
+// itself, kept in a ring until a write to BUSLOG_MARKER freezes it.
+#define BUSLOG_SIZE   64
+#define BUSLOG_MARKER 0x9FFF
+enum : uint8_t {
+  BUSLOG_PHI2_BEFORE_PUT  = 1,    // PHI2 high just before the access went out (should be low)
+  BUSLOG_PHI2_AFTER_PUT   = 2,    // ...and just after (low)
+  BUSLOG_PHI2_BEFORE_LATCH = 4,   // PHI2 high just before the byte was taken (high)
+  BUSLOG_PHI2_AFTER_LATCH = 8,    // ...and just after (high)
+  BUSLOG_HELD             = 16,   // a cycle RDY held, claimed again with its access left on the bus
+  BUSLOG_IDLE_FIRST       = 32,   // the idle went out before the cycle ended
+  BUSLOG_RDY_LOW          = 64,
+};
+struct BusLogEntry {
+  uint32_t period;
+  uint16_t address;
+  uint8_t ctrl, data;             // data: the byte written, or taken
+  uint8_t early, late;            // the data pins 67 ns before the byte was taken, and just after
+  uint8_t flags;
+  int16_t ahead;                  // the core's lead on the period's start when it reached the cycle
+  int16_t put, latch, idle;       // clocks from the period's start (the fall); idle -1 until it goes out
+  int16_t putFrom, idleFrom;      // when the pin writes began (put and idle end when they were done)
+  int16_t latchFrom;              // when the latch's pin reads began (latch: when they were done)
+  uint16_t wakeLate;              // how late this batch began
+};
+#endif
+
 class BusRunner {
   public:
     explicit BusRunner(Machine &machine) : machine(machine) {}
@@ -114,6 +143,13 @@ class BusRunner {
     // bus cycles out rather than leave an access on the bus as PHI2 rises.
     uint32_t endBudget = BUS_END_MAX;
 
+#ifdef DBC_BUSLOG
+    BusLogEntry busLog[BUSLOG_SIZE];
+    uint32_t busLogNext = 0;          // entries written, ever; the newest is busLog[(busLogNext - 1) % BUSLOG_SIZE]
+    volatile bool busLogFrozen = false;
+    void busLogClear() { busLogFrozen = false; busLogNext = 0; logFreezeNext = false; }
+#endif
+
   private:
     Machine &machine;
     BusPins pins;
@@ -147,6 +183,12 @@ class BusRunner {
     uint8_t lines = 0;              // IRQB and NMIB as last read, for internal cycles
     uint8_t linesAge = 0;           // internal cycles since
     uint32_t latchedAt = 0;         // when the last external byte was taken
+#ifdef DBC_BUSLOG
+    BusLogEntry logOpen;             // the external cycle under way
+    int32_t logIdleSlot = -1;        // the entry whose access the next idle takes off
+    bool logFreezeNext = false;
+    uint32_t batchLate = 0;
+#endif
     volatile bool locked = false;
 
     uint32_t batchInner();

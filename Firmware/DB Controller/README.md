@@ -103,7 +103,13 @@ changing `page.html`, run `html/build.py`; the tests fail while `page.c` is out 
 ```
 pio run -e devboard -t upload       # the firmware, with the network
 pio run -e devboard_nonet           # the same, built without it
+pio run -e devboard_buslog          # a diagnostic build, never the release
 ```
+
+The diagnostic build (`DBC_BUSLOG`) keeps a record of the last 64 external cycles: when each one's pin writes began and
+ended, when its byte was taken and when the bus went idle, against its period's start and the PHI2 pin itself. A
+write to `$9FFF` freezes it, so a test program can stop it at the moment it sees something wrong; the agent's
+`buslog [COUNT]` reads it and `buslog clear` starts it again.
 
 `main.cpp` in [`src/`](src/main.cpp) starts the pins, the SD card, USB host and the buttons, then the machine; the
 batches run from the PIT's interrupt, and `loop()` is everything else. The bus cycle's code is in the Teensy's

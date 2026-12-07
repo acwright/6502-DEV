@@ -33,6 +33,8 @@ class BusPins {
 
     // A read's byte, then RDY (true: high), taken before PHI2 falls.
     bool latch(uint8_t &data);
+    // The data pins as they stand, for the diagnostic build's record.
+    uint8_t dataNow() { return (uint8_t)(busReadPSR(BUS_GPIO6) >> DEV_DATA_SHIFT); }
     // IRQB and NMIB, for an internal cycle; RDY reads high.
     uint8_t lines();
 
