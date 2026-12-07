@@ -70,6 +70,10 @@ const GuardState &guard();
 void guardClear();
 // Leave safe mode for this boot.
 void guardLeaveSafe();
+// Something known to take long (starting the SD card): the watchdog's time-out
+// lengthened to `halves` half seconds, then put back.
+void guardStretch(uint8_t halves);
+void guardRestore();
 // The bootloader (an upload), with the watchdog stretched to 127.5 s first.
 [[noreturn]] void guardBootloader();
 // A plain restart, which comes back in normal mode.

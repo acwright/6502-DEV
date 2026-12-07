@@ -26,6 +26,9 @@
 
 #include "core.h"
 #include "guard.h"
+#ifdef DBC_CORE_SD
+#include "../lib/hal/hal.h"
+#endif
 
 static char pending[8192];
 static uint32_t pendingFrom = 0, pendingTo = 0;
@@ -170,6 +173,12 @@ static void info() {
   add(",\"srcScr\":%lu,\"uptimeMs\":%lu,\"cyccnt\":%lu,\"workload\":\"%s\",\"loading\":%s,\"running\":%s,\"hz\":%lu,",
       (unsigned long)SRC_SCR, (unsigned long)millis(), (unsigned long)ARM_DWT_CYCCNT, workloadName(coreWorkload()),
       coreLoading() ? "true" : "false", runner.stopped() ? "false" : "true", (unsigned long)coreFrequency());
+#ifdef DBC_CORE_SD
+  add("\"rung\":\"sd\",\"sd\":%s,", hal_sd_present() ? "true" : "false");
+#else
+  add("\"rung\":\"core\",\"sd\":null,");
+#endif
+  add("\"romSource\":\"%s\",", coreRomSource());
   addU64("cycles", read64(runner.cyclesRun));
   add(",");
   addU64("batches", read64(runner.batches));

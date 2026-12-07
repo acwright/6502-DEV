@@ -14,8 +14,15 @@
  *   klaus  Klaus Dormann's functional test, then his 65C02 extended-opcode test,
  *          over and over, each from a fresh copy: 97 and 67 s at 1 MHz. A trap
  *          at either's success address is a pass, any other trap a failure.
- *   bios   BIOS 1.8 in ROM, RAM cleared: the real boot, its I/O on the bus.
+ *   bios   BIOS 1.8 in ROM, RAM cleared: the real boot, its I/O on the bus. In the
+ *          SD rung, from the card's /ROMs/BIOS.bin when it is there.
  *   idle   nothing: PHI2 stopped, the bus idle.
+ *
+ * THE RUNGS these files build (platformio.ini):
+ *   devboard_core     rung 1, the core alone
+ *   devboard_core_sd  rung 3, the SD card added (DBC_CORE_SD): started as the
+ *                     release starts it, asked whether it is there every half
+ *                     second as the release asks, and the BIOS read from it
  */
 #ifndef _CORE_H
 #define _CORE_H
@@ -69,6 +76,7 @@ uint8_t coreKlausTest();         // 0 functional, 1 extended
 uint64_t coreCyclesSinceLoad();
 void coreSetFrequency(uint32_t hertz);
 uint32_t coreFrequency();
+const char *coreRomSource();     // "flash", or "sd" (the SD rung's BIOS from the card)
 void coreAnomaly(const char *kind, uint32_t value, uint32_t extra = 0);
 void coreClearStats();
 

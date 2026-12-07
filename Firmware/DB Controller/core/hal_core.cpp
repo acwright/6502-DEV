@@ -6,6 +6,9 @@
 
 #include "../lib/hal/hal.h"
 
+// The SD rung (DBC_CORE_SD) has the release's own SD card code instead
+// (lib/hal/teensy/hal_sd_teensy.cpp).
+#ifndef DBC_CORE_SD
 bool hal_sd_present(void) { return false; }
 hal_file_t *hal_open(const char *, int) { return nullptr; }
 int32_t hal_read(hal_file_t *, void *, uint32_t) { return -1; }
@@ -16,6 +19,7 @@ void hal_close(hal_file_t *) {}
 bool hal_exists(const char *) { return false; }
 bool hal_remove(const char *) { return false; }
 bool hal_make_zeroed(const char *, uint32_t) { return false; }
+#endif
 
 uint32_t hal_clock_get(void) { return (uint32_t)rtc_get(); }
 void hal_clock_set(uint32_t unix_seconds) { rtc_set(unix_seconds); }

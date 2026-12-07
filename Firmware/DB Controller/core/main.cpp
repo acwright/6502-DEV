@@ -9,6 +9,10 @@
 
 #include "core.h"
 #include "guard.h"
+#ifdef DBC_CORE_SD
+#include "../lib/hal/hal.h"
+#include "../lib/hal/teensy/hal_teensy.h"
+#endif
 
 extern "C" {
   extern const uint8_t coreKlausFunctional[65536];
@@ -82,6 +86,7 @@ static bool disturbed = true;         // this second isn't a steady one
 static uint8_t klausTest = 0, klausNext = 0;
 static uint64_t loadedAt = 0;         // cycles run when the workload was loaded
 static uint32_t frequency = 1000000, wantedFrequency = 1000000;
+static const char *romSource = "flash";
 
 const char *workloadName(Workload w) {
   return w == WORK_KLAUS ? "klaus" : w == WORK_BIOS ? "bios" : "idle";
@@ -108,6 +113,7 @@ bool coreLoading() { return loading; }
 uint8_t coreKlausTest() { return klausTest; }
 uint64_t coreCyclesSinceLoad() { return read64(runner.cyclesRun) - loadedAt; }
 uint32_t coreFrequency() { return frequency; }
+const char *coreRomSource() { return romSource; }
 
 void coreSetFrequency(uint32_t hertz) {
   wantedFrequency = hertz;
@@ -169,6 +175,10 @@ static void load() {
     machine.rom[0xFFFD - MACHINE_ROM_BASE] = 0x04;
   } else if (workload == WORK_BIOS) {
     memcpy(machine.rom, coreBios, MACHINE_ROM_SIZE);
+    romSource = "flash";
+#ifdef DBC_CORE_SD
+    if (hal_sd_present() && machine.loadROM("/ROMs/BIOS.bin")) romSource = "sd";
+#endif
   }
   loadedAt = read64(runner.cyclesRun);
   lastTrap = -1;
@@ -344,6 +354,14 @@ void setup() {
   attachInterruptVector(IRQ_PIT, batchInterrupt);
   NVIC_SET_PRIORITY(IRQ_PIT, 16);
 
+#ifdef DBC_CORE_SD
+  // The SD card, as the release starts it. With no card SdFat gives up after a
+  // while: the watchdog is lengthened to 10 s for it.
+  guardStretch(20);
+  hal_teensy_sd_begin();
+  guardRestore();
+#endif
+
   coreAnomaly("boot", guard().srsr, guard().boots);
   secondFrom = ARM_DWT_CYCCNT;
   if (!guard().safe) coreStart(WORK_KLAUS);
@@ -352,6 +370,9 @@ void setup() {
 void loop() {
   guardFeed();
   const uint32_t now = ARM_DWT_CYCCNT;
+#ifdef DBC_CORE_SD
+  (void)hal_sd_present();   // every pass, as the release's Machine::service() asks; the card itself every 500 ms
+#endif
   serviceChecks(now);
   serviceWorkload();
   serviceSecond(now);

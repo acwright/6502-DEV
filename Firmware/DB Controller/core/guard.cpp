@@ -176,6 +176,16 @@ void guardClear() {
 
 void guardLeaveSafe() { state.safe = false; }
 
+void guardStretch(uint8_t halves) {
+  wdogWcr(halves);
+  guardFeed();   // the new time-out is loaded by a feed
+}
+
+void guardRestore() {
+  wdogWcr(GUARD_TIMEOUT_HALVES);
+  guardFeed();
+}
+
 void guardBootloader() {
   wdogWcr(255);   // 127.5 s, loaded by the feed
   guardFeed();

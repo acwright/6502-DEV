@@ -2,7 +2,8 @@
 // core.mjs: the core build (core/core.h) at the bench, with nobody's hand on the board.
 //
 //   node bench/core.mjs images             BIOS 1.8 and Klaus Dormann's tests into bench/build/core/
-//   node bench/core.mjs flash              images, build, upload; recovers a hung board by itself
+//   node bench/core.mjs flash [--env E]    images, build, upload; recovers a hung board by itself
+//                                          (E: devboard_core, the default, or devboard_core_sd)
 //   node bench/core.mjs info               ...or any agent command (core/agent.cpp lists them)
 //   node bench/core.mjs soak --minutes N [--workload klaus|bios]
 //                                          the workload watched; resets, safe mode and anomalies logged,
@@ -34,11 +35,11 @@ const tools = join(project, '../../Tools/bench')
 const { DevAgent } = await import(join(tools, 'lib/dev.mjs'))
 const { Session } = await import(join(tools, 'lib/benchlog.mjs'))
 
-const ENV = 'devboard_core'
+const ENV = process.argv.includes('--env') ? process.argv[process.argv.indexOf('--env') + 1] : 'devboard_core'
 const PIO = join(homedir(), '.platformio/penv/bin/pio')
 const TOOLS = join(homedir(), '.platformio/packages/tool-teensy')
 const LOADER = join(TOOLS, 'teensy_loader_cli')
-const HEX = join(project, `.pio/build/${ENV}/firmware.hex`)
+const HEX = process.argv.includes('--hex') ? process.argv[process.argv.indexOf('--hex') + 1] : join(project, `.pio/build/${ENV}/firmware.hex`)
 const IMAGES = join(project, 'bench/build/core')
 const SUITES = process.env.CPU_SUITES ?? join(project, '../../../../NodeJS/6502-EMULATOR/test-suites')
 const BIOS_REPO = process.env.BIOS_REPO ?? join(project, '../../../../Assembly/6502-BIOS')
