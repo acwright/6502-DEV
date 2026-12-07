@@ -41,12 +41,32 @@ Emulator's cards, changed only in what they touch outside the machine:
 Mac version, in `lib/hal/mac/`, puts the SD card in a folder, so the machine is tested on a desktop computer as
 it is.
 
+The RAM Card's size is found at start-up, with no build setting: 512 KB in the PSRAM chip when there is one,
+on either of the Teensy's two footprints, and 32 KB in the Teensy's own RAM when there isn't.
+
+**`devsim`,** in [`devsim/`](devsim/main.cpp): the firmware built for a Mac, with the same machine and the Mac's
+hardware layer, and test cards on the bus in place of real ones: a TMS9918A at IO 8 and a SID at IO 7. It runs
+the steps it is given, in order:
+
+```
+devsim/build.sh
+devsim/build/devsim --sd SDFOLDER --until OK --type 'PRINT "HELLO"\r' --until HELLO --screen --picture screen.png
+```
+
+`--screen` prints the screen as text and `--picture` saves it as a PNG. The comment at the top of
+[`devsim/main.cpp`](devsim/main.cpp) lists every option and step. The TMS9918A test card is a port of
+6502-EMULATOR's, held to the same pictures.
+
 ## The tests
 
 ```
-test/run.sh          # everything, about seven seconds
-test/run.sh quick    # everything but the third-party CPU suites
+test/run.sh          # everything, about fifteen seconds
+test/run.sh quick    # only what needs nothing from another repository
 ```
+
+The full run reads 6502-EMULATOR (its CPU test suites, BIOS 1.8, a cart and its goldens) and 6502-ASM
+(BankedDemo's source), expected beside the `Kicad/` folder that holds this repository, and needs cc65 and
+python3. Each folder's `run.sh` names what it reads and how to point it elsewhere.
 
 | Folder | What it tests |
 |---|---|
@@ -54,6 +74,8 @@ test/run.sh quick    # everything but the third-party CPU suites
 | `test/machine/` | every address, read and written, under every combination of the switches, with and without a cart; `RDY` holding only a cycle on the bus; `IRQB`, `NMIB` and `RESB`; the RTC Card keeping the clock chip's time at any clock speed, and writing a time it is given back to the chip |
 | `test/storage/` | the Storage Card against a real card's behaviour, and its busy handshake with the main loop |
 | [`test/cart/`](test/cart/README.md) | the cart against the Flash Cart contract's shared fixtures |
+| `test/video/` | `devsim`'s TMS9918A against 6502-EMULATOR's goldens, every pixel, and its sprites against the emulator's model in 40 random scenes |
+| `test/devsim/` | `devsim` on the released BIOS 1.8: the emulator's TMS9918A goldens replayed, every byte of video memory the same at every checkpoint (the BIOS to its prompt, typing and scrolling, and the Wizards Lab cart playing itself); a file saved and loaded on the Storage Card, and again after a power-off; a program run; BankedDemo-512K through all eight banks; all 512 KB of the RAM Card; and the USB keyboard |
 
 ## Licence
 
