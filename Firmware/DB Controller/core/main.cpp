@@ -87,6 +87,17 @@ static uint8_t klausTest = 0, klausNext = 0;
 static uint64_t loadedAt = 0;         // cycles run when the workload was loaded
 static uint32_t frequency = 1000000, wantedFrequency = 1000000;
 static const char *romSource = "flash";
+static uint32_t romCrc = 0;          // CRC-32 of the ROM as loaded
+static bool romIsBuiltInBios = false;
+
+static uint32_t crc32(const uint8_t *p, uint32_t n) {
+  uint32_t c = 0xFFFFFFFFu;
+  while (n--) {
+    c ^= *p++;
+    for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
+  }
+  return ~c;
+}
 
 const char *workloadName(Workload w) {
   return w == WORK_KLAUS ? "klaus" : w == WORK_BIOS ? "bios" : "idle";
@@ -99,7 +110,37 @@ static void reload(Workload w) {
   runner.stop();
 }
 
+// The rung's own start-up work: the SD card begun, the stand-ins' memory and
+// Storage.bin. Never in safe mode, so a card that hangs can't hold the board in
+// a loop of resets that safe mode can't break: done when leaving it instead.
+static bool rungStarted = false;
+static bool sdPolling = true;   // the SD rung's `sd off`: the same build, the card left alone (a control)
+
+static void startRung() {
+  if (rungStarted) return;
+  rungStarted = true;
+#ifdef DBC_CORE_SD
+  // As the release starts it. With a card, its start-up and the mount take up
+  // to about a second (each step's time-out is 1 s); with none, milliseconds.
+  // The watchdog is lengthened to 10 s for it.
+  guardStretch(20);
+  hal_teensy_sd_begin();
+  guardRestore();
+#endif
+#ifdef DBC_CORE_CARDS
+  // The RAM Card's memory, and Storage.bin made if the card has none (about
+  // half a minute for 256 MB): the watchdog lengthened to a minute for it.
+  guardStretch(120);
+  machine.begin();
+  guardRestore();
+#endif
+}
+
+void coreSdPolling(bool on) { sdPolling = on; }
+bool coreSdPolling() { return sdPolling && rungStarted; }
+
 void coreStart(Workload w) {
+  startRung();
   if (!engineOn) {
     guardLeaveSafe();
     startEngine();
@@ -114,6 +155,8 @@ uint8_t coreKlausTest() { return klausTest; }
 uint64_t coreCyclesSinceLoad() { return read64(runner.cyclesRun) - loadedAt; }
 uint32_t coreFrequency() { return frequency; }
 const char *coreRomSource() { return romSource; }
+uint32_t coreRomCrc() { return romCrc; }
+bool coreRomIsBuiltInBios() { return romIsBuiltInBios; }
 
 void coreSetFrequency(uint32_t hertz) {
   wantedFrequency = hertz;
@@ -177,9 +220,20 @@ static void load() {
     memcpy(machine.rom, coreBios, MACHINE_ROM_SIZE);
     romSource = "flash";
 #ifdef DBC_CORE_SD
-    if (hal_sd_present() && machine.loadROM("/ROMs/BIOS.bin")) romSource = "sd";
+    // The card's BIOS, read whole, or the built-in one whole: never part of each.
+    if (coreSdPolling() && hal_sd_present()) {
+      hal_file_t *f = hal_open("/ROMs/BIOS.bin", HAL_READ);
+      if (f) {
+        const int32_t got = hal_read(f, machine.rom, MACHINE_ROM_SIZE);
+        hal_close(f);
+        if (got == (int32_t)MACHINE_ROM_SIZE) romSource = "sd";
+        else memcpy(machine.rom, coreBios, MACHINE_ROM_SIZE);
+      }
+    }
 #endif
   }
+  romCrc = crc32(machine.rom, MACHINE_ROM_SIZE);
+  romIsBuiltInBios = memcmp(machine.rom, coreBios, MACHINE_ROM_SIZE) == 0;
   loadedAt = read64(runner.cyclesRun);
   lastTrap = -1;
   trapSeen = 0;
@@ -232,6 +286,36 @@ static void serviceWorkload() {
   }
   if (workload == WORK_KLAUS) watchKlaus();
 }
+
+//
+// The Serial Card's console (the cards rung)
+//
+
+#ifdef DBC_CORE_CARDS
+static char consoleTail[2048];         // the last of what the 6502 printed, a ring
+static uint32_t consoleCount = 0;      // bytes printed in all
+
+static void serviceConsole() {
+  uint8_t b;
+  while (machine.serialOut.pop(b)) consoleTail[consoleCount++ % sizeof(consoleTail)] = (char)b;
+}
+
+uint32_t coreConsole(char *out, uint32_t size) {
+  const uint32_t n = consoleCount < sizeof(consoleTail) ? consoleCount : sizeof(consoleTail);
+  const uint32_t take = n < size ? n : size;
+  for (uint32_t i = 0; i < take; i++) out[i] = consoleTail[(consoleCount - take + i) % sizeof(consoleTail)];
+  return take;
+}
+
+uint32_t coreConsoleTotal() { return consoleCount; }
+
+bool coreType(const char *text) {
+  for (const char *c = text; *c; c++) {
+    if (!machine.serialIn.push((uint8_t)*c)) return false;
+  }
+  return machine.serialIn.push('\r');
+}
+#endif
 
 //
 // The figures
@@ -329,9 +413,12 @@ void setup() {
   ARM_DEMCR |= ARM_DEMCR_TRCENA;
   ARM_DWT_CTRL |= ARM_DWT_CTRL_CYCCNTENA;
 
-  // Every stand-in off: RAM and ROM inside, the I/O windows on the bus.
+  // Every stand-in off: RAM and ROM inside, the I/O windows on the bus. The
+  // cards rung keeps the release's default: every stand-in inside.
   MachineConfig config;
+#ifndef DBC_CORE_CARDS
   config.ramCard = config.rtc = config.storage = config.serial = config.gpio = false;
+#endif
   machine.configure(config);
   runner.begin();   // RESB low first, the bus idle, PHI2 stopped low
 
@@ -354,14 +441,6 @@ void setup() {
   attachInterruptVector(IRQ_PIT, batchInterrupt);
   NVIC_SET_PRIORITY(IRQ_PIT, 16);
 
-#ifdef DBC_CORE_SD
-  // The SD card, as the release starts it. With no card SdFat gives up after a
-  // while: the watchdog is lengthened to 10 s for it.
-  guardStretch(20);
-  hal_teensy_sd_begin();
-  guardRestore();
-#endif
-
   coreAnomaly("boot", guard().srsr, guard().boots);
   secondFrom = ARM_DWT_CYCCNT;
   if (!guard().safe) coreStart(WORK_KLAUS);
@@ -370,8 +449,13 @@ void setup() {
 void loop() {
   guardFeed();
   const uint32_t now = ARM_DWT_CYCCNT;
-#ifdef DBC_CORE_SD
-  (void)hal_sd_present();   // every pass, as the release's Machine::service() asks; the card itself every 500 ms
+#if defined(DBC_CORE_CARDS)
+  if (rungStarted) {
+    machine.service();      // every pass, as the release's loop() does: the Storage Card's sectors, the clock chip
+    serviceConsole();
+  }
+#elif defined(DBC_CORE_SD)
+  if (coreSdPolling()) (void)hal_sd_present();   // every pass, as the release's Machine::service() asks; the card itself every 500 ms
 #endif
   serviceChecks(now);
   serviceWorkload();

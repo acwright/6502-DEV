@@ -12,6 +12,9 @@
 //   peek ADDR [COUNT]       memory as the 6502 sees it: ADDR in hex, COUNT in decimal (the I/O windows read FF)
 //   bootloader              the Teensy's bootloader, for an upload (the watchdog stretched first)
 //   reboot                  a plain restart, in normal mode
+//   sd on|off               the SD rung only: the card asked every half second as the release does, or left
+//                           alone (the BIOS then from flash): a control on the same build
+//   console, type TEXT      the cards rung only: the Serial Card's last output; TEXT and a CR typed to it
 //   hang loop|isr|fault|bus a hang on purpose, to prove the recovery (guard.h):
 //                           loop() spinning; a batch that never ends; a fault;
 //                           a read of a peripheral whose clock is off (the bus
@@ -173,12 +176,15 @@ static void info() {
   add(",\"srcScr\":%lu,\"uptimeMs\":%lu,\"cyccnt\":%lu,\"workload\":\"%s\",\"loading\":%s,\"running\":%s,\"hz\":%lu,",
       (unsigned long)SRC_SCR, (unsigned long)millis(), (unsigned long)ARM_DWT_CYCCNT, workloadName(coreWorkload()),
       coreLoading() ? "true" : "false", runner.stopped() ? "false" : "true", (unsigned long)coreFrequency());
-#ifdef DBC_CORE_SD
+#if defined(DBC_CORE_CARDS)
+  add("\"rung\":\"cards\",\"sd\":%s,\"console\":%lu,", hal_sd_present() ? "true" : "false", (unsigned long)coreConsoleTotal());
+#elif defined(DBC_CORE_SD)
   add("\"rung\":\"sd\",\"sd\":%s,", hal_sd_present() ? "true" : "false");
 #else
   add("\"rung\":\"core\",\"sd\":null,");
 #endif
-  add("\"romSource\":\"%s\",", coreRomSource());
+  add("\"romSource\":\"%s\",\"romCrc\":\"%08lx\",\"romIsBuiltInBios\":%s,\"sdPolling\":%s,", coreRomSource(),
+      (unsigned long)coreRomCrc(), coreRomIsBuiltInBios() ? "true" : "false", coreSdPolling() ? "true" : "false");
   addU64("cycles", read64(runner.cyclesRun));
   add(",");
   addU64("batches", read64(runner.batches));
@@ -328,6 +334,34 @@ static void execute(char *line) {
       (void)*(volatile uint32_t *)&FLEXIO1_VERID;     // ...and a read of it: no answer, ever
       for (;;) __asm__ volatile("");
     }
+#ifdef DBC_CORE_CARDS
+  } else if (!strcasecmp(verb, "console")) {
+    static char text[1024];
+    const uint32_t n = coreConsole(text, sizeof(text));
+    add("{\"ok\":true,\"total\":%lu,\"text\":\"", (unsigned long)coreConsoleTotal());
+    for (uint32_t i = 0; i < n; i++) {
+      const uint8_t c = (uint8_t)text[i];
+      if (c == '"' || c == '\\') add("\\%c", c);
+      else if (c >= 0x20 && c < 0x7F) add("%c", c);
+      else add("\\u%04x", c);
+    }
+    add("\"}");
+    send();
+  } else if (!strcasecmp(verb, "type")) {
+    while (*rest == ' ') rest++;
+    if (!coreType(rest)) return fail("full", "the Serial Card's input is full");
+    add("{\"ok\":true}");
+    send();
+#endif
+#if defined(DBC_CORE_SD) && !defined(DBC_CORE_CARDS)
+  } else if (!strcasecmp(verb, "sd")) {
+    const char *how = word(&rest);
+    if (how && !strcasecmp(how, "off")) coreSdPolling(false);
+    else if (how && !strcasecmp(how, "on")) coreSdPolling(true);
+    else if (how) return fail("bad", "sd on or off");
+    add("{\"ok\":true,\"sdPolling\":%s}", coreSdPolling() ? "true" : "false");
+    send();
+#endif
   } else if (!strcasecmp(verb, "help")) {
     add("{\"ok\":true,\"commands\":\"info anomalies clear start stop freq regs peek bootloader reboot hang help\"}");
     send();

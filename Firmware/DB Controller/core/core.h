@@ -23,6 +23,13 @@
  *   devboard_core_sd  rung 3, the SD card added (DBC_CORE_SD): started as the
  *                     release starts it, asked whether it is there every half
  *                     second as the release asks, and the BIOS read from it
+ *   devboard_core_cards  rung 4, the stand-in cards added too (DBC_CORE_CARDS):
+ *                     the RAM Card (in RAM: no PSRAM yet), RTC, Storage (on the
+ *                     card's Storage.bin), Serial and GPIO Cards inside, as the
+ *                     release has them by default, served by machine.service()
+ *                     every pass as the release serves them. The Serial Card's
+ *                     console has no port of its own yet: the agent's `console`
+ *                     reads what it printed and `type` types to it
  */
 #ifndef _CORE_H
 #define _CORE_H
@@ -77,8 +84,20 @@ uint64_t coreCyclesSinceLoad();
 void coreSetFrequency(uint32_t hertz);
 uint32_t coreFrequency();
 const char *coreRomSource();     // "flash", or "sd" (the SD rung's BIOS from the card)
+uint32_t coreRomCrc();           // CRC-32 of the ROM as loaded
+bool coreRomIsBuiltInBios();     // the ROM is byte for byte the BIOS 1.8 in flash
+// The SD rung's control: the card left alone (not asked, the BIOS from flash), the same build.
+void coreSdPolling(bool on);
+bool coreSdPolling();
 void coreAnomaly(const char *kind, uint32_t value, uint32_t extra = 0);
 void coreClearStats();
+#ifdef DBC_CORE_CARDS
+// The Serial Card's console: the last of what the 6502 printed, and how much
+// in all; and bytes typed to it.
+uint32_t coreConsole(char *out, uint32_t size);
+uint32_t coreConsoleTotal();
+bool coreType(const char *text);
+#endif
 
 // The agent: a line in, a line of JSON out, on the USB serial port.
 void agentPoll();

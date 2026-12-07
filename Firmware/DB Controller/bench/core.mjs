@@ -261,6 +261,8 @@ async function soak(minutes, workload = 'klaus') {
   let anomaliesSeen = 0   // the last anomaly's number logged, this boot
   let silentSince = null
   say(`soak: ${minutes} min, ${workload}`)
+  const first = await command('info', 4000)
+  if (first?.ok) say(`the ${first.rung} rung, build ${first.build}`)
   await command(`start ${workload}`, 4000)   // from the beginning, and out of safe mode
   await command('clear', 4000)               // the counts are the soak's own, not an earlier run's
   while (Date.now() < until) {
@@ -312,8 +314,10 @@ async function soak(minutes, workload = 'klaus') {
   const resets = Object.values(totals.resets).reduce((a, b) => a + b, 0)
   const clean = resets === 0 && totals.failures === 0 && totals.lost === 0 && totals.silent === 0 && (last?.slowSeconds ?? 1) === 0 &&
     (last?.warnings ?? 1) === 0 && (last?.noBatch ?? 1) === 0
+  const console_ = last?.rung === 'cards' ? (await command('console', 4000))?.text ?? null : null
+  if (console_) say(`the Serial Card's console, its last ${console_.length} characters:\n${console_}`)
   const summary = {
-    clean, minutes, workload, totals, resets,
+    clean, minutes, workload, rung: last?.rung ?? null, romSource: last?.romSource ?? null, sd: last?.sd ?? null, console: console_, totals, resets,
     last: last && {
       seconds: last.seconds, slowSeconds: last.slowSeconds, minRate: last.minRate, maxBusyPermille: last.maxBusyPermille,
       maxGapUs: last.maxGapUs, noBatch: last.noBatch, moves: last.moves, warnings: last.warnings, watchdogResets: last.watchdogResets,
