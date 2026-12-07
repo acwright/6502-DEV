@@ -19,10 +19,13 @@ static void invariants(const http_request_t *r, int result, const char *what) {
   CHECK(r->line_length <= HTTP_LINE_MAX && r->body_length <= HTTP_BODY_MAX && r->body_length <= r->content_length + 0u,
         "%s: past a buffer", what);
   CHECK(r->head_bytes <= HTTP_HEADERS_MAX + 1, "%s: read more head than allowed", what);
-  if (result == HTTP_DONE) {
+  if (result == HTTP_DONE && r->method == HTTP_GET) {
+    CHECK(r->root && !r->chunked && r->content_length == 0 && r->body_length == 0, "%s: DONE for a GET that should be refused", what);
+  } else if (result == HTTP_DONE) {
     CHECK(r->method == HTTP_POST && r->root && r->has_length && !r->chunked && r->body_length == r->content_length &&
           r->content_length <= HTTP_BODY_MAX, "%s: DONE for a request that should be refused", what);
   }
+  CHECK(strlen(r->etag) <= HTTP_ETAG_MAX, "%s: past the ETag's buffer", what);
   if (result == HTTP_FAIL) CHECK(r->status >= 400 && r->status <= 505 && r->why != NULL, "%s: FAIL without a status", what);
 }
 
@@ -110,12 +113,14 @@ static void testBad(void) {
   snprintf(longLength, sizeof(longLength), "POST / HTTP/1.1\r\nContent-Length: %0300d\r\n\r\n", 4);
 
   const struct bad cases[] = {
-    { "GET / HTTP/1.1\r\n\r\n", 405, 0 },
+    { "GET / HTTP/1.1\r\nContent-Length: 4\r\n\r\ninfo", 400, 0 },
+    { "GET / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n", 400, 0 },
     { "HEAD / HTTP/1.1\r\n\r\n", 405, 0 },
     { "PUT / HTTP/1.1\r\nContent-Length: 4\r\n\r\ninfo", 405, 0 },
     { "post / HTTP/1.1\r\nContent-Length: 4\r\n\r\ninfo", 405, 0 },
     { "POST /info HTTP/1.1\r\nContent-Length: 4\r\n\r\ninfo", 404, 0 },
     { "GET /favicon.ico HTTP/1.1\r\n\r\n", 404, 0 },
+    { "GET /index.html HTTP/1.1\r\n\r\n", 404, 0 },
     { "POST // HTTP/1.1\r\nContent-Length: 4\r\n\r\ninfo", 404, 0 },
     { "POST / HTTP/2.0\r\n\r\n", 505, 0 },
     { "POST / HTTP/1.2\r\n\r\n", 505, 0 },
@@ -237,13 +242,37 @@ static void testRandom(void) {
   CHECK(done > 1000 && failed > 100000, "the random input reached too little of the parser");
 }
 
+/* The page's GETs: the browser's copy named, or not. */
+static void testGets(void) {
+  struct { const char *request, *etag; } cases[] = {
+    { "GET / HTTP/1.1\r\nHost: 6502.local\r\nAccept-Encoding: gzip, deflate\r\n\r\n", "" },
+    { "GET / HTTP/1.1\r\nIf-None-Match: \"1.0.0-0badf00d\"\r\n\r\n", "\"1.0.0-0badf00d\"" },
+    { "GET /?x HTTP/1.0\r\nif-none-match:   W/\"a\"  \r\nContent-Length: 0\r\n\r\n", "W/\"a\"" },
+    { "GET / HTTP/1.1\r\nIf-None-Match: \"0123456789012345678901234567890123456789012345678901234567890123456789\"\r\n\r\n", "" },
+  };
+  for (size_t c = 0; c < sizeof(cases) / sizeof(cases[0]); c++) {
+    http_request_t r;
+    int ended;
+    const size_t n = strlen(cases[c].request);
+    const int result = feedAll(&r, cases[c].request, n, "a GET", &ended);
+    CHECK(result == HTTP_DONE && ended == (int)n - 1 && r.method == HTTP_GET && !strcmp(r.etag, cases[c].etag),
+          "GET %zu: %d, ETag [%s]", c, result, r.etag);
+  }
+  char head[256];
+  CHECK(http_page_head(head, sizeof(head), 200, 1234, "\"v-1\"") && strstr(head, "HTTP/1.1 200 OK\r\n") &&
+        strstr(head, "Content-Encoding: gzip\r\n") && strstr(head, "Content-Length: 1234\r\n") && strstr(head, "ETag: \"v-1\"\r\n") &&
+        strstr(head, "Cache-Control: no-cache\r\n"), "the page's head: %s", head);
+  CHECK(http_page_head(head, sizeof(head), 304, 1234, "\"v-1\"") && strstr(head, "HTTP/1.1 304 Not Modified\r\n") &&
+        !strstr(head, "Content-Length"), "the 304's head: %s", head);
+}
+
 static void testHead(void) {
   char head[256];
   uint32_t n = http_head(head, sizeof(head), 200, 42);
   CHECK(n && !strcmp(head, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 42\r\n"
                            "Cache-Control: no-store\r\nConnection: close\r\n\r\n"), "the head of an answer: %s", head);
   n = http_head(head, sizeof(head), 405, 10);
-  CHECK(n && strstr(head, "HTTP/1.1 405 Method Not Allowed\r\n") && strstr(head, "Allow: POST\r\n"), "405 names POST");
+  CHECK(n && strstr(head, "HTTP/1.1 405 Method Not Allowed\r\n") && strstr(head, "Allow: GET, POST\r\n"), "405 names GET and POST");
   CHECK(http_head(head, 20, 200, 1) == 0, "a head too long for its buffer");
 }
 
@@ -251,6 +280,7 @@ int main(void) {
   testGood();
   testBad();
   testHead();
+  testGets();
   testRandom();
   printf("http: %ld checks, %ld failures\n", checks, failures);
   return failures ? 1 : 0;

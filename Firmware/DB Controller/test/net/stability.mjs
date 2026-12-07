@@ -9,8 +9,13 @@
 //     random bytes, headers too long, a body too big, a request a byte at a time.
 //   - Meanwhile, the agent port and BASIC on the console, which must answer
 //     throughout, and the machine's clock, which must keep its 1 MHz.
+//   - With --browsers N, the page open in N headless Chromes throughout, each
+//     reloaded every 30 seconds; at the end each still showing the machine
+//     running, with no error in it.
 //   - At the end: devsim's memory and open descriptors as they were after the
 //     first thousand commands, and every connection closed.
+//
+//   node stability.mjs [COMMANDS] [--browsers N]
 //
 // Reads BIOS 1.8 from 6502-EMULATOR (EMULATOR, as test/devsim).
 import { spawn, execFileSync } from 'node:child_process'
@@ -29,11 +34,15 @@ if (!existsSync(biosPath)) {
   console.log(`6502-EMULATOR is not at ${emulator}, so the network was NOT tested. Set EMULATOR.`)
   process.exit(1)
 }
-const TOTAL = Number(process.argv[2] ?? 100000)
+const args = process.argv.slice(2)
+const browsersAt = args.indexOf('--browsers')
+const BROWSERS = browsersAt >= 0 ? Number(args.splice(browsersAt, 2)[1]) : 0
+const TOTAL = Number(args[0] ?? 100000)
 const WORKERS = 4
 
 const { DevAgent, DevNet } = await import(join(tools, 'lib/dev.mjs'))
 const { Ace } = await import(join(tools, 'lib/ace.mjs'))
+const { openChrome } = await import(join(here, 'chrome.mjs'))
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 let failures = 0
@@ -175,6 +184,20 @@ const sideWorker = async () => {
   }
 }
 
+// The page, open in browsers, reloaded now and then.
+const tabs = []
+let reloads = 0
+const browserWorker = async () => {
+  let next = 0
+  while (done < TOTAL) {
+    await sleep(30000 / Math.max(1, tabs.length))
+    if (done >= TOTAL) break
+    const tab = tabs[next++ % tabs.length]
+    await tab.cdp('Page.reload').catch((e) => fail(`a reload: ${e.message}`))
+    reloads++
+  }
+}
+
 let startMemory, startDescriptors, startInfo
 const started = Date.now()
 try {
@@ -184,6 +207,12 @@ try {
   const warm = TOTAL
   done = Math.max(0, TOTAL - Math.min(1000, TOTAL))
   await Promise.all(Array.from({ length: WORKERS }, goodWorker))
+  for (let i = 0; i < BROWSERS; i++) {
+    const tab = await openChrome(join(work, `chrome-${i}`))
+    await tab.cdp('Page.navigate', { url: `http://${host}:${port}/` })
+    if (!(await tab.until(`document.getElementById('state').textContent === 'Running'`, 10000))) fail(`browser ${i} never showed the page`)
+    tabs.push(tab)
+  }
   done = 0
   measuring = true
   await sleep(1000)
@@ -192,7 +221,7 @@ try {
   startInfo = (await net.command('info')).network
   console.log(`  start: ${startMemory} KB, ${startDescriptors} descriptors; ${warm} commands to go`)
 
-  await Promise.all([...Array.from({ length: WORKERS }, goodWorker), badWorker(), sideWorker()])
+  await Promise.all([...Array.from({ length: WORKERS }, goodWorker), badWorker(), sideWorker(), ...(tabs.length ? [browserWorker()] : [])])
   await sleep(1500)   // the last connections close
 
   const endMemory = memory(), endDescriptors = descriptors()
@@ -211,9 +240,19 @@ try {
   if (slowestAgent > 500 || slowestBasic > 3000) fail('the serial ports were held up')
   if (hz < 0.95e6) fail(`the machine ran at ${hz} Hz`)
   if (!info.running) fail('the machine stopped')
+  for (const [i, tab] of tabs.entries()) {
+    const shown = await tab.until(`document.getElementById('state').textContent === 'Running' && document.getElementById('message').className === ''`, 5000)
+    if (!shown) fail(`browser ${i} at the end: ${await tab.text('message').catch(() => '?')}`)
+    if (tab.problems.length) fail(`browser ${i}: ${tab.problems.slice(0, 5).join('; ')}`)
+    if (tab.statuses[0] !== 200 || tab.statuses.slice(1).some((s) => s !== 304)) fail(`browser ${i}'s loads: ${tab.statuses.join()}`)
+  }
+  if (tabs.length) {
+    console.log(`  ${tabs.length} browsers open throughout: ${reloads} reloads, ${tabs.flatMap((t) => t.statuses).filter((s) => s === 304).length} of them answered 304`)
+  }
 } catch (error) {
   fail(error.message)
 } finally {
+  for (const tab of tabs) tab.close()
   agent.close()
   ace.close()
   devsim.kill('SIGINT')

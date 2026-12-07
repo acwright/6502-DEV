@@ -69,7 +69,7 @@ def build_common():
     out = os.path.join(BUILD, 'common')
     os.makedirs(out, exist_ok=True)
     objects, jobs = [], []
-    for src in COMMON + ['lib/w65c02/w65c02.c', 'lib/hal/mac/hal_mac.c']:
+    for src in COMMON + ['lib/w65c02/w65c02.c', 'lib/hal/mac/hal_mac.c', 'lib/net/page.c']:
         obj = os.path.join(out, src.replace('/', '_') + '.o')
         objects.append(obj)
         compiler = CC if src.endswith('.c') else CXX

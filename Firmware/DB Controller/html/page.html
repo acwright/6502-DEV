@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<!--
+  The DB Controller's page: the DEV's controls in a browser, served by the
+  Teensy itself (lib/net) and built into the firmware by html/build.py, which
+  puts the font in and compresses the lot. Everything it does is an agent-port
+  line sent as a POST to "/", the same commands as the menu and the agent port.
+
+  Bebas Neue: SIL Open Font License 1.1, Dharma Type (html/OFL.txt).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DB Controller</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23111'/%3E%3Crect x='9' y='5' width='14' height='22' fill='none' stroke='%23f2f2f2' stroke-width='2'/%3E%3Cpath d='M4 9h5M4 14h5M4 19h5M4 24h5M23 9h5M23 14h5M23 19h5M23 24h5' stroke='%23f2f2f2' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+@font-face {
+  font-family: 'Bebas Neue';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url(data:font/woff2;base64,@@FONT@@) format('woff2');
+}
+:root {
+  --bg: #111111;
+  --panel: #171717;
+  --line: #333333;
+  --ink: #f2f2f2;
+  --gray-1: #d4d4d4;
+  --gray-2: #8f8f8f;
+  --gray-3: #5a5a5a;
+  --dim: #262626;
+  --display: 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
+  --text: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); font-family: var(--text); font-size: 14px; }
+body { min-height: 100vh; display: flex; flex-direction: column; }
+a { color: var(--ink); text-underline-offset: 2px; }
+h1, h2, .display { font-family: var(--display); font-weight: 400; letter-spacing: 0.03em; line-height: 1; }
+h1 { font-size: 40px; padding-top: 4px; }
+h2 { font-size: 26px; padding-top: 2px; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--gray-2); }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: baseline; gap: 12px; margin-right: auto; }
+.brand .sub { font-family: var(--display); font-size: 20px; letter-spacing: 0.04em; color: var(--gray-2); }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sep { width: 1px; height: 28px; background: var(--line); margin: 0 4px; }
+
+.btn {
+  font-family: var(--display); font-size: 19px; letter-spacing: 0.04em; line-height: 1;
+  padding: 7px 14px 4px; min-height: 34px; border: 2px solid var(--ink); background: transparent; color: var(--ink);
+  cursor: pointer; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--ink); color: var(--bg); }
+.btn.solid { background: var(--ink); color: var(--bg); }
+.btn.solid:hover:not(:disabled) { background: var(--gray-1); border-color: var(--gray-1); }
+.btn:disabled { border-color: var(--gray-3); color: var(--gray-3); cursor: default; }
+.btn.small { font-size: 16px; padding: 4px 10px 2px; min-height: 26px; }
+
+.state { font-family: var(--display); font-size: 22px; letter-spacing: 0.06em; padding: 6px 12px 3px; border: 2px solid var(--ink); min-width: 112px; text-align: center; }
+.state.running { background: var(--ink); color: var(--bg); }
+
+#message { min-height: 38px; padding: 10px 24px; color: var(--gray-1); border-bottom: 1px solid var(--line); }
+#message.problem { background: var(--ink); color: var(--bg); font-weight: 600; }
+
+main { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 24px; padding: 24px; align-content: start; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.registers { display: grid; grid-template-columns: repeat(6, 1fr); border: 1px solid var(--line); }
+.register { padding: 8px 4px; text-align: center; border-right: 1px solid var(--line); }
+.register:last-child { border-right: none; }
+.register .name { font-family: var(--display); font-size: 17px; letter-spacing: 0.06em; color: var(--gray-2); }
+.register .hex { font-family: var(--mono); font-size: 18px; font-weight: 600; }
+.register .dec { font-family: var(--mono); font-size: 12px; color: var(--gray-2); }
+
+.flags { display: flex; gap: 6px; justify-content: center; font-family: var(--mono); font-weight: 600; font-size: 15px; }
+.flag { width: 26px; text-align: center; padding: 3px 0; border: 1px solid var(--line); color: var(--gray-3); }
+.flag.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.rows { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; }
+.rows .label { font-family: var(--display); font-size: 18px; letter-spacing: 0.05em; color: var(--gray-2); }
+.rows .value { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
+select { font-family: var(--mono); font-size: 13px; background: var(--bg); color: var(--ink); border: 1px solid var(--gray-3); padding: 4px 6px; }
+
+.bus { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 14px; align-items: center; }
+.bus .label { font-family: var(--display); font-size: 17px; letter-spacing: 0.05em; color: var(--gray-2); }
+.bus .hex { font-family: var(--mono); font-weight: 600; text-align: right; min-width: 48px; }
+.leds { display: flex; gap: 5px; }
+.led { width: 11px; height: 11px; border-radius: 50%; background: var(--dim); }
+.led.on { background: var(--ink); box-shadow: 0 0 6px rgba(242, 242, 242, 0.7); }
+.leds .gap { width: 6px; }
+
+.io { width: 100%; border-collapse: collapse; }
+.io td { padding: 7px 6px; border-bottom: 1px solid var(--line); }
+.io tr:last-child td { border-bottom: none; }
+.io .window { font-family: var(--display); font-size: 18px; letter-spacing: 0.05em; white-space: nowrap; }
+.io .address { font-family: var(--mono); color: var(--gray-2); }
+.io .what { width: 100%; }
+.io .fixed { color: var(--gray-2); font-style: italic; }
+.toggle { display: inline-flex; }
+.toggle .btn { font-size: 16px; padding: 4px 10px 2px; min-height: 26px; }
+.toggle .btn + .btn { border-left: none; }
+
+.tabs { display: flex; }
+.tab { font-family: var(--display); font-size: 18px; letter-spacing: 0.05em; padding: 6px 14px 3px; border: 1px solid var(--gray-3); background: transparent; color: var(--gray-2); cursor: pointer; }
+.tab + .tab { border-left: none; }
+.tab.active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+input[type=text] { font-family: var(--mono); font-size: 13px; background: var(--bg); color: var(--ink); border: 1px solid var(--gray-3); padding: 5px 8px; width: 76px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--mono); font-size: 12px; padding: 3px 7px; border: 1px solid var(--gray-3); background: transparent; color: var(--gray-1); cursor: pointer; }
+.chip:hover { border-color: var(--ink); color: var(--ink); }
+
+.dump { font-family: var(--mono); font-size: 12.5px; line-height: 1.55; white-space: pre; overflow-x: auto; }
+.dump .addr { color: var(--gray-2); }
+.dump .bus { color: var(--gray-3); }
+.log { font-family: var(--mono); font-size: 12.5px; border-collapse: collapse; width: 100%; }
+.log th { font-family: var(--display); font-weight: 400; font-size: 16px; letter-spacing: 0.05em; color: var(--gray-2); text-align: left; padding: 2px 8px; border-bottom: 1px solid var(--line); }
+.log td { padding: 1px 8px; }
+.log tr.sync td { color: var(--ink); font-weight: 600; }
+.log tr:not(.sync) td { color: var(--gray-1); }
+
+.files { display: flex; flex-direction: column; }
+.file { display: flex; align-items: center; gap: 12px; padding: 6px 4px; border-bottom: 1px solid var(--line); min-height: 40px; }
+.file .name { flex: 1; overflow-wrap: anywhere; }
+.file .number { font-family: var(--mono); color: var(--gray-3); width: 18px; }
+.file.loaded .name::after { content: 'LOADED'; font-family: var(--display); letter-spacing: 0.06em; font-size: 15px; margin-left: 10px; padding: 2px 6px 0; border: 1px solid var(--gray-2); color: var(--gray-1); }
+.file.empty .name { color: var(--gray-3); }
+.pages { display: flex; align-items: center; gap: 10px; justify-content: center; }
+.progress { color: var(--gray-1); }
+
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 14px 24px; border-top: 1px solid var(--line); color: var(--gray-2); }
+footer a { color: var(--gray-1); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>DB Controller</h1>
+    <span class="sub">AC6502 DEV</span>
+  </div>
+  <div id="state" class="state">&nbsp;</div>
+  <div class="bar">
+    <button class="btn" id="run">Run</button>
+    <button class="btn" id="stop">Stop</button>
+    <button class="btn" id="step">Step</button>
+    <button class="btn" id="tick">Tick</button>
+    <button class="btn" id="reset">Reset</button>
+    <span class="sep"></span>
+    <button class="btn" id="slower" title="Slower clock">Clock &minus;</button>
+    <button class="btn" id="faster" title="Faster clock">Clock +</button>
+    <span class="sep"></span>
+    <button class="btn" id="snapshot">Snapshot</button>
+  </div>
+</header>
+<div id="message">Asking the DEV&hellip;</div>
+
+<main>
+  <section class="panel">
+    <div class="panel-head"><h2>System</h2><span class="muted mono" id="cycles"></span></div>
+    <div class="registers">
+      <div class="register"><div class="name">PC</div><div class="hex" id="r-pc">----</div><div class="dec" id="d-pc"></div></div>
+      <div class="register"><div class="name">A</div><div class="hex" id="r-a">--</div><div class="dec" id="d-a"></div></div>
+      <div class="register"><div class="name">X</div><div class="hex" id="r-x">--</div><div class="dec" id="d-x"></div></div>
+      <div class="register"><div class="name">Y</div><div class="hex" id="r-y">--</div><div class="dec" id="d-y"></div></div>
+      <div class="register"><div class="name">SP</div><div class="hex" id="r-s">--</div><div class="dec" id="d-s"></div></div>
+      <div class="register"><div class="name">P</div><div class="hex" id="r-p">--</div><div class="dec" id="d-p"></div></div>
+    </div>
+    <div class="flags" id="flags"></div>
+    <div class="bus">
+      <span class="label">Address</span><div class="leds" id="leds-address"></div><span class="hex" id="bus-address">----</span>
+      <span class="label">Data</span><div class="leds" id="leds-data"></div><span class="hex" id="bus-data">--</span>
+      <span class="label">R/W &middot; Sync</span><div class="leds" id="leds-ctrl"></div><span class="hex" id="bus-ctrl">-</span>
+    </div>
+    <div class="rows">
+      <span class="label">ROM</span><span class="value" id="rom">&nbsp;</span>
+      <span class="label">Cart</span><span class="value"><span id="cart">&nbsp;</span>
+        <button class="btn small" id="save-cart" hidden>Save Data</button><button class="btn small" id="unload-cart" hidden>Unload</button></span>
+      <span class="label">Program</span><span class="value" id="program">&nbsp;</span>
+      <span class="label">Clock</span><span class="value"><select id="clock" aria-label="Clock"></select></span>
+      <span class="label">PSRAM</span><span class="value" id="psram">&nbsp;</span>
+      <span class="label">SD Card</span><span class="value" id="sd">&nbsp;</span>
+      <span class="label">Time</span><span class="value mono" id="time">&nbsp;</span>
+      <span class="label">Network</span><span class="value"><span id="network">&nbsp;</span><button class="btn small" id="network-off">Turn Off</button></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>I/O</h2><span class="muted">Each window: the DEV&rsquo;s own card, or a real one on the bus</span></div>
+    <table class="io" id="io"></table>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Memory</h2>
+      <div class="tabs"><button class="tab active" data-view="memory">Memory</button><button class="tab" data-view="log">Log</button></div>
+    </div>
+    <div id="memory-view">
+      <div class="toolbar">
+        <button class="btn small" id="page-back" title="The page before">&lsaquo;</button>
+        <input type="text" id="address" value="0000" aria-label="Address" spellcheck="false">
+        <button class="btn small" id="page-next" title="The page after">&rsaquo;</button>
+        <button class="btn small" id="memory-refresh">Refresh</button>
+        <div class="chips" id="jumps"></div>
+      </div>
+      <div class="dump" id="dump"></div>
+    </div>
+    <div id="log-view" hidden>
+      <table class="log"><thead><tr><th>Address</th><th>Data</th><th>R/W</th><th>Sync</th></tr></thead><tbody id="log"></tbody></table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Storage</h2>
+      <div class="tabs" id="folders"><button class="tab active" data-folder="roms">ROMs</button><button class="tab" data-folder="carts">Carts</button><button class="tab" data-folder="programs">Programs</button></div>
+    </div>
+    <div class="files" id="files"></div>
+    <div class="pages">
+      <button class="btn small" id="files-back">&lsaquo;</button>
+      <span class="muted" id="files-page"></span>
+      <button class="btn small" id="files-next">&rsaquo;</button>
+      <span class="sep"></span>
+      <button class="btn small" id="upload">Upload&hellip;</button>
+      <input type="file" id="upload-file" hidden>
+      <span class="progress" id="upload-progress"></span>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span><span id="version">DB Controller</span> &middot; &copy; 2026 A.C. Wright Design</span>
+  <span><a href="https://acwright.github.io/6502-DOCS/">Documentation</a> &middot; <a href="https://github.com/acwright/6502-DEV">Source</a></span>
+</footer>
+
+<script>
+'use strict'
+const $ = (id) => document.getElementById(id)
+const hex = (n, digits) => n.toString(16).toUpperCase().padStart(digits, '0')
+const FOLDERS = { roms: '/ROMs', carts: '/Carts', programs: '/Programs' }
+const FILES_PER_PAGE = 8
+const POLL_MS = 1000
+
+// --- Talking to the DEV: one request at a time, each an agent line. ---
+// Sent to /?command, which the DEV takes as /: a successful POST to a URL
+// makes the browser drop its copy of that URL, and the page itself is /.
+
+let queue = Promise.resolve()
+let offline = false
+function send(line) {
+  const go = () => fetch('/?command', { method: 'POST', body: line, headers: { 'Content-Type': 'text/plain' } }).then((r) => r.json())
+  const answer = queue.then(go, go)
+  queue = answer.catch(() => {})
+  return answer.then((a) => {
+    if (offline) { offline = false; say('') }
+    return a
+  }, (e) => {
+    offline = true
+    say('The DEV isn’t answering. Still trying…', true)
+    throw e
+  })
+}
+
+// A command a person asked for: its problem said, or what it did.
+async function command(line, done) {
+  try {
+    const a = await send(line)
+    if (!a.ok) say(a.message, true)
+    else if (done) say(typeof done === 'function' ? done(a) : done)
+    return a
+  } catch { return null }
+}
+
+function say(text, problem = false) {
+  const m = $('message')
+  m.textContent = text || ' '
+  m.className = problem ? 'problem' : ''
+}
+
+// --- The state, asked for once a second while the page is in view. ---
+
+let info = null, switches = null, choices = [], lastLog = []
+let view = 'memory', tickCount = 0, polling = null
+
+async function poll() {
+  clearTimeout(polling)
+  if (document.visibilityState === 'visible') {
+    try {
+      await refresh(tickCount++ % 5 === 0)
+    } catch {}
+  }
+  polling = setTimeout(poll, POLL_MS)
+}
+
+async function refresh(withSwitches) {
+  const a = await send('info')
+  if (a.ok) showInfo(a)
+  const l = await send(view === 'log' ? 'log 32' : 'log 1')
+  if (l.ok) showCycles(l.cycles)
+  if (withSwitches || !switches) {
+    const s = await send('switches')
+    if (s.ok) showSwitches(s.switches)
+  }
+}
+
+function frequencyLabel(hz) {
+  if (hz >= 1e6 && hz % 1e6 === 0) return `${hz / 1e6} MHz`
+  if (hz >= 1e3 && hz % 1e3 === 0) return `${hz / 1e3} kHz`
+  return `${hz} Hz`
+}
+
+function utc(seconds) {
+  return new Date(seconds * 1000).toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC')
+}
+
+function showInfo(a) {
+  const changed = !info || info.rom !== a.rom || info.cart !== a.cart || info.program !== a.program
+  info = a
+  const state = $('state')
+  state.textContent = a.running ? 'Running' : 'Stopped'
+  state.className = 'state' + (a.running ? ' running' : '')
+  $('run').disabled = a.running
+  $('stop').disabled = !a.running
+  $('step').disabled = a.running
+  $('tick').disabled = a.running
+  showRegisters(a.registers)
+  $('rom').textContent = a.rom
+  $('cart').textContent = a.cart ?? 'None'
+  $('save-cart').hidden = a.cart === null
+  $('unload-cart').hidden = a.cart === null
+  $('program').textContent = a.program
+  $('psram').textContent = a.psram ? `${a.psram / 1048576} MB` : 'None: the RAM Card has 32 KB'
+  $('sd').textContent = a.sd ? 'Present' : 'Not found'
+  $('time').textContent = utc(a.time)
+  const n = a.network
+  $('network').textContent = !n ? 'None in this build' : !n.on ? 'Off' : n.address ? `${n.address}${n.port === 80 ? '' : ':' + n.port}` : 'Waiting for an address'
+  $('network-off').hidden = !n || !n.on
+  $('version').textContent = `${a.firmware} ${a.version}`
+  const select = $('clock')
+  if (select.value !== String(a.frequency) && document.activeElement !== select) select.value = String(a.frequency)
+  if (changed) showFiles()
+}
+
+function showRegisters(r) {
+  const put = (id, value, digits) => { $('r-' + id).textContent = '$' + hex(value, digits); $('d-' + id).textContent = value }
+  put('pc', r.pc, 4); put('a', r.a, 2); put('x', r.x, 2); put('y', r.y, 2); put('s', r.s, 2); put('p', r.p, 2)
+  $('cycles').textContent = `${r.cycles.toLocaleString()} cycles`
+  const flags = $('flags')
+  if (!flags.children.length) {
+    for (const f of 'NV-BDIZC') { const s = document.createElement('span'); s.className = 'flag'; s.textContent = f; flags.append(s) }
+  }
+  // Bit 5 is always 1 and means nothing: it stays dim.
+  ;[...flags.children].forEach((el, i) => el.classList.toggle('on', i !== 2 && ((r.p >> (7 - i)) & 1) === 1))
+}
+
+function leds(id, count, value) {
+  const box = $(id)
+  if (!box.children.length) {
+    for (let i = 0; i < count; i++) {
+      if (i && i % 4 === 0 && count > 2) box.append(Object.assign(document.createElement('span'), { className: 'gap' }))
+      box.append(Object.assign(document.createElement('span'), { className: 'led' }))
+    }
+  }
+  const all = box.querySelectorAll('.led')
+  all.forEach((el, i) => el.classList.toggle('on', ((value >> (count - 1 - i)) & 1) === 1))
+}
+
+function showCycles(cycles) {
+  lastLog = cycles
+  const c = cycles[cycles.length - 1]
+  if (c) {
+    leds('leds-address', 16, c.address)
+    leds('leds-data', 8, c.data)
+    leds('leds-ctrl', 2, (c.read ? 2 : 0) | (c.sync ? 1 : 0))
+    $('bus-address').textContent = '$' + hex(c.address, 4)
+    $('bus-data').textContent = '$' + hex(c.data, 2)
+    $('bus-ctrl').textContent = (c.read ? 'R' : 'W') + (c.sync ? ' S' : '')
+  }
+  if (view === 'log') showLog()
+}
+
+function showLog() {
+  const body = $('log')
+  body.replaceChildren(...lastLog.slice().reverse().map((c) => {
+    const tr = document.createElement('tr')
+    if (c.sync) tr.className = 'sync'
+    for (const text of ['$' + hex(c.address, 4), '$' + hex(c.data, 2), c.read ? 'R' : 'W', c.sync ? 'SYNC' : '']) {
+      tr.append(Object.assign(document.createElement('td'), { textContent: text }))
+    }
+    return tr
+  }))
+}
+
+// --- I/O: each window's stand-in or the bus, as the menu's Configure I/O. ---
+
+const WINDOWS = [
+  ['IO 1', 0x8000, 'ramcard', 'RAM Card'], ['IO 2', 0x8400, 'ramcard', 'RAM Card'],
+  ['IO 3', 0x8800, 'rtc', 'RTC Card'], ['IO 4', 0x8c00, 'storage', 'Storage Card'],
+  ['IO 5', 0x9000, 'serial', 'Serial Card'], ['IO 6', 0x9400, 'gpio', 'GPIO Card'],
+  ['IO 7', 0x9800, null, 'Sound card on the bus'], ['IO 8', 0x9c00, null, 'Video card on the bus'],
+  ['RAM', 0x0000, 'ram', 'RAM'], ['ROM', 0xa000, 'rom', 'ROM'],
+]
+
+function showSwitches(s) {
+  switches = s
+  const table = $('io')
+  if (!table.rows.length) {
+    for (const [name, address, word, card] of WINDOWS) {
+      const tr = table.insertRow()
+      tr.insertCell().append(Object.assign(document.createElement('span'), { className: 'window', textContent: name }))
+      tr.insertCell().append(Object.assign(document.createElement('span'), { className: 'address', textContent: '$' + hex(address, 4) }))
+      const what = tr.insertCell()
+      what.className = 'what'
+      const last = tr.insertCell()
+      if (!word) { what.className = 'what fixed'; what.textContent = card; continue }
+      what.dataset.word = word
+      what.dataset.card = card
+      const toggle = document.createElement('div')
+      toggle.className = 'toggle'
+      for (const how of ['internal', 'bus']) {
+        const b = document.createElement('button')
+        b.className = 'btn'
+        b.textContent = how === 'internal' ? 'DEV' : 'Bus'
+        b.dataset.word = word
+        b.dataset.how = how
+        b.addEventListener('click', async () => {
+          const a = await command(`switch ${word} ${how}`, `${card}: ${how === 'internal' ? 'the DEV’s own' : 'the bus'}.`)
+          if (a && a.ok) showSwitches(a.switches)
+        })
+        toggle.append(b)
+      }
+      last.append(toggle)
+    }
+  }
+  for (const cell of table.querySelectorAll('td[data-word]')) {
+    const internal = s[cell.dataset.word] === 'internal'
+    cell.textContent = internal ? `${cell.dataset.card}, in the DEV` : 'A real card on the bus'
+  }
+  for (const b of table.querySelectorAll('button[data-word]')) b.classList.toggle('solid', s[b.dataset.word] === b.dataset.how)
+}
+
+// --- Memory: 256 bytes a page, read where reading has no side effect. ---
+
+let memory = 0
+const JUMPS = [['Zero Page', 0x0000], ['Stack', 0x0100], ['Program', 0x0800], ['I/O', 0x8000], ['ROM', 0xa000], ['Cart', 0xc000], ['Vectors', 0xff00]]
+
+async function showMemory() {
+  $('address').value = hex(memory, 4)
+  const a = await command(`read $${hex(memory, 4)} 256`)
+  if (!a || !a.ok) return
+  const lines = []
+  for (let row = 0; row < 16; row++) {
+    const at = memory + row * 16
+    const line = document.createElement('div')
+    line.append(Object.assign(document.createElement('span'), { className: 'addr', textContent: '$' + hex(at, 4) + '  ' }))
+    let bytes = '', text = ''
+    for (let col = 0; col < 16; col++) {
+      const pair = a.bytes.substr((row * 16 + col) * 2, 2)
+      bytes += pair + (col === 7 ? '  ' : ' ')
+      const v = parseInt(pair, 16)
+      text += pair === '--' ? ' ' : v >= 0x20 && v < 0x7f ? String.fromCharCode(v) : '.'
+    }
+    const span = document.createElement('span')
+    span.textContent = bytes + ' ' + text
+    if (a.bytes.substr(row * 32, 32) === '-'.repeat(32)) span.className = 'bus'
+    line.append(span)
+    lines.push(line)
+  }
+  $('dump').replaceChildren(...lines)
+}
+
+function goTo(address) {
+  memory = ((address & 0xffff) >> 8) << 8
+  showMemory()
+}
+
+// --- Storage: the SD card's folders, eight files a page. ---
+
+let folder = 'roms', fileList = [], filePage = 0
+
+async function listFiles() {
+  const a = await command(`list ${folder}`)
+  if (!a || !a.ok) return
+  fileList = a.files
+  filePage = Math.min(filePage, Math.max(0, Math.ceil(fileList.length / FILES_PER_PAGE) - 1))
+  showFiles()
+}
+
+function showFiles() {
+  const pages = Math.max(1, Math.ceil(fileList.length / FILES_PER_PAGE))
+  const loaded = !info ? '' : folder === 'roms' ? info.rom : folder === 'carts' ? (info.cart ?? '').replace(/ \(.*$/, '') : info.program
+  const rows = []
+  for (let i = 0; i < FILES_PER_PAGE; i++) {
+    const name = fileList[filePage * FILES_PER_PAGE + i]
+    const row = document.createElement('div')
+    row.className = 'file' + (name === undefined ? ' empty' : name === loaded ? ' loaded' : '')
+    row.append(Object.assign(document.createElement('span'), { className: 'number', textContent: String(i) }))
+    row.append(Object.assign(document.createElement('span'), { className: 'name', textContent: name ?? '—' }))
+    if (name !== undefined) {
+      const b = Object.assign(document.createElement('button'), { className: 'btn small', textContent: 'Load' })
+      const kind = folder.slice(0, -1)
+      b.addEventListener('click', async () => {
+        await command(`load ${kind} ${name}`, (a) => `Loaded ${a.rom ?? a.cart ?? a.program}${kind === 'cart' ? '. Reset to start it.' : '.'}`)
+        await refresh(false)
+      })
+      row.append(b)
+    }
+    rows.push(row)
+  }
+  $('files').replaceChildren(...rows)
+  $('files-page').textContent = `Page ${filePage + 1} of ${pages} · ${fileList.length} file${fileList.length === 1 ? '' : 's'}`
+  $('files-back').disabled = filePage === 0
+  $('files-next').disabled = filePage >= pages - 1
+}
+
+// An upload: in pieces of 256 bytes, each with its CRC-32 and sent again if it
+// came wrong, the whole checked by the DEV before it replaces anything.
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+  return c >>> 0
+})
+function crc32(bytes) {
+  let c = 0xffffffff
+  for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8)
+  return (c ^ 0xffffffff) >>> 0
+}
+const hexBytes = (bytes) => Array.from(bytes, (b) => hex(b, 2)).join('')
+
+async function upload(file) {
+  const data = new Uint8Array(await file.arrayBuffer())
+  const path = `${FOLDERS[folder]}/${file.name}`
+  const progress = $('upload-progress')
+  const begun = await command(`upload ${data.length} ${hex(crc32(data), 8)} ${path}`)
+  if (!begun || !begun.ok) return
+  try {
+    for (let at = 0; at < data.length; at += 256) {
+      const piece = data.subarray(at, at + 256)
+      for (let tries = 1; ; tries++) {
+        const a = await send(`data ${at} ${hexBytes(piece)} ${hex(crc32(piece), 8)}`)
+        if (a.ok) break
+        if (a.error !== 'piece' || tries === 3) throw new Error(a.message)
+      }
+      progress.textContent = `${Math.round((at + piece.length) * 100 / data.length)}%`
+    }
+    const end = await send('end')
+    if (!end.ok) throw new Error(end.message)
+    say(`Uploaded ${path}, ${data.length.toLocaleString()} bytes.`)
+  } catch (e) {
+    await send('cancel').catch(() => {})
+    say(`The upload went wrong: ${e.message}`, true)
+  }
+  progress.textContent = ''
+  listFiles()
+}
+
+// --- The controls. ---
+
+function on(id, handler) { $(id).addEventListener('click', handler) }
+
+async function act(line, done) {
+  const a = await command(line, done)
+  await refresh(false).catch(() => {})
+  if (view === 'memory' && info && !info.running) showMemory()
+  return a
+}
+
+function bind() {
+  on('run', () => act('run', 'Running.'))
+  on('stop', () => act('stop', 'Stopped.'))
+  on('step', () => act('step', (a) => `Stepped ${a.cycles.length} cycle${a.cycles.length === 1 ? '' : 's'}, to $${hex(a.registers.pc, 4)}.`))
+  on('tick', () => act('tick', (a) => `One cycle: $${hex(a.cycles[0].address, 4)}.`))
+  on('reset', () => act('reset', 'Reset.'))
+  on('slower', () => act('clock slower', (a) => `Clock: ${a.clock}.`))
+  on('faster', () => act('clock faster', (a) => `Clock: ${a.clock}.`))
+  on('snapshot', () => act('snapshot', (a) => `RAM saved to ${a.path}.`))
+  on('save-cart', () => act('save', 'The cart’s data is saved.'))
+  on('unload-cart', () => act('unload', 'The cart is unloaded, its data saved.'))
+  on('network-off', () => {
+    if (confirm('Turn the network off? This page stops working until it is turned on again, from the menu (N) or the agent port.')) act('network off', 'The network is off.')
+  })
+  $('clock').addEventListener('change', (e) => act(`clock ${e.target.value}`, (a) => `Clock: ${a.clock}.`))
+
+  for (const tab of document.querySelectorAll('[data-view]')) {
+    tab.addEventListener('click', () => {
+      view = tab.dataset.view
+      for (const t of document.querySelectorAll('[data-view]')) t.classList.toggle('active', t === tab)
+      $('memory-view').hidden = view !== 'memory'
+      $('log-view').hidden = view !== 'log'
+      if (view === 'log') send('log 32').then((l) => l.ok && showCycles(l.cycles), () => {})
+      else showMemory()
+    })
+  }
+  on('page-back', () => goTo(memory - 256))
+  on('page-next', () => goTo(memory + 256))
+  on('memory-refresh', () => showMemory())
+  $('address').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return
+    const v = parseInt(e.target.value.replace(/^\$|^0x/i, ''), 16)
+    if (Number.isNaN(v) || v < 0 || v > 0xffff) say('An address is four hexadecimal digits, 0000 to FFFF.', true)
+    else goTo(v)
+  })
+  for (const [name, address] of JUMPS) {
+    const chip = Object.assign(document.createElement('button'), { className: 'chip', textContent: `${name} $${hex(address, 4)}` })
+    chip.addEventListener('click', () => goTo(address))
+    $('jumps').append(chip)
+  }
+
+  for (const tab of document.querySelectorAll('[data-folder]')) {
+    tab.addEventListener('click', () => {
+      folder = tab.dataset.folder
+      filePage = 0
+      for (const t of document.querySelectorAll('[data-folder]')) t.classList.toggle('active', t === tab)
+      listFiles()
+    })
+  }
+  on('files-back', () => { filePage--; showFiles() })
+  on('files-next', () => { filePage++; showFiles() })
+  on('upload', () => $('upload-file').click())
+  $('upload-file').addEventListener('change', (e) => {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (file) upload(file)
+  })
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') poll() })
+}
+
+async function start() {
+  bind()
+  try {
+    const c = await send('clock')
+    if (c.ok) {
+      choices = c.choices
+      $('clock').replaceChildren(...choices.map((hz) => Object.assign(document.createElement('option'), { value: String(hz), textContent: frequencyLabel(hz) })))
+    }
+    await refresh(true)
+    say('')
+    await listFiles()
+    await showMemory()
+  } catch {}
+  poll()
+}
+start()
+</script>
+</body>
+</html>

@@ -22,5 +22,6 @@ SOURCES=(
 cc -std=c99 -O2 -Wall -Wextra -Wpedantic -Werror -c "$LIB/w65c02/w65c02.c" -o build/w65c02.o
 cc -std=c99 -O2 -Wall -Wextra -Wpedantic -Werror -c "$LIB/hal/mac/hal_mac.c" -o build/hal_mac.o
 cc -std=c99 -O2 -Wall -Wextra -Wpedantic -Werror -c "$LIB/net/http.c" -o build/http.o
+cc -std=c99 -O2 -Wall -Wextra -Wpedantic -Werror -c "$LIB/net/page.c" -o build/page.o
 c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -DDBC_NET -I "$LIB/machine/cards" -I "$LIB/machine/cards/gpio" \
-    "${SOURCES[@]}" build/w65c02.o build/hal_mac.o build/http.o -lz -o build/devsim
+    "${SOURCES[@]}" build/w65c02.o build/hal_mac.o build/http.o build/page.o -lz -o build/devsim

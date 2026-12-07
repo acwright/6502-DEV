@@ -55,7 +55,8 @@ static int requestLine(http_request_t *r) {
   return HTTP_MORE;
 }
 
-/* One header. Only three matter: Content-Length, Transfer-Encoding and Expect. */
+/* One header. Only four matter: Content-Length, Transfer-Encoding, Expect and
+ * If-None-Match. */
 static int header(http_request_t *r) {
   char *line = r->line;
   if (line[0] == ' ' || line[0] == '\t') return fail(r, 400, "A header is folded onto two lines.");
@@ -64,15 +65,19 @@ static int header(http_request_t *r) {
   *colon = 0;
   for (const char *n = line; *n; n++) if (!tchar(*n)) return fail(r, 400, "A header's name isn't a word.");
   const bool length = same(line, "Content-Length"), te = same(line, "Transfer-Encoding"), expect = same(line, "Expect");
-  if (!length && !te && !expect) return HTTP_MORE;
-  if (r->truncated) return fail(r, 400, "A header is too long.");
+  const bool match = same(line, "If-None-Match");
+  if (!length && !te && !expect && !match) return HTTP_MORE;
+  if (r->truncated && !match) return fail(r, 400, "A header is too long.");
 
   char *value = colon + 1;
   while (*value == ' ' || *value == '\t') value++;
   size_t n = strlen(value);
   while (n && (value[n - 1] == ' ' || value[n - 1] == '\t')) value[--n] = 0;
 
-  if (te) {
+  if (match) {
+    /* Kept only if it could be ours; anything else just isn't a match. */
+    if (!r->truncated && n <= HTTP_ETAG_MAX) memcpy(r->etag, value, n + 1);
+  } else if (te) {
     r->chunked = true;
   } else if (expect) {
     if (!same(value, "100-continue")) return fail(r, 417, "Only Expect: 100-continue is understood.");
@@ -95,7 +100,12 @@ static int header(http_request_t *r) {
 /* The headers are over: is this a request to answer? */
 static int headersEnd(http_request_t *r) {
   if (!r->root) return fail(r, 404, "There is only \"/\" here.");
-  if (r->method != HTTP_POST) return fail(r, 405, "Send a command by POST.");
+  if (r->method == HTTP_GET) {
+    if (r->chunked || (r->has_length && r->content_length)) return fail(r, 400, "A GET has no body.");
+    r->state = S_DONE;
+    return HTTP_DONE;
+  }
+  if (r->method != HTTP_POST) return fail(r, 405, "Send a command by POST, or GET the page.");
   if (r->chunked) return fail(r, 501, "A chunked body isn't taken: send a Content-Length.");
   if (!r->has_length) return fail(r, 411, "Send a Content-Length.");
   if (r->content_length > HTTP_BODY_MAX) return fail(r, 413, "The body is one agent line, and this is longer than any.");
@@ -184,6 +194,7 @@ const char *http_reason(uint16_t status) {
   switch (status) {
     case 100: return "Continue";
     case 200: return "OK";
+    case 304: return "Not Modified";
     case 400: return "Bad Request";
     case 404: return "Not Found";
     case 405: return "Method Not Allowed";
@@ -208,6 +219,26 @@ uint32_t http_head(char *out, uint32_t size, uint16_t status, uint32_t length) {
                          "%s"
                          "Connection: close\r\n"
                          "\r\n",
-                         (unsigned)status, http_reason(status), (unsigned)length, status == 405 ? "Allow: POST\r\n" : "");
+                         (unsigned)status, http_reason(status), (unsigned)length, status == 405 ? "Allow: GET, POST\r\n" : "");
+  return n > 0 && (uint32_t)n < size ? (uint32_t)n : 0;
+}
+
+uint32_t http_page_head(char *out, uint32_t size, uint16_t status, uint32_t length, const char *etag) {
+  const int n = status == 304
+    ? snprintf(out, size,
+               "HTTP/1.1 304 Not Modified\r\n"
+               "ETag: %s\r\n"
+               "Cache-Control: no-cache\r\n"
+               "Connection: close\r\n"
+               "\r\n", etag)
+    : snprintf(out, size,
+               "HTTP/1.1 200 OK\r\n"
+               "Content-Type: text/html; charset=utf-8\r\n"
+               "Content-Encoding: gzip\r\n"
+               "Content-Length: %u\r\n"
+               "ETag: %s\r\n"
+               "Cache-Control: no-cache\r\n"
+               "Connection: close\r\n"
+               "\r\n", (unsigned)length, etag);
   return n > 0 && (uint32_t)n < size ? (uint32_t)n : 0;
 }

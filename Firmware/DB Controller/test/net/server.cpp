@@ -22,6 +22,7 @@
 #include "../../devsim/board/DevBoard.h"
 #include "../../lib/control/Firmware.h"
 #include "../../lib/hal/mac/hal_mac.h"
+#include "../../lib/net/page.h"
 
 static long failures = 0, checks = 0;
 #define CHECK(cond, ...) do { checks++; if (!(cond)) { failures++; printf("FAIL: " __VA_ARGS__); printf("\n"); } } while (0)
@@ -300,7 +301,8 @@ static void testRefusals() {
   freshCard();
   Rig rig;
   struct { std::string raw; int status; const char *extra; } cases[] = {
-    { "GET / HTTP/1.1\r\nHost: dev\r\n\r\n", 405, "Allow: POST\r\n" },
+    { "HEAD / HTTP/1.1\r\nHost: dev\r\n\r\n", 405, "Allow: GET, POST\r\n" },
+    { "GET / HTTP/1.1\r\nContent-Length: 4\r\n\r\ninfo", 400, nullptr },
     { "GET /favicon.ico HTTP/1.1\r\n\r\n", 404, nullptr },
     { "POST /info HTTP/1.1\r\nContent-Length: 4\r\n\r\ninfo", 404, nullptr },
     { "POST / HTTP/1.1\r\n\r\n", 411, nullptr },
@@ -437,6 +439,46 @@ static void testSlowAndBroken() {
   CHECK(command(rig, "info").status == 200, "a request after all that");
 }
 
+// The page: whole, from flash, across many passes; a browser's copy kept.
+static void testPage() {
+  freshCard();
+  Rig rig;
+  const std::string page((const char *)DBC_PAGE, DBC_PAGE_LENGTH);
+  CHECK(DBC_PAGE_LENGTH > 4 * NET_WRITE_PER_PASS && page.compare(0, 2, "\x1f\x8b") == 0, "the page isn't gzip, or is too small to need several passes");
+  Answer a = roundTrip(rig, "GET / HTTP/1.1\r\nHost: 6502.local\r\nAccept-Encoding: gzip\r\n\r\n");
+  CHECK(a.status == 200 && a.whole && a.body == page, "the page: %d, %zu bytes", a.status, a.body.size());
+  CHECK(has(a.head, "Content-Type: text/html; charset=utf-8\r\n") && has(a.head, "Content-Encoding: gzip\r\n") &&
+        has(a.head, (std::string("ETag: ") + DBC_PAGE_ETAG + "\r\n").c_str()) && has(a.head, "Cache-Control: no-cache\r\n"),
+        "the page's head: %s", a.head.c_str());
+  a = roundTrip(rig, std::string("GET / HTTP/1.1\r\nIf-None-Match: ") + DBC_PAGE_ETAG + "\r\n\r\n");
+  CHECK(a.status == 304 && a.body.empty() && has(a.head, DBC_PAGE_ETAG), "the browser's copy: %d %s", a.status, a.head.c_str());
+  a = roundTrip(rig, "GET / HTTP/1.1\r\nIf-None-Match: \"0.9.0-00000000\"\r\n\r\n");
+  CHECK(a.status == 200 && a.body == page, "an old copy wasn't replaced");
+  a = roundTrip(rig, "GET /favicon.ico HTTP/1.1\r\n\r\n");
+  CHECK(a.status == 404, "another GET: %d", a.status);
+  // A browser that stops reading the page part way: dropped, and the next served.
+  {
+    const uint32_t dropped = rig.fw->net.state.dropped;
+    Client c(rig.port());
+    c.send("GET / HTTP/1.1\r\n\r\n");
+    for (int i = 0; i < 3; i++) rig.step();   // three passes of the page sent
+    hal_mac_net_stall_writes(true);
+    rig.until([&] { return rig.fw->net.state.dropped > dropped; }, 2000);
+    hal_mac_net_stall_writes(false);
+    rig.until([&] { c.poll(); return c.ended; }, 1000);
+    CHECK(rig.fw->net.state.dropped == dropped + 1 && c.got.size() > 1000 && c.got.size() < DBC_PAGE_LENGTH,
+          "a page stalled part way wasn't dropped: %zu bytes had come", c.got.size());
+  }
+  CHECK(command(rig, "info").status == 200 && roundTrip(rig, "GET / HTTP/1.1\r\n\r\n").body == page, "after a stalled page");
+  // Pages and commands mixed, as two browsers open on it would ask.
+  int pages = 0, commands = 0;
+  for (int i = 0; i < 30; i++) {
+    if (i % 3 == 0) pages += roundTrip(rig, "GET / HTTP/1.1\r\n\r\n").body == page;
+    else commands += has(command(rig, i % 2 ? "info" : "log 1").body, "{\"ok\":true");
+  }
+  CHECK(pages == 10 && commands == 20, "pages and commands mixed: %d pages, %d commands", pages, commands);
+}
+
 static void testOnAndOff() {
   freshCard();
   Rig rig;
@@ -517,6 +559,7 @@ int main() {
   testAnswers();
   testRefusals();
   testSlowAndBroken();
+  testPage();
   testOnAndOff();
   testOffAtPowerOn();
   testUpload();

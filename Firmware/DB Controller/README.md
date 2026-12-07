@@ -82,6 +82,14 @@ of the work on each pass of the loop, never waits for a client, and drops one th
 first, and the network comes up behind it. Its request parser, [`http.c`](lib/net/http.c), is plain C, tested with
 good, bad, cut-off and random requests.
 
+**The page,** [`html/page.html`](html/page.html): the same controls in a browser, served by the Teensy at `/`. It
+is one file, with its styles, script, icon and font inside it, and [`html/build.py`](html/build.py) compresses it
+into the firmware as [`lib/net/page.c`](lib/net/page.c), so it needs no SD card and always matches the firmware it
+came with. Everything it does is an agent-port line sent as a POST, so it can do nothing the ports can't. It shows
+the registers and the last bus cycle, the files, memory, the cycle log and the I/O switches, and uploads files. It
+asks for the state once a second while it is in view, and a browser keeps its copy until the firmware changes. After
+changing `page.html`, run `html/build.py`; the tests fail while `page.c` is out of date.
+
 ## Controlling it
 
 The Teensy shows the computer three USB serial ports:
@@ -128,9 +136,10 @@ line of JSON:
 curl -d info http://192.168.1.5/
 ```
 
-Info on the menu shows the address. A request that isn't a POST to `/` with a `Content-Length` and one line is
-refused with an HTTP status and a line of JSON in the same shape:
-`{"ok":false,"error":"http","status":405,"message":"Send a command by POST."}`. A client that hasn't sent its
+Info on the menu shows the address. **The page** is at the same
+address, `http://192.168.1.5/` (it sends its commands to `/?command`, which is the same as `/`, so that the
+browser keeps its copy of `/`). Any other request is refused with an HTTP status and a line of JSON in the same
+shape: `{"ok":false,"error":"http","status":405,"message":"Send a command by POST, or GET the page."}`. A client that hasn't sent its
 whole request within 2 seconds, or takes none of the answer for 2 seconds, is dropped. Every answer closes the
 connection. `Network = off` in the settings, or `N`, turns the network off; the firmware built without `DBC_NET`
 has none.
@@ -174,11 +183,12 @@ python3. Each folder's `run.sh` names what it reads and how to point it elsewher
 | [`test/cart/`](test/cart/README.md) | the cart against the Flash Cart contract's shared fixtures |
 | `test/bus/` | the pin code against the model of the board. Each program runs twice, through the pins and with the cards called directly, and must end the same: every kind of access with the RAM switched off and the COB Memory Card on the bus, a 65C22 (the GPIO Card's) and its timer, a card holding `RDY`, the SID, interrupts from the cards, a reset, Run, Stop and Step at random moments, and clocks from 1 MHz to 1 Hz. The code is made late wherever the Teensy can be late, at random and then at every such point in turn. Then each rule is broken on purpose, 24 ways, and each must be caught. `run.sh whole` runs Klaus Dormann's functional test to its end with the RAM switched off, every cycle on the bus |
 | `test/control/` | the commands, the settings file, uploads (good, short, out of order, the wrong CRC, the wrong place), the XMODEM receiver, the menu's keys and every agent command; then, in the full run, every agent command again against `devsim --serve` through the bench tools' own client, BASIC typed on the console, and an upload through the menu by XMODEM |
-| `test/net/` | the network's request parser, with good requests, every refusal, every request cut off at every byte, and 600,000 random and mangled ones, under the address and undefined-behaviour sanitizers; then the server through real sockets with the computer running behind it: every command, every refusal, requests too slow, silent, dripped a byte at a time, cut off, reset, two in one, answers not read, several clients at once, the network turned off and on from each port, a late address, and no connection left open. Then each rule is broken on purpose, 15 ways, and each must be caught. `run.sh full` runs every agent command over the network against `devsim`, and `run.sh stability` the desk's stability check: 100,000 commands from four clients, each answer checked, with clients misbehaving meanwhile, the agent port and BASIC answering throughout, the clock at 1 MHz, and devsim's memory and open files the same at the end |
+| `test/net/` | the network's request parser, with good requests, every refusal, every request cut off at every byte, and 600,000 random and mangled ones, under the address and undefined-behaviour sanitizers; then the server through real sockets with the computer running behind it: every command, every refusal, requests too slow, silent, dripped a byte at a time, cut off, reset, two in one, answers not read, several clients at once, the network turned off and on from each port, a late address, and no connection left open. Then each rule is broken on purpose, 15 ways, and each must be caught. The page is sent whole from its built-in copy, across many passes, a browser's copy is answered 304, and a browser that stops reading is dropped. `run.sh full` runs every agent command over the network against `devsim`, and the page in headless Chrome (`page.mjs`): every control, checked against what the agent port then says; an upload byte for byte; only grays and Bebas Neue; a reload answered 304; the network turned off from the page and back. `run.sh stability` is the stability check before the board: 100,000 commands from four clients, each answer checked, with clients misbehaving meanwhile and the page open in two browsers, the agent port and BASIC answering throughout, the clock at 1 MHz, and devsim's memory and open files the same at the end |
 | `test/video/` | `devsim`'s TMS9918A against 6502-EMULATOR's goldens, every pixel, and its sprites against the emulator's model in 40 random scenes |
 | `test/devsim/` | `devsim` on the released BIOS 1.8: the emulator's TMS9918A goldens replayed, every byte of video memory the same at every checkpoint (the BIOS to its prompt, typing and scrolling, and the Wizards Lab cart playing itself); a file saved and loaded on the Storage Card, and again after a power-off; a program run; BankedDemo-512K through all eight banks; all 512 KB of the RAM Card; and the USB keyboard. All of it three times: with the cards called directly, through the pins and the model of the board, and through the pins made late |
 
 ## Licence
 
 MIT, in [`LICENSE`](LICENSE). Klaus Dormann's interrupt test, translated for the tests in
-`test/cpu/programs/`, keeps its own licence, the GPL-3.0, and is not part of the firmware.
+`test/cpu/programs/`, keeps its own licence, the GPL-3.0, and is not part of the firmware. The page carries Bebas
+Neue by Dharma Type, under the SIL Open Font License 1.1, in [`html/OFL.txt`](html/OFL.txt).

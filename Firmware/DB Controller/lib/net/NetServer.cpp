@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "../hal/hal.h"
+#include "page.h"
 
 static const uint32_t LISTEN_RETRY_MS = 1000;
 
@@ -45,6 +46,7 @@ void NetServer::pass() {
     lastListen = now;
     const uint16_t got = hal_net_listen(port);
     if (got == 0) return;
+    port = got;   // the same one again after the network is turned off and on
     state.port = got;
     state.listening = true;
     phase = IDLE;
@@ -96,9 +98,23 @@ void NetServer::read(uint32_t now) {
     return;
   }
   if (result == HTTP_FAIL) return refuse(request.status, request.why);
+  if (request.method == HTTP_GET) return servePage(now);
   line = http_command(&request);
   if (line == nullptr) return refuse(request.status, request.why);
   phase = QUEUED;
+}
+
+// The page, or word that the browser's copy is still it.
+void NetServer::servePage(uint32_t now) {
+  out.clear();
+  refusing = false;
+  const bool same = !strcmp(request.etag, DBC_PAGE_ETAG);
+  headLength = http_page_head(head, sizeof(head), same ? 304 : 200, DBC_PAGE_LENGTH, DBC_PAGE_ETAG);
+  headSent = chunkLength = chunkSent = 0;
+  page = same ? nullptr : DBC_PAGE;
+  pageLeft = same ? 0 : DBC_PAGE_LENGTH;
+  since = now;
+  phase = WRITING;
 }
 
 // An HTTP error, as a line of JSON in the agent port's shape.
@@ -122,6 +138,7 @@ void NetServer::answer(uint16_t status, uint32_t now) {
   }
   headLength = http_head(head, sizeof(head), status, out.size());
   headSent = chunkLength = chunkSent = 0;
+  page = nullptr;
   since = now;
   phase = WRITING;
 }
@@ -135,18 +152,25 @@ void NetServer::write(uint32_t now) {
       from = (const uint8_t *)head + headSent;
       left = headLength - headSent;
     } else {
-      if (chunkSent == chunkLength) {
-        chunkLength = out.take(chunk, sizeof(chunk));
-        chunkSent = 0;
-        if (chunkLength == 0) return finished();
+      if (page) {   // straight from flash
+        if (pageLeft == 0) return finished();
+        from = page;
+        left = pageLeft;
+      } else {
+        if (chunkSent == chunkLength) {
+          chunkLength = out.take(chunk, sizeof(chunk));
+          chunkSent = 0;
+          if (chunkLength == 0) return finished();
+        }
+        from = chunk + chunkSent;
+        left = chunkLength - chunkSent;
       }
-      from = chunk + chunkSent;
-      left = chunkLength - chunkSent;
     }
     const int32_t took = hal_net_write(conn, from, left < budget ? left : budget);
     if (took < 0) return drop();
     if (took == 0) break;
     if (headSent < headLength) headSent += (uint32_t)took;
+    else if (page) { page += took; pageLeft -= (uint32_t)took; }
     else chunkSent += (uint32_t)took;
     budget -= (uint32_t)took;
     since = now;
@@ -156,6 +180,7 @@ void NetServer::write(uint32_t now) {
 
 // The answer is all sent: the connection closes, behind the next request.
 void NetServer::finished() {
+  page = nullptr;
   state.answered++;
   if (refusing) state.refused++;
   hal_net_shutdown(conn);
@@ -167,6 +192,7 @@ void NetServer::finished() {
 }
 
 void NetServer::drop() {
+  page = nullptr;
   hal_net_close(conn);
   conn = -1;
   state.dropped++;
