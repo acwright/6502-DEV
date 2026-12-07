@@ -20,7 +20,7 @@ scripts are tested. Steps for a person, the scope or a cable are passed over the
   BIOS 1.8 as `ROMs/BIOS.bin` and the folders `Carts`, `Programs` and `Snapshots`
 - A USB cable from the Teensy to this Mac: the board's power, and its three serial ports
 - A COB Backplane, in the DEV Output Board's place on the plate
-- The GPIO Card, a VGA Card, a Sound Card (a speaker on it) and the COB Memory Card, with BIOS 1.8 on its EEPROM
+- The GPIO Card, a VGA Card, a Sound Card (an amplified speaker on its `AUDIO` jack; it has no amplifier) and the COB Memory Card, with BIOS 1.8 on its EEPROM
 - A VGA monitor for the VGA Card
 - A USB keyboard and a joystick for the DEV's USB host port
 - The scope (DS1054Z), with its probes; a wire to pull RDY low
@@ -47,7 +47,7 @@ throughout. `--address` is the board's address: `6502.local` unless given.
 
 The release build, the DEV Board with the Backplane, the VGA Card and the Sound Card, the stock BIOS, a USB
 keyboard and a joystick. The script asks for two power-offs (a file and the time kept across them, and a switch)
-and for the eyes and ears on the screen and the speaker. A banked cart is built from 6502-ASM's BankedDemo when
+and for the eyes and ears on the screen and the amplified speaker. A banked cart is built from 6502-ASM's BankedDemo when
 that repository is beside this one, or given with `--banked-cart FILE`.
 
 ## The test programs

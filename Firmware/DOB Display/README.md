@@ -16,17 +16,17 @@ DOB Display is the AV output firmware for the DOB (DEV Output Board). It emulate
 
 - **MCU**: Teensy 4.0 (600 MHz ARM Cortex-M7)
 - **Display**: ILI9341 320×240 TFT LCD
-- **Audio**: 8-bit PWM output (pin 14) into passive speaker via RC low-pass filter
+- **Audio**: 8-bit PWM output (pin 14), through an RC low-pass filter to the DEV Output Board's J1, for an amplified speaker or a line input
 - **Communication**: USB Serial + hardware UART Serial1 at 6 Mbps
 
 ### Audio Hardware Notes
 
-The audio output on pin 14 is a PWM signal with a ~2.34 MHz carrier. To drive a small 8Ω speaker you need an RC low-pass filter between pin 14 and the speaker:
+The audio output on pin 14 is a PWM signal with a ~2.34 MHz carrier. The DEV Output Board filters it with an RC low-pass filter between pin 14 and J1:
 
-- **R**: 1 kΩ
-- **C**: 3.3 nF to ground (f_c ≈ 48 kHz)
+- **R**: 1 kΩ (R6)
+- **C**: 3.3 nF to ground (C1) (f_c ≈ 48 kHz)
 
-This removes the PWM carrier while passing the full audio band.
+This removes the PWM carrier while passing the full audio band. What comes out of J1 is a line-level signal through 1 kΩ, with no amplifier: connect an amplified speaker or a line input, never a bare speaker. Rev 1.0's silkscreen labels J1 `SPEAKER`, wrongly; Rev 1.1's labels it `AUDIO`.
 
 ## AV Packet Format
 
@@ -62,7 +62,7 @@ Sprites are rendered in all modes except Text (up to 32 sprites, max 4 visible p
 
 ### Hardware Setup
 
-Connect the display and speaker to your Teensy 4.0 according to the pin definitions in `lib/DOBDisplay/pins.h`.
+Connect the display, and the audio output through the filter above, to your Teensy 4.0 according to the pin definitions in `lib/DOBDisplay/pins.h`.
 
 ## Building and Uploading
 

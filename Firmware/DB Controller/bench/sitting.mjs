@@ -299,7 +299,7 @@ async function sitting1() {
     return { status: ok && picture?.status !== 'fail' ? 'pass' : 'fail', detail: `16 KB of VRAM, ${misses} bytes wrong; ${hz.toFixed(2)} frames a second${picture ? '; ' + picture.detail : ''}` }
   })
   await step('1.7', 'Sound card at IO 7: OSC3, and a scale by ear', async () => {
-    await doThen('Fit the Sound Card at IO 7, with a speaker.')
+    await doThen('Fit the Sound Card at IO 7, with an amplified speaker on its AUDIO jack.')
     if (!(await basicReady())) throw new Error('BASIC is not at its prompt')
     const p = await runProgram('dev-sid', { timeoutMs: 60000 })
     const changes = p.at('changes', 2)
