@@ -32,7 +32,7 @@ class Agent {
     void execute(char *line);
 
   private:
-    enum Waiting : uint8_t { W_NONE, W_RUN, W_STEP, W_CLOCK };
+    enum Waiting : uint8_t { W_NONE, W_RUN, W_STEP, W_CLOCK, W_SELFTEST };
 
     Commands &cmd;
     Output &out;
@@ -52,6 +52,7 @@ class Agent {
     void clock(bool choices);
     void switches();
     void network();
+    void selftest();
 };
 
 #endif

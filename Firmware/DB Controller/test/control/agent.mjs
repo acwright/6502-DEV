@@ -138,6 +138,10 @@ try {
   a = await ask('network on')
   check(a.ok && a.network.on, 'network on')
 
+  a = await ask('selftest')
+  check(a.ok && a.selftest.running && a.selftest.cycles > 900000 && a.selftest.lateIdles === 0 && a.selftest.cpuHz === 600000000 &&
+    Array.isArray(a.selftest.problems), `selftest: ${JSON.stringify(a).slice(0, 300)}`)
+
   const missed = [...verbs].filter((v) => !covered.has(v))
   check(missed.length === 0, `agent commands not tried: ${missed.join(', ')}`)
 

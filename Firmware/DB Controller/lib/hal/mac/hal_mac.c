@@ -255,6 +255,18 @@ uint32_t hal_millis(void) {
   return (uint32_t)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
 }
 
+uint32_t hal_micros(void) {
+  struct timespec ts;
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+  return (uint32_t)((uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u);
+}
+
+uint32_t hal_cpu_hz(void) { return 600000000u; }
+uint32_t hal_bus_hz(void) { return 150000000u; }
+bool hal_input_next(uint8_t *kind, uint8_t *value) { (void)kind; (void)value; return false; }
+void hal_poll(void) {}
+uint8_t hal_buttons(void) { return 0; }
+
 /* The network: a listening socket on 127.0.0.1 and up to HAL_NET_CONNECTIONS
  * accepted ones, every one non-blocking. */
 static bool net_begun = false;

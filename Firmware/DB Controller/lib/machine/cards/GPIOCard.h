@@ -82,6 +82,10 @@ class GPIOCard: public IO {
     GPIOAttachment* portA_attachments[MAX_ATTACHMENTS_PER_PORT];
     GPIOAttachment* portB_attachments[MAX_ATTACHMENTS_PER_PORT];
     uint8_t portA_attachmentCount;
+    // The attachments' CA1, CA2, CB1 and CB2 change only with a key or a
+    // joystick (attachmentsChanged()) or an access to the card, so they are
+    // asked again only then, not every cycle.
+    bool attachmentsDirty = true;
     uint8_t portB_attachmentCount;
     
     // Timing
@@ -102,6 +106,8 @@ class GPIOCard: public IO {
     void sortAttachmentsByPriority();
     
   public:
+    // A key or joystick event has reached the attachments.
+    void attachmentsChanged() { attachmentsDirty = true; }
     GPIOCard();
     ~GPIOCard() {};
 

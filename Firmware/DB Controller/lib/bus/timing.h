@@ -42,8 +42,11 @@ static inline uint32_t busLatchAt(uint32_t period) { return period - 50u; }
 // the idle goes out before the cycle ends.
 #define BUS_END_MAX 200u
 
-// The core runs no further ahead of PHI2 than this: 6 cycles at 1 MHz.
-#define BUS_LEAD 3600u
+// The core runs no further ahead of PHI2 than this: 12 cycles at 1 MHz. Each
+// batch runs about half of it, so each costs its entry and the PIT's setting
+// once for six cycles (on the board, with 6 cycles of lead, those took a
+// tenth of the CPU). A real card's IRQB or NMIB is seen up to this early.
+#define BUS_LEAD 7200u
 // A batch is woken this long before an external cycle's period begins: the
 // interrupt can be up to 240 clocks late with USB busy (measured on a Teensy).
 #define BUS_MARGIN 500u
@@ -63,6 +66,13 @@ static inline uint32_t busLatchAt(uint32_t period) { return period - 50u; }
 // behind meanwhile, and its next external cycles move.
 #define BUS_BATCH_MAX 60000u    // 100 us
 #define BUS_YIELD 12000u        // 20 us
+// The furthest the core may fall behind PHI2 (a long lock from loop(), or a
+// core slower than the clock): past it, its next cycle moves to the period
+// under way, as if RDY had held it, and the periods between are idle ones.
+// Far less than the 2^31 clocks (3.6 s) at which the counter's arithmetic
+// would turn behind into ahead.
+#define BUS_BEHIND_MAX 30000000u   // 50 ms
+
 // A start puts the first period this far ahead, to set up in.
 #define BUS_START_DELAY 2000u
 

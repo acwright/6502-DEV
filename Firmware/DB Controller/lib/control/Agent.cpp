@@ -11,7 +11,7 @@ static const char *const HELP[] = {
   "help", "info", "registers", "log [COUNT]", "run", "stop", "step", "tick", "reset",
   "clock", "clock HZ", "clock faster", "clock slower", "switches", "switch NAME internal|bus",
   "list roms|carts|programs", "load rom|cart|program NAME", "unload", "save", "read ADDRESS [COUNT]",
-  "snapshot", "upload SIZE CRC32 PATH", "data OFFSET HEX [CRC32]", "end", "cancel", "network", "network on|off",
+  "snapshot", "upload SIZE CRC32 PATH", "data OFFSET HEX [CRC32]", "end", "cancel", "network", "network on|off", "selftest",
 };
 
 bool Agent::ready() const { return waiting == W_NONE && cmd.settled(); }
@@ -106,6 +106,29 @@ void Agent::info() {
   out.print("}\n");
 }
 
+void Agent::selftest() {
+  const SelfTestResult &r = cmd.selftestResult();
+  out.printf("{\"ok\":true,\"selftest\":{\"running\":%s,\"frequency\":%u,\"millis\":%u,\"cycles\":%llu,\"externals\":%llu,"
+             "\"moves\":%llu,\"yields\":%llu,\"batches\":%llu,\"lateIdles\":%llu,\"lateLatches\":%llu,",
+             r.running ? "true" : "false", (unsigned)r.frequency, (unsigned)r.millis, (unsigned long long)r.cycles,
+             (unsigned long long)r.externals, (unsigned long long)r.moves, (unsigned long long)r.yields,
+             (unsigned long long)r.batches, (unsigned long long)r.lateIdles, (unsigned long long)r.lateLatches);
+  out.printf("\"cpuShare\":%.3f,\"worstWakeLate\":%u,\"lowestLead\":%d,\"worstEnd\":%u,\"endMax\":%u,\"phi2Phase\":",
+             (double)r.cpuShare, (unsigned)r.worstWakeLate, (int)r.lowestLead, (unsigned)r.worstEnd, (unsigned)BUS_END_MAX);
+  if (r.phi2Measured) out.printf("%d", (int)r.phi2Phase);
+  else out.print("null");
+  out.printf(",\"cpuHz\":%u,\"busHz\":%u,\"psram\":%u,\"sd\":%s,\"sdReadMicros\":%d,\"storageBytes\":%u,\"longestPass\":%u,\"problems\":[",
+             (unsigned)r.cpuHz, (unsigned)r.busHz, (unsigned)r.psram, r.sd ? "true" : "false", (int)r.sdReadMicros,
+             (unsigned)r.storageBytes, (unsigned)r.longestPass);
+  const char *problems[SELFTEST_PROBLEMS];
+  const int n = cmd.selftestProblems(problems);
+  for (int i = 0; i < n; i++) {
+    if (i) out.print(",");
+    string(problems[i]);
+  }
+  out.print("]}}\n");
+}
+
 // The network: null in a build without it.
 void Agent::network() {
   const NetState *n = cmd.net;
@@ -145,6 +168,8 @@ void Agent::finished() {
     out.printf("{\"ok\":true,\"running\":%s}\n", cmd.running() ? "true" : "false");
   } else if (was == W_CLOCK) {
     clock(false);
+  } else if (was == W_SELFTEST) {
+    selftest();
   } else {
     uint32_t ran = cmd.machine.traceNext - traceBefore;
     out.print("{\"ok\":true,\"cycles\":");
@@ -349,6 +374,10 @@ void Agent::execute(char *text) {
   } else if (!strcasecmp(verb, "cancel")) {
     cmd.uploadCancel();
     out.print("{\"ok\":true}\n");
+  } else if (!strcasecmp(verb, "selftest")) {
+    status = cmd.selftest();
+    if (status != CMD_OK) return fail(status);
+    waiting = W_SELFTEST;
   } else if (!strcasecmp(verb, "network")) {
     const char *how = word(&rest);
     if (how) {

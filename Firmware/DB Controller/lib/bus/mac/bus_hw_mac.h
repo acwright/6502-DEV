@@ -22,6 +22,7 @@ class BusHardware {
     virtual void phi2Stop() = 0;
     virtual void nmiEdgeInit() = 0;
     virtual bool nmiEdge() = 0;
+    virtual bool phi2High() = 0;
 
     // What the pin code meant, for the model's checks.
     virtual void traceCycle(uint32_t period, bool external) = 0;               // a core cycle ended
@@ -46,6 +47,10 @@ static inline void busPhi2Stop() { busHardware->phi2Stop(); }
 static inline void busPadsInit() {}
 static inline void busNmiEdgeInit() { busHardware->nmiEdgeInit(); }
 static inline bool busNmiEdge() { return busHardware->nmiEdge(); }
+static inline bool busPhi2High() { return busHardware->phi2High(); }
+// One thread on the Mac: a batch never runs during loop()'s work.
+static inline void busBatchesMask() {}
+static inline void busBatchesUnmask() {}
 
 static inline void busTraceCycle(uint32_t period, bool external) { busHardware->traceCycle(period, external); }
 static inline void busTraceClaim(uint32_t period, uint16_t address, uint8_t ctrl, uint8_t data) {

@@ -46,10 +46,20 @@ FASTRUN void BusRunner::idleNow() {
   held = false;
 }
 
-FASTRUN void BusRunner::endCycle(uint8_t data, uint8_t lines, bool external) {
-  machine.endCycle(data, lines);
+FASTRUN void BusRunner::endCycle(uint8_t data, uint8_t cycleLines, bool external) {
+  // Timed on every external cycle and one internal cycle in eight: enough to
+  // learn the budget, at a fraction of the counter's reads.
+  const bool timed = external || (B & 7) == 0;
+  const uint32_t from = timed ? busNow() : 0;
+  machine.endCycle(data, cycleLines);
   busTraceCycle(B, external);
-  busSpendCycle();
+  busSpendCycle();   // the Mac's model charges the cycle's time here
+  if (timed) {
+    const uint32_t took = busNow() - from;
+    // A PSRAM store miss makes an internal cycle long (about 1,200 clocks); the
+    // cycle after an external byte never touches PSRAM, so those don't count.
+    if (took > endBudget - endBudget / 5 && (external || took < 1100u)) endBudget = took + took / 4;
+  }
   B++;
   cyclesRun++;
   ranOne = true;
@@ -57,6 +67,62 @@ FASTRUN void BusRunner::endCycle(uint8_t data, uint8_t lines, bool external) {
 }
 
 FASTRUN uint32_t BusRunner::batch() {
+  const uint32_t entered = busNow();
+  const int32_t late = (int32_t)(entered - wantedAt);
+  if (state == RUNNING && late > 0 && (uint32_t)late > worstWakeLate) worstWakeLate = (uint32_t)late;
+  wantedAt = batchInner();
+  busyClocks += (uint32_t)(busNow() - entered);
+  return wantedAt;
+}
+
+void BusRunner::lock() {
+  for (;;) {
+    busBatchesMask();
+    if (!extOpen && !owed) break;
+    busBatchesUnmask();
+#if defined(__IMXRT1062__)
+    // An access is on the bus: a batch takes it off within a period or so.
+    const uint64_t seen = batches;
+    const uint32_t since = busNow();
+    while (batches == seen && (uint32_t)(busNow() - since) < 2u * P + BUS_CPU_HZ / 1000u) {}
+#else
+    break;   // one thread: the batches never run while loop() does
+#endif
+  }
+  locked = true;
+}
+
+void BusRunner::unlock() {
+  locked = false;
+  busBatchesUnmask();
+}
+
+int32_t BusRunner::phi2Phase() {
+  if (state != RUNNING || P > BUS_CPU_HZ / 1000u) return INT32_MIN;
+  const uint32_t give = BUS_CPU_HZ / 500u;   // 2 ms
+  busBatchesMask();
+  if (extOpen || owed) {   // an access on the bus: masking now could clock it twice
+    busBatchesUnmask();
+    return INT32_MIN;
+  }
+  const uint32_t from = busNow();
+  bool ok = true;
+  while (!busPhi2High()) if ((uint32_t)(busNow() - from) > give) { ok = false; break; }
+  while (ok && busPhi2High()) if ((uint32_t)(busNow() - from) > give) { ok = false; break; }
+  const uint32_t fell = busNow();
+  busBatchesUnmask();
+  if (!ok) return INT32_MIN;
+  // The fall ends a period: how far it is from the nearest period's start,
+  // counted from the core's next period (a few at most away), as the counter
+  // wraps at 2^32 and P needn't divide that.
+  const int32_t d = (int32_t)(fell - start(B));
+  int32_t off = d % (int32_t)P;
+  if (off < 0) off += (int32_t)P;
+  if (off > (int32_t)(P / 2)) off -= (int32_t)P;
+  return off;
+}
+
+FASTRUN uint32_t BusRunner::batchInner() {
   batches++;
   const uint32_t entered = busNow();
   if (state == STOPPED) {
@@ -83,6 +149,7 @@ FASTRUN uint32_t BusRunner::batch() {
       if (until(extStart + P) <= 0) lateLatches++;
       uint8_t data;
       const bool rdy = pins.latch(data);
+      latchedAt = busNow();
       extOpen = false;
       owed = true;
       idleAt = extStart + P + BUS_ADDR_AT;
@@ -90,11 +157,16 @@ FASTRUN uint32_t BusRunner::batch() {
       held = !rdy;
       // Ending the cycle takes up to BUS_END_MAX. If that could run past the
       // idle's deadline, the idle goes out first.
-      if (!held && until(idleBy) < (int32_t)BUS_END_MAX) {
+      const bool idleFirst = !held && until(idleBy) < (int32_t)endBudget;
+      if (idleFirst) {
         busWaitUntil(idleAt);
         idleNow();
       }
       endCycle(data, (uint8_t)((extLines & ~W65C02_RDY) | (rdy ? W65C02_RDY : 0)), true);
+      if (!idleFirst) {   // the time BUS_END_MAX stands for: from the byte to the next decision
+        const uint32_t took = (uint32_t)(busNow() - latchedAt);
+        if (took > worstEnd) worstEnd = took;
+      }
       continue;
     }
 
@@ -149,7 +221,7 @@ FASTRUN uint32_t BusRunner::batch() {
       const int32_t toIdle = until(idleAt);
       if (toIdle <= 0) {
         idleNow();
-      } else if (external || until(idleBy) < (int32_t)BUS_INTERNAL_MAX) {
+      } else if (external || until(idleBy) < (int32_t)(BUS_INTERNAL_MAX + endBudget)) {
         if (toIdle > (int32_t)BUS_WAIT_MAX) return wake(idleAt - BUS_MARGIN);
         busWaitUntil(idleAt);
         idleNow();
@@ -210,7 +282,19 @@ FASTRUN uint32_t BusRunner::batch() {
     }
 
     // An internal cycle, up to BUS_LEAD ahead.
-    if (until(s) > (int32_t)BUS_LEAD) return wake(s - BUS_LEAD / 2);
+    const int32_t lead = until(s);
+    if (lead > (int32_t)BUS_LEAD) return wake(s - BUS_LEAD / 2);
+    if (lead < lowestLead) lowestLead = lead;
+    if (lead < -(int32_t)BUS_BEHIND_MAX) {
+      // Far behind: on to the period under way (the bus is idle: an owed
+      // idle went out above, its deadline long past).
+      if (owed) idleNow();
+      const uint32_t skip = (uint32_t)(-lead) / P;
+      busTraceMove(B, B + skip, BUS_MOVE_BEHIND);
+      B += skip;
+      moves += skip;
+      continue;
+    }
     const bool resb = (machine.cycleCtrl() & W65C02_RESB) != 0;
     if (resb != pins.resbHigh()) {
       // RESB changes with this cycle, in its period's low half.
@@ -218,6 +302,11 @@ FASTRUN uint32_t BusRunner::batch() {
       busWaitUntil(s + BUS_ADDR_AT);
       pins.putResb(resb);
     }
-    endCycle(0xFF, pins.lines(), false);
+    // IRQB and NMIB, every fourth internal cycle: they are read up to the lead
+    // early anyway, and NMIB's edges are latched by the pin.
+    if (linesAge++ == 0) lines = pins.lines();
+    else if ((lines & W65C02_NMIB) == 0) lines |= W65C02_NMIB;   // an edge counts once
+    if (linesAge == 4) linesAge = 0;
+    endCycle(0xFF, lines, false);
   }
 }

@@ -367,6 +367,12 @@ static void testMenu() {
   CHECK(has(rig.menu("p"), "Success! (/Snapshots/"), "a snapshot");
   CHECK(has(rig.menu("g"), "Cycles: "), "the log");
   CHECK(has(rig.menu("n"), "This build has no network."), "N in a build without the network");
+  {
+    // selftest's second is real time: the menu waits for it.
+    std::string out = rig.menu("x");
+    for (int i = 0; i < 400 && !has(out, "Problems") && !has(out, "Problem:"); i++) { usleep(5000); out += rig.menu(""); }
+    CHECK(has(out, "Self test: measuring for a second... Done") && has(out, "CPU in batches:") && has(out, "PHI2:"), "the menu's self test: %s", out.c_str());
+  }
   CHECK(has(rig.menu("f"), "Network: None in this build"), "Info in a build without the network");
 
   // An upload by XMODEM.
@@ -451,6 +457,13 @@ static void testAgent() {
           "agent \"%s\" answered %s", c.line, answer.c_str());
   }
   CHECK(readFile("/Programs/abc.bin") == "abc", "the agent's upload");
+  {
+    // selftest measures for a real second.
+    std::string out = rig.agent("selftest");
+    for (int i = 0; i < 400 && out.empty(); i++) { usleep(5000); rig.pump(); out = portOut[HAL_PORT_AGENT]; }
+    CHECK(has(out, "{\"ok\":true,\"selftest\":{\"running\":") && has(out, "\"problems\":[") && out.back() == '\n',
+          "agent selftest answered %s", out.c_str());
+  }
   // A blank line says nothing; a line too long says so.
   CHECK(rig.agent("") == "", "a blank line was answered");
   CHECK(has(rig.agent(std::string(1200, 'x')), "too long"), "a long line");

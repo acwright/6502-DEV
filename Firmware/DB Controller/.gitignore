@@ -1,3 +1,4 @@
 .pio
 test/*/build
 devsim/build
+bench/build

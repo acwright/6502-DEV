@@ -14,6 +14,8 @@ void Firmware::begin(uint32_t unixSeconds, uint16_t netPort) {
 }
 
 void Firmware::pass() {
+  const uint32_t began = hal_micros();
+  hal_poll();
   Machine &m = commands.machine;
   m.service();
   commands.service();
@@ -41,6 +43,18 @@ void Firmware::pass() {
     }
   }
 
+  // The board's buttons, as the menu's keys: Run/Stop, Step, the clock
+  // slower (round from 1 Hz to 1 MHz), Reset.
+  const uint8_t pressed = hal_buttons();
+  if (pressed & HAL_BUTTON_RUN) menu.button('r');
+  if (pressed & HAL_BUTTON_STEP) menu.button('s');
+  if (pressed & HAL_BUTTON_CLOCK) menu.button('-');
+  if (pressed & HAL_BUTTON_RESET) menu.button('t');
+
+  // The USB keyboard and joysticks, to the GPIO Card.
+  uint8_t kind, value;
+  while (!m.events.full() && hal_input_next(&kind, &value)) m.events.push({kind, value});
+
   // The menu and the agent: a byte at a time while each is ready for one.
   int32_t got;
   while (menu.ready() && (got = hal_port_read(HAL_PORT_MENU, bytes, 1)) > 0) menu.feed(bytes[0]);
@@ -53,4 +67,5 @@ void Firmware::pass() {
 #ifdef DBC_NET
   net.pass();   // last of all
 #endif
+  commands.notePass(hal_micros() - began);
 }

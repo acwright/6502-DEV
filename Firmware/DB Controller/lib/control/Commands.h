@@ -23,6 +23,31 @@
 
 #define FILES_MAX      128     // a folder's files the lists hold
 #define FILE_NAME_MAX  64      // a name's length, with its end
+#define SELFTEST_MS    1000    // how long selftest measures
+#define SELFTEST_PROBLEMS 8
+
+// What selftest measured over SELFTEST_MS, as DEV.md's "what only the board
+// can tell" asks: the share of the CPU the core and the bus take, how late
+// the batches were woken, the core's lead on PHI2, the bus's margins, PHI2's
+// phase against its schedule, the clocks, PSRAM, the SD card and loop().
+struct SelfTestResult {
+  bool running = false;          // the machine ran while it measured
+  uint32_t frequency = 0;
+  uint32_t millis = 0;           // measured over
+  uint64_t cycles = 0, externals = 0, moves = 0, yields = 0, batches = 0;
+  uint64_t lateIdles = 0, lateLatches = 0;
+  float cpuShare = 0;            // of the CPU's time, in batches
+  uint32_t worstWakeLate = 0;    // clocks
+  int32_t lowestLead = 0;        // clocks; negative: behind
+  uint32_t worstEnd = 0;         // clocks, against BUS_END_MAX
+  bool phi2Measured = false;
+  int32_t phi2Phase = 0;         // clocks from the schedule
+  uint32_t cpuHz = 0, busHz = 0, psram = 0;
+  bool sd = false;
+  int32_t sdReadMicros = -1;     // 4 KB of Storage.bin; -1 if it couldn't be opened, -2 read
+  uint32_t storageBytes = 0;     // Storage.bin's size
+  uint32_t longestPass = 0;      // microseconds of the longest pass of loop()
+};
 
 class Commands {
   public:
@@ -88,6 +113,15 @@ class Commands {
     CmdStatus setNetwork(bool on);
     const NetState *net = nullptr;
 
+    // selftest: SELFTEST_MS of measuring, then the result; settled() says
+    // when. Each problem found is a sentence; none, and the board is as the
+    // design assumes.
+    CmdStatus selftest();
+    const SelfTestResult &selftestResult() const { return testResult; }
+    int selftestProblems(const char *problems[SELFTEST_PROBLEMS]) const;
+    // loop()'s own length, for selftest: the firmware says each pass's.
+    void notePass(uint32_t micros) { if (micros > longestPass) longestPass = micros; }
+
     // RAM to /Snapshots/<seconds since 1970>.bin.
     CmdStatus snapshot(char *path, unsigned size);
 
@@ -116,6 +150,13 @@ class Commands {
     Folder listedFolder = FOLDER_ROMS;
     uint16_t files = 0;
     char names[FILES_MAX][FILE_NAME_MAX];
+
+    bool testing = false;
+    uint32_t testFrom = 0;
+    SelfTestResult testStart, testResult;
+    uint64_t testBusyFrom = 0;
+    uint32_t longestPass = 0;
+    void selftestEnd();
 
     hal_file_t *upload = nullptr;
     char uploadPath[128];

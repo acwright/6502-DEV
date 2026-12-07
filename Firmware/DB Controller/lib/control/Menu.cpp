@@ -74,12 +74,18 @@ void Menu::finished() {
   waiting = W_NONE;
   if (was == W_RUN) {
     out.line(cmd.running() ? "Running..." : "Stopped");
+  } else if (was == W_SELFTEST) {
+    selftest();
   } else {
     uint32_t ran = cmd.machine.traceNext - traceBefore;
     if (ran > MACHINE_TRACE) ran = MACHINE_TRACE;
     log(ran);
     registers();
   }
+}
+
+void Menu::button(char c) {
+  if (mode == KEYS && ready()) key(c);
 }
 
 void Menu::key(char c) {
@@ -111,6 +117,15 @@ void Menu::key(char c) {
       if (status == CMD_RUNNING) out.line("Clock must be stopped before stepping!");
       else if (status != CMD_OK) problem(status);
       else waiting = c == 'k' ? W_TICK : W_STEP;
+      break;
+    case 'x':
+      status = cmd.selftest();
+      if (status == CMD_OK) {
+        out.print("Self test: measuring for a second... ");
+        waiting = W_SELFTEST;
+      } else {
+        problem(status);
+      }
       break;
     case 'n':
       status = cmd.setNetwork(!cmd.network());
@@ -214,8 +229,39 @@ void Menu::keys() {
   out.line("--------------------------------------------------------------");
   out.line("| Unload Cart (U)    | Sa(V)e Cart Data    | Up(L)oad File   |");
   out.line("--------------------------------------------------------------");
-  out.line("| (N)etwork On / Off                                         |");
+  out.line("| (N)etwork On / Off                       | Self Te(X)t     |");
   out.line("--------------------------------------------------------------");
+  out.line();
+}
+
+// selftest's result, a line a measure, and what's wrong, if anything.
+void Menu::selftest() {
+  const SelfTestResult &r = cmd.selftestResult();
+  out.line("Done");
+  out.line();
+  if (r.running) {
+    out.printf("Cycles: %llu in %u ms at %u Hz; %llu external, %llu moved, %llu yields\r\n", (unsigned long long)r.cycles,
+               (unsigned)r.millis, (unsigned)r.frequency, (unsigned long long)r.externals, (unsigned long long)r.moves,
+               (unsigned long long)r.yields);
+  } else {
+    out.line("Cycles: none, the machine was stopped (run it for a full test)");
+  }
+  out.printf("CPU in batches: %.1f%%; worst batch late %u clocks; lowest lead %d clocks\r\n", (double)r.cpuShare * 100,
+             (unsigned)r.worstWakeLate, (int)r.lowestLead);
+  out.printf("Ending a cycle: worst %u clocks of %u; late idles %llu, late bytes %llu\r\n", (unsigned)r.worstEnd,
+             (unsigned)BUS_END_MAX, (unsigned long long)r.lateIdles, (unsigned long long)r.lateLatches);
+  if (r.phi2Measured) out.printf("PHI2: falls %d clocks from its schedule\r\n", (int)r.phi2Phase);
+  else out.line("PHI2: not measured (stopped, or under 1 kHz)");
+  out.printf("Clocks: CPU %u MHz, bus %u MHz; PSRAM %u MB\r\n", (unsigned)(r.cpuHz / 1000000), (unsigned)(r.busHz / 1000000),
+             (unsigned)(r.psram >> 20));
+  if (r.sdReadMicros >= 0) out.printf("SD card: 4 KB of Storage.bin in %d us\r\n", (int)r.sdReadMicros);
+  else if (r.sd && r.sdReadMicros == -2) out.printf("SD card: Storage.bin is %u bytes\r\n", (unsigned)r.storageBytes);
+  else out.printf("SD card: %s\r\n", r.sd ? "Storage.bin couldn't be opened" : "none");
+  out.printf("loop(): longest pass %u us\r\n", (unsigned)r.longestPass);
+  const char *problems[SELFTEST_PROBLEMS];
+  const int n = cmd.selftestProblems(problems);
+  if (n == 0) out.line("Problems: none");
+  for (int i = 0; i < n; i++) out.printf("Problem: %s.\r\n", problems[i]);
   out.line();
 }
 

@@ -65,6 +65,7 @@ void RTCCard::postClockSet() {
 }
 
 uint8_t RTCCard::read(uint16_t address) {
+  catchUp();
   address &= 0x1F;
 
   switch (address) {
@@ -104,6 +105,7 @@ uint8_t RTCCard::read(uint16_t address) {
 }
 
 void RTCCard::write(uint16_t address, uint8_t value) {
+  catchUp();
   value &= 0xFF;
   address &= 0x1F;
 
@@ -188,7 +190,24 @@ void RTCCard::write(uint16_t address, uint8_t value) {
   }
 }
 
+// Once a cycle, but the work is done every pollEvery cycles (61 at 1 MHz):
+// three atomic loads and their barriers every cycle were a fifth of the
+// Teensy's time for a whole cycle.
 uint8_t RTCCard::tick(uint32_t cpuFrequency) {
+  if (cpuFrequency != pollFrequency) {
+    pollFrequency = cpuFrequency;
+    pollEvery = cpuFrequency >> 14;
+    if (pollEvery < 1) pollEvery = 1;
+    if (pollEvery > 64) pollEvery = 64;
+  }
+  if (++pendingCycles < pollEvery) return 0x00;
+  const uint32_t n = pendingCycles;
+  pendingCycles = 0;
+  return tickBy(cpuFrequency, n);
+}
+
+// `cycles` cycles at once.
+uint8_t RTCCard::tickBy(uint32_t cpuFrequency, uint32_t cycles) {
   // Update the CPU frequency and cached division results
   if (cpuFrequency != this->lastCachedFrequency) {
     this->cpuFrequency = cpuFrequency;
@@ -206,7 +225,7 @@ uint8_t RTCCard::tick(uint32_t cpuFrequency) {
   }
 
   if (teEnabled) {
-    transferCycleCounter++;
+    transferCycleCounter += cycles;
   } else {
     transferCycleCounter = 0;
   }
@@ -243,7 +262,7 @@ uint8_t RTCCard::tick(uint32_t cpuFrequency) {
 
   if (!running) {
     // Oscillator disabled
-    stepWatchdog();
+    stepWatchdog(cycles);
     return 0x00;
   }
 
@@ -264,7 +283,7 @@ uint8_t RTCCard::tick(uint32_t cpuFrequency) {
     userSyncNeeded = false;
   }
 
-  stepWatchdog();
+  stepWatchdog(cycles);
   return 0x00;
 }
 
@@ -516,16 +535,17 @@ void RTCCard::reloadWatchdog() {
   watchdogCycleCounter = 0;
 }
 
-void RTCCard::stepWatchdog() {
+void RTCCard::stepWatchdog(uint32_t cycles) {
   if ((controlB & 0x02) == 0) return; // WDE disabled
   if (watchdogCounterCentis == 0) return;
 
-  watchdogCycleCounter++;
-  if (watchdogCycleCounter < cachedWatchdogCyclesPerCenti) return;
-
-  watchdogCycleCounter = 0;
-  watchdogCounterCentis--;
+  watchdogCycleCounter += cycles;
+  while (watchdogCycleCounter >= cachedWatchdogCyclesPerCenti && watchdogCounterCentis > 0) {
+    watchdogCycleCounter -= cachedWatchdogCyclesPerCenti;
+    watchdogCounterCentis--;
+  }
   if (watchdogCounterCentis > 0) return;
+  watchdogCycleCounter = 0;
 
   controlA |= 0x02; // Set WDF flag (bit 1)
 

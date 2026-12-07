@@ -7,8 +7,8 @@
  * world instead).
  *
  * This holds files and folders on the SD card, the three USB serial ports, the
- * clock chip, PSRAM, the time and the network. The pins and the cycle timer are
- * lib/bus's (bus_hw.h); USB host joins with the work that uses it.
+ * clock chip, PSRAM, the time, the USB keyboard and joysticks, and the network.
+ * The pins and the cycle timer are lib/bus's (bus_hw.h).
  */
 #ifndef HAL_H
 #define HAL_H
@@ -73,8 +73,27 @@ uint32_t    hal_psram_size(void);
 void       *hal_psram_alloc(uint32_t size);   /* NULL with no chip or no room */
 void        hal_psram_free(void *memory);
 
-/* Milliseconds since power-on. */
+/* Milliseconds and microseconds since power-on. */
 uint32_t    hal_millis(void);
+uint32_t    hal_micros(void);
+
+/* The CPU's clock and the peripheral bus's, in Hz: 600 and 150 MHz on the
+ * Teensy, or PHI2's timer and the cycle counter disagree (selftest checks). */
+uint32_t    hal_cpu_hz(void);
+uint32_t    hal_bus_hz(void);
+
+/* What the USB keyboard and joysticks did, an event at a time, for the GPIO
+ * Card: kind is one of INPUT_KEY_DOWN, INPUT_KEY_UP and INPUT_JOYSTICK
+ * (machine.h), value a USB HID keycode or the joystick's buttons. False when
+ * there is none. On the Mac, there never is. */
+bool        hal_input_next(uint8_t *kind, uint8_t *value);
+
+/* loop()'s housekeeping, once a pass: USB host's work, on the Teensy. */
+void        hal_poll(void);
+
+/* The DEV Board's own buttons, each press once, debounced: a mask of these. */
+enum { HAL_BUTTON_RUN = 1, HAL_BUTTON_STEP = 2, HAL_BUTTON_CLOCK = 4, HAL_BUTTON_RESET = 8 };
+uint8_t     hal_buttons(void);
 
 /* The network: TCP, as a server, and nothing else. On the Teensy each call is
  * one or two of QNEthernet's, none of them one that waits; on the Mac they are

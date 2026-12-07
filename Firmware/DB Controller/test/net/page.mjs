@@ -150,6 +150,9 @@ try {
   check(existsSync(join(sd, 'Programs/PAGE.BIN')) && Buffer.compare(readFileSync(join(sd, 'Programs/PAGE.BIN')), program) === 0,
     'the uploaded file, byte for byte')
   check(await until(`[...document.querySelectorAll('#files .name')].some((n) => n.textContent === 'PAGE.BIN')`), 'the upload listed')
+  await click('#selftest')
+  check(await until(`!document.getElementById('selftest-report').hidden && document.getElementById('selftest-report').textContent.startsWith('Cycles: ')`, 8000),
+    `Self Test: ${await message()}`)
   await click('#snapshot')
   check(await until(`document.getElementById('message').textContent.startsWith('RAM saved to /Snapshots/')`), 'Snapshot')
 

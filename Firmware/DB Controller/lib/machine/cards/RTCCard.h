@@ -134,7 +134,13 @@ class RTCCard: public IO {
     void setKickstartFlag();
     uint16_t decodeWatchdogCentis();
     void reloadWatchdog();
-    void stepWatchdog();
+    void stepWatchdog(uint32_t cycles);
+    // The cycles counted but not yet worked through (tick()): the card looks
+    // at the clock chip every few cycles, and before any access, so what the
+    // 6502 reads is exact. One cycle at a time below 16 kHz.
+    uint32_t pendingCycles = 0, pollEvery = 1, pollFrequency = 0;
+    uint8_t tickBy(uint32_t cpuFrequency, uint32_t cycles);
+    void catchUp() { if (pendingCycles) { const uint32_t n = pendingCycles; pendingCycles = 0; tickBy(pollFrequency, n); } }
 };
 
 #endif

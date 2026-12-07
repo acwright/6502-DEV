@@ -138,6 +138,7 @@ class DevBoard : public BusHardware {
     void phi2Stop() override;
     void nmiEdgeInit() override { nmiLatching = true; nmiLatched = false; }
     bool nmiEdge() override;
+    bool phi2High() override { step(0); return high; }
     void traceCycle(uint32_t period, bool external) override;
     void traceClaim(uint32_t period, uint16_t address, uint8_t ctrl, uint8_t data) override;
     void traceMove(uint32_t from, uint32_t to, uint8_t why) override;

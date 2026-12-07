@@ -23,11 +23,13 @@ class Menu {
     bool ready() const;            // ready for the next byte
     void feed(uint8_t byte);       // a byte typed
     void service();                // loop(): a command ending, the upload's clock
+    // A button on the board, as its key: ignored while the menu is busy.
+    void button(char key);
 
   private:
     enum Context : uint8_t { CTX_ROM, CTX_CART, CTX_PROG, CTX_MEM, CTX_IO };
     enum Mode : uint8_t { KEYS, UPLOAD_FOLDER, UPLOAD_NAME, UPLOAD_XMODEM };
-    enum Waiting : uint8_t { W_NONE, W_RUN, W_STEP, W_TICK };
+    enum Waiting : uint8_t { W_NONE, W_RUN, W_STEP, W_TICK, W_SELFTEST };
 
     Commands &cmd;
     Output &out;
@@ -54,6 +56,7 @@ class Menu {
     void logLine(const TraceEntry &e);
     void registers();
     void networkLine();
+    void selftest();
     void problem(CmdStatus status);
     void uploadName(uint8_t byte);
     void uploadXmodem(uint8_t byte);

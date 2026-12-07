@@ -213,6 +213,7 @@ void Machine::takeEvents() {
         joystickB.updateJoystick(event.value);
         break;
     }
+    gpio.attachmentsChanged();
   }
 }
 

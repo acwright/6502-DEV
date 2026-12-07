@@ -134,6 +134,7 @@ input[type=text] { font-family: var(--mono); font-size: 13px; background: var(--
 .file.empty .name { color: var(--gray-3); }
 .pages { display: flex; align-items: center; gap: 10px; justify-content: center; }
 .progress { color: var(--gray-1); }
+.selftest { font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; border-top: 1px solid var(--line); padding-top: 12px; color: var(--gray-1); }
 
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 14px 24px; border-top: 1px solid var(--line); color: var(--gray-2); }
 footer a { color: var(--gray-1); }
@@ -164,7 +165,7 @@ footer a { color: var(--gray-1); }
 
 <main>
   <section class="panel">
-    <div class="panel-head"><h2>System</h2><span class="muted mono" id="cycles"></span></div>
+    <div class="panel-head"><h2>System</h2><span class="bar"><span class="muted mono" id="cycles"></span><button class="btn small" id="selftest">Self Test</button></span></div>
     <div class="registers">
       <div class="register"><div class="name">PC</div><div class="hex" id="r-pc">----</div><div class="dec" id="d-pc"></div></div>
       <div class="register"><div class="name">A</div><div class="hex" id="r-a">--</div><div class="dec" id="d-a"></div></div>
@@ -190,6 +191,7 @@ footer a { color: var(--gray-1); }
       <span class="label">Time</span><span class="value mono" id="time">&nbsp;</span>
       <span class="label">Network</span><span class="value"><span id="network">&nbsp;</span><button class="btn small" id="network-off">Turn Off</button></span>
     </div>
+    <pre class="mono selftest" id="selftest-report" hidden></pre>
   </section>
 
   <section class="panel">
@@ -581,6 +583,25 @@ function bind() {
   on('slower', () => act('clock slower', (a) => `Clock: ${a.clock}.`))
   on('faster', () => act('clock faster', (a) => `Clock: ${a.clock}.`))
   on('snapshot', () => act('snapshot', (a) => `RAM saved to ${a.path}.`))
+  on('selftest', async () => {
+    say('Self test: measuring for a second\u2026')
+    const a = await command('selftest')
+    if (!a || !a.ok) return
+    const r = a.selftest
+    $('selftest-report').hidden = false
+    $('selftest-report').textContent = [
+      r.running ? `Cycles: ${r.cycles.toLocaleString()} in ${r.millis} ms at ${frequencyLabel(r.frequency)}; ${r.externals.toLocaleString()} external, ${r.moves} moved, ${r.yields} yields`
+                : 'Cycles: none, the machine was stopped (run it for a full test)',
+      `CPU in batches: ${(r.cpuShare * 100).toFixed(1)}%; worst batch late ${r.worstWakeLate} clocks; lowest lead ${r.lowestLead} clocks`,
+      `Ending a cycle: worst ${r.worstEnd} clocks of ${r.endMax}; late idles ${r.lateIdles}, late bytes ${r.lateLatches}`,
+      r.phi2Phase === null ? 'PHI2: not measured (stopped, or under 1 kHz)' : `PHI2: falls ${r.phi2Phase} clocks from its schedule`,
+      `Clocks: CPU ${r.cpuHz / 1e6} MHz, bus ${r.busHz / 1e6} MHz; PSRAM ${r.psram / 1048576} MB`,
+      r.sdReadMicros >= 0 ? `SD card: 4 KB of Storage.bin in ${r.sdReadMicros} \u00b5s` : `SD card: ${r.sd ? `Storage.bin ${r.sdReadMicros === -1 ? "couldn't be opened" : `is ${r.storageBytes.toLocaleString()} bytes`}` : 'none'}`,
+      `loop(): longest pass ${r.longestPass} \u00b5s`,
+      ...(r.problems.length ? r.problems.map((p) => `Problem: ${p}.`) : ['Problems: none']),
+    ].join('\n')
+    say(r.problems.length ? `Self test: ${r.problems.length} problem${r.problems.length === 1 ? '' : 's'}, below.` : 'Self test: no problems.', r.problems.length > 0)
+  })
   on('save-cart', () => act('save', 'The cart’s data is saved.'))
   on('unload-cart', () => act('unload', 'The cart is unloaded, its data saved.'))
   on('network-off', () => {

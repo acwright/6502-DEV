@@ -20,6 +20,10 @@
 //   --pins              run through the pin code and the model of the board
 //   --late SEED         with --pins: late where the Teensy can be, at random
 //   --report            with --pins: the model's counts at the end
+//   --via               with --pins or --serve: a 65C22 at IO 6 on the bus, as the
+//                       GPIO Card is with its stand-in switched off
+//   --memory-card ROM   with --pins or --serve: the COB Memory Card on the bus, its
+//                       EEPROM holding ROM (an image for $8000-$FFFF)
 //
 // Or, as the board, until Ctrl-C:
 //   devsim --sd FOLDER --serve PORTS [--fast] [--late SEED] [--net PORT] [--net-delay MS]
@@ -69,6 +73,7 @@
 #include "../lib/control/Firmware.h"
 #include "DevsimBus.h"
 #include "board/DevBoard.h"
+#include "board/IOCard.h"
 #include "cards/SID.h"
 #include "cards/TMS9918A.h"
 #include "png.h"
@@ -82,6 +87,29 @@ static DevBoard board;
 static BusRunner *runner = nullptr;   // with --pins
 static TMS9918A video;
 static SID sound;
+static GPIOCard via;              // --via
+static IOCard viaCard(via);
+static MemoryCard memoryCard;     // --memory-card
+
+// The cards on the board's far side, for --pins and --serve.
+static void fitBoard(bool withVia, const char *memoryRom) {
+  board.slots[SLOT_SOUND] = &sound;
+  board.slots[SLOT_VIDEO] = &video;
+  if (withVia) board.slots[SLOT_GPIO] = &viaCard;
+  if (memoryRom) {
+    FILE *f = fopen(memoryRom, "rb");
+    if (!f) {
+      fprintf(stderr, "devsim: the Memory Card's ROM image isn't there: %s\n", memoryRom);
+      exit(1);
+    }
+    memset(memoryCard.rom, 0xFF, sizeof(memoryCard.rom));
+    const size_t n = fread(memoryCard.rom, 1, sizeof(memoryCard.rom), f);
+    fclose(f);
+    if (n < sizeof(memoryCard.rom)) memmove(memoryCard.rom + sizeof(memoryCard.rom) - n, memoryCard.rom, n);   // a short image ends at $FFFF
+    memset(memoryCard.ram, 0, sizeof(memoryCard.ram));
+    board.memory = &memoryCard;
+  }
+}
 static bool echo = false;
 static std::string serialText;   // everything the Serial Card has sent
 static uint64_t limit = 30000000;
@@ -286,6 +314,8 @@ int main(int argc, char **argv) {
   uint32_t lateSeed = 0;
   const char *servePorts = nullptr;
   uint16_t netPort = 0;
+  bool withVia = false;
+  const char *memoryRom = nullptr;
 
   // Options first, wherever they are
   for (int i = 1; i < argc; i++) {
@@ -304,6 +334,8 @@ int main(int argc, char **argv) {
     else if (!strcmp(a, "--fast")) fast = true;
     else if (!strcmp(a, "--net") && hasValue) netPort = (uint16_t)strtoul(argv[++i], nullptr, 0);
     else if (!strcmp(a, "--net-delay") && hasValue) hal_mac_net_delay((uint32_t)strtoul(argv[++i], nullptr, 0));
+    else if (!strcmp(a, "--via")) withVia = true;
+    else if (!strcmp(a, "--memory-card") && hasValue) memoryRom = argv[++i];
   }
   if (sd == nullptr) fail("--sd FOLDER is needed", nullptr);
   hal_mac_set_sd(sd);
@@ -315,8 +347,7 @@ int main(int argc, char **argv) {
   machine->setFrequency(frequency);
   if (servePorts) {
     busUseHardware(&board);
-    board.slots[SLOT_SOUND] = &sound;
-    board.slots[SLOT_VIDEO] = &video;
+    fitBoard(withVia, memoryRom);
     if (lateSeed) {
       board.lateness(lateSeed, 400, 4, 50);
       board.jitterCycle = 60;
@@ -326,8 +357,7 @@ int main(int argc, char **argv) {
   if (pins) {
     busUseHardware(&board);
     board.frequency = frequency;
-    board.slots[SLOT_SOUND] = &sound;
-    board.slots[SLOT_VIDEO] = &video;
+    fitBoard(withVia, memoryRom);
     if (lateSeed) {
       board.lateness(lateSeed, 400, 4, 50);
       board.jitterCycle = 60;
@@ -351,9 +381,9 @@ int main(int argc, char **argv) {
     const char *a = argv[i];
     const char *value = i + 1 < argc ? argv[i + 1] : nullptr;
     if (!strcmp(a, "--sd") || !strcmp(a, "--psram") || !strcmp(a, "--clock") || !strcmp(a, "--frequency") ||
-        !strcmp(a, "--off") || !strcmp(a, "--late")) {
+        !strcmp(a, "--off") || !strcmp(a, "--late") || !strcmp(a, "--memory-card") || !strcmp(a, "--net") || !strcmp(a, "--net-delay")) {
       i++;
-    } else if (!strcmp(a, "--echo") || !strcmp(a, "--pins") || !strcmp(a, "--report")) {
+    } else if (!strcmp(a, "--echo") || !strcmp(a, "--pins") || !strcmp(a, "--report") || !strcmp(a, "--via")) {
     } else if (!strcmp(a, "--rom") && value) {
       if (!machine->loadROM(value)) fail("the ROM didn't load", value);
       i++;

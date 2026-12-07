@@ -1,8 +1,8 @@
 # DB Controller
 
-**Not yet run on a DEV Board.** This is the DEV Board's next firmware, being written. Until it has run on a
-board, the DEV Board runs [`DB Emulator`](../DB%20Emulator/README.md), and that is the firmware to build and
-flash.
+**Not yet tested with cards on the bus.** This is the DEV Board's next firmware. It has run on a DEV Board's Teensy,
+with nothing on the bus, and the bench tests with cards come next ([`bench/`](bench/README.md)). Until they pass,
+the DEV Board runs [`DB Emulator`](../DB%20Emulator/README.md), and that is the firmware to build and flash.
 
 ## What it will be
 
@@ -39,7 +39,10 @@ Emulator's cards, changed only in what they touch outside the machine:
 
 **The hardware layer,** in [`lib/hal/hal.h`](lib/hal/hal.h): the one place the firmware touches the Teensy. Its
 Mac version, in `lib/hal/mac/`, puts the SD card in a folder, so the machine is tested on a desktop computer as
-it is.
+it is. The Teensy's, in `lib/hal/teensy/`, is the SD card (SdFat, through Teensy's SD), the three USB serial ports,
+the clock chip, PSRAM on either footprint, the USB keyboard and joysticks (USBHost_t36), the DEV Board's four
+buttons, and the network (QNEthernet, with mDNS: the board answers as `6502.local`). Its `startup.cpp` drives
+`RESB` and `PHI2` low within milliseconds of power-on, before the Teensy's start-up waits for USB.
 
 The RAM Card's size is found at start-up, with no build setting: 512 KB in the PSRAM chip when there is one,
 on either of the Teensy's two footprints, and 32 KB in the Teensy's own RAM when there isn't.
@@ -55,7 +58,12 @@ core, and slow clocks down to 1 Hz never hold the Teensy up.
 figures come from a run on a Teensy and are still to be checked with a scope on a board.
 
 The code touches the Teensy only through [`bus_hw.h`](lib/bus/bus_hw.h): a handful of register reads and writes
-and the two timers. On the Mac those go to **a model of the DEV Board,** in
+and the two timers; on the Teensy, [`lib/bus/teensy/`](lib/bus/teensy/bus_hw_teensy.h). `PHI2` is QuadTimer 2 on
+pin 13, exact at every speed in the list: below about 1,145 Hz two of its channels count together. The bus's
+outputs are written with each port's set and clear registers, so other pins on the same ports keep their levels.
+The core runs ahead in batches from the PIT's own interrupt vector, at the highest priority. If it ever falls more
+than 50 ms behind `PHI2` (a long change from the menu, say), it goes on from the period under way, the periods
+between idle, as `RDY` would hold a CPU. On the Mac those go to **a model of the DEV Board,** in
 [`devsim/board/`](devsim/board/DevBoard.h): the Teensy's pins, the five level shifters as the schematic wires
 them, `PHI2`, and cards on the far side. The model checks every rule of the bus as the code runs, such as the
 Teensy and the data bus's level shifter never driving the same pins, the address never changing while `PHI2` is
@@ -90,6 +98,29 @@ the registers and the last bus cycle, the files, memory, the cycle log and the I
 asks for the state once a second while it is in view, and a browser keeps its copy until the firmware changes. After
 changing `page.html`, run `html/build.py`; the tests fail while `page.c` is out of date.
 
+## On the DEV Board
+
+```
+pio run -e devboard -t upload       # the firmware, with the network
+pio run -e devboard_nonet           # the same, built without it
+```
+
+`main.cpp` in [`src/`](src/main.cpp) starts the pins, the SD card, USB host and the buttons, then the machine; the
+batches run from the PIT's interrupt, and `loop()` is everything else. The bus cycle's code is in the Teensy's
+instruction memory and the machine in its data memory; the command layer, which only `loop()` touches, is in
+RAM2. QNEthernet is pinned at 0.37.0. Built 2026-12-07: with the network, 281 KB of flash for code and 57 KB for
+data, RAM1 155 KB of variables and 276 KB of code (74 KB free for the stack); without it, 160 KB and 20 KB.
+
+**The board's buttons** are the menu's keys: Run/Stop (`R`), Step (`S`), Clock (`-`, one speed slower, round
+from 1 Hz to 1 MHz) and Reset (`T`). They print on the menu port as the keys do.
+
+**`selftest`** measures the board for a second: the share of the CPU the core and the bus take, how late the
+batches were woken, the core's lowest lead on `PHI2`, the longest end of a cycle, where `PHI2` falls against its
+schedule, the CPU and bus clocks, PSRAM, the SD card and `Storage.bin`, and the longest pass of `loop()`, with
+each problem it finds as a sentence. On the DEV Board's own Teensy with nothing on the bus (2026-12-07): 1 MHz
+held, nothing moved, the core 3,000 clocks ahead at least, `PHI2` within 21 clocks of its schedule, the core and
+the bus 77–81% of the CPU.
+
 ## Controlling it
 
 The Teensy shows the computer three USB serial ports:
@@ -121,6 +152,7 @@ later (run, stop, a step, a change of clock) answers when it has.
 | Save the cart's data now | `V` | `save` | |
 | Read memory where that has no side effect: RAM, ROM, a cart | `D`; `[` and `]` page | `read ADDRESS [COUNT]` (1–256) | `bytes` in hexadecimal, `--` for the bus and the I/O windows |
 | RAM to `/Snapshots/` on the SD card | `P` | `snapshot` | `path` |
+| Measure the board for a second | `X` | `selftest` | `selftest`: the measures, and `problems`, each a sentence |
 | Upload a file to the SD card | `L`: the folder, the name, then XMODEM from the terminal | `upload SIZE CRC32 PATH`, `data OFFSET HEX [CRC32]` (up to 256 bytes a line, in order), `end`; `cancel` | `received`; `size` |
 | The network: its address, or turn it on or off | `F` shows it; `N` turns it on or off | `network`, `network on\|off` | `network`: `on`, `listening`, `address`, `port`, and the requests `answered`, `refused` and `dropped` (`null` in a build without the network) |
 
@@ -167,8 +199,9 @@ writes it to `PORTS/net`, where `devctl --net` finds it. `--net-delay MS` holds 
 ## The tests
 
 ```
-test/run.sh          # everything, about two and a half minutes
+test/run.sh          # everything, the Teensy builds too, about three minutes
 test/run.sh quick    # only what needs nothing from another repository
+test/run.sh sittings # the three bench sittings' scripts against devsim, about half an hour
 ```
 
 The full run reads 6502-EMULATOR (its CPU test suites, BIOS 1.8, a cart and its goldens) and 6502-ASM
@@ -181,7 +214,7 @@ python3. Each folder's `run.sh` names what it reads and how to point it elsewher
 | `test/machine/` | every address, read and written, under every combination of the switches, with and without a cart; `RDY` holding only a cycle on the bus; `IRQB`, `NMIB` and `RESB`; the RTC Card keeping the clock chip's time at any clock speed, and writing a time it is given back to the chip |
 | `test/storage/` | the Storage Card against a real card's behaviour, and its busy handshake with the main loop |
 | [`test/cart/`](test/cart/README.md) | the cart against the Flash Cart contract's shared fixtures |
-| `test/bus/` | the pin code against the model of the board. Each program runs twice, through the pins and with the cards called directly, and must end the same: every kind of access with the RAM switched off and the COB Memory Card on the bus, a 65C22 (the GPIO Card's) and its timer, a card holding `RDY`, the SID, interrupts from the cards, a reset, Run, Stop and Step at random moments, and clocks from 1 MHz to 1 Hz. The code is made late wherever the Teensy can be late, at random and then at every such point in turn. Then each rule is broken on purpose, 24 ways, and each must be caught. `run.sh whole` runs Klaus Dormann's functional test to its end with the RAM switched off, every cycle on the bus |
+| `test/bus/` | the pin code against the model of the board. Each program runs twice, through the pins and with the cards called directly, and must end the same: every kind of access with the RAM switched off and the COB Memory Card on the bus, a 65C22 (the GPIO Card's) and its timer, a card holding `RDY`, the SID, interrupts from the cards, a reset, Run, Stop and Step at random moments, and clocks from 1 MHz to 1 Hz. The code is made late wherever the Teensy can be late, at random and then at every such point in turn. A core slower than `PHI2` must catch up by moving to the period under way, and learn how long a cycle's end takes, with every rule kept. Then each rule is broken on purpose, 26 ways, and each must be caught. `run.sh whole` runs Klaus Dormann's functional test to its end with the RAM switched off, every cycle on the bus |
 | `test/control/` | the commands, the settings file, uploads (good, short, out of order, the wrong CRC, the wrong place), the XMODEM receiver, the menu's keys and every agent command; then, in the full run, every agent command again against `devsim --serve` through the bench tools' own client, BASIC typed on the console, and an upload through the menu by XMODEM |
 | `test/net/` | the network's request parser, with good requests, every refusal, every request cut off at every byte, and 600,000 random and mangled ones, under the address and undefined-behaviour sanitizers; then the server through real sockets with the computer running behind it: every command, every refusal, requests too slow, silent, dripped a byte at a time, cut off, reset, two in one, answers not read, several clients at once, the network turned off and on from each port, a late address, and no connection left open. Then each rule is broken on purpose, 15 ways, and each must be caught. The page is sent whole from its built-in copy, across many passes, a browser's copy is answered 304, and a browser that stops reading is dropped. `run.sh full` runs every agent command over the network against `devsim`, and the page in headless Chrome (`page.mjs`): every control, checked against what the agent port then says; an upload byte for byte; only grays and Bebas Neue; a reload answered 304; the network turned off from the page and back. `run.sh stability` is the stability check before the board: 100,000 commands from four clients, each answer checked, with clients misbehaving meanwhile and the page open in two browsers, the agent port and BASIC answering throughout, the clock at 1 MHz, and devsim's memory and open files the same at the end |
 | `test/video/` | `devsim`'s TMS9918A against 6502-EMULATOR's goldens, every pixel, and its sprites against the emulator's model in 40 random scenes |
@@ -191,4 +224,6 @@ python3. Each folder's `run.sh` names what it reads and how to point it elsewher
 
 MIT, in [`LICENSE`](LICENSE). Klaus Dormann's interrupt test, translated for the tests in
 `test/cpu/programs/`, keeps its own licence, the GPL-3.0, and is not part of the firmware. The page carries Bebas
-Neue by Dharma Type, under the SIL Open Font License 1.1, in [`html/OFL.txt`](html/OFL.txt).
+Neue by Dharma Type, under the SIL Open Font License 1.1, in [`html/OFL.txt`](html/OFL.txt). The firmware built with
+the network includes QNEthernet, under the AGPL-3.0-or-later: that build goes out under the AGPL's terms, its
+source public, as this repository is; `devboard_nonet` doesn't include it.

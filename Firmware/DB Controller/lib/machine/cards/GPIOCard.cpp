@@ -16,6 +16,7 @@ GPIOCard::GPIOCard() {
 }
 
 void GPIOCard::reset() {
+  attachmentsDirty = true;
   // Reset all VIA registers
   regORB = 0x00;
   regORA = 0x00;
@@ -61,6 +62,7 @@ void GPIOCard::reset() {
 }
 
 uint8_t GPIOCard::read(uint16_t address) {
+  attachmentsDirty = true;
   uint8_t reg = address & 0x0F;
   uint8_t value = 0x00;
   
@@ -161,6 +163,7 @@ uint8_t GPIOCard::read(uint16_t address) {
 }
 
 void GPIOCard::write(uint16_t address, uint8_t value) {
+  attachmentsDirty = true;
   uint8_t reg = address & 0x0F;
   
   switch (reg) {
@@ -291,14 +294,18 @@ uint8_t GPIOCard::tick(uint32_t /*cpuFrequency*/) {
     }
   }
   
-  // Check for attachment interrupts (no tick — attachments are event-driven)
-  for (uint8_t i = 0; i < portA_attachmentCount; i++) {
-    if (portA_attachments[i]->hasCA1Interrupt()) setIRQFlag(IRQ_CA1);
-    if (portA_attachments[i]->hasCA2Interrupt()) setIRQFlag(IRQ_CA2);
-  }
-  for (uint8_t i = 0; i < portB_attachmentCount; i++) {
-    if (portB_attachments[i]->hasCB1Interrupt()) setIRQFlag(IRQ_CB1);
-    if (portB_attachments[i]->hasCB2Interrupt()) setIRQFlag(IRQ_CB2);
+  // Check for attachment interrupts (no tick — attachments are event-driven),
+  // once something may have changed them.
+  if (attachmentsDirty) {
+    attachmentsDirty = false;
+    for (uint8_t i = 0; i < portA_attachmentCount; i++) {
+      if (portA_attachments[i]->hasCA1Interrupt()) setIRQFlag(IRQ_CA1);
+      if (portA_attachments[i]->hasCA2Interrupt()) setIRQFlag(IRQ_CA2);
+    }
+    for (uint8_t i = 0; i < portB_attachmentCount; i++) {
+      if (portB_attachments[i]->hasCB1Interrupt()) setIRQFlag(IRQ_CB1);
+      if (portB_attachments[i]->hasCB2Interrupt()) setIRQFlag(IRQ_CB2);
+    }
   }
   
   // Return IRQ status (bit 7 of IFR)

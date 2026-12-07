@@ -73,6 +73,20 @@ class BusRunner {
     // to be woken at.
     uint32_t batch();
 
+    // loop()'s changes to the machine (a reset, a load, the switches) are made
+    // between batches: lock() masks them, once no access is left on the bus,
+    // so PHI2 never clocks one twice while they wait. It waits for that at most
+    // a period or two of PHI2; the machine falls behind while locked, and its
+    // next external cycles move. unlock() lets the batches go on.
+    void lock();
+    void unlock();
+
+    // Where PHI2 falls, against the schedule: the cycle counter at a fall, less
+    // the start of its period, in CPU clocks (0 is on time). For selftest;
+    // waits for a fall at most 2 ms with interrupts off. INT32_MIN if PHI2
+    // isn't running, or is slower than 1 kHz.
+    int32_t phi2Phase();
+
     // The PHI2 period the core's next cycle goes on.
     uint32_t nextPeriod() const { return B; }
 
@@ -84,6 +98,21 @@ class BusRunner {
     uint64_t lateLatches = 0;   // a byte taken after PHI2 fell: the same
     uint64_t batches = 0;
     uint64_t yields = 0;        // batches ended to give loop() its turn
+    // For selftest, cleared by clearWorst(): the clocks spent in batches, the
+    // latest a batch began after the time it asked for, the core's lowest lead
+    // on PHI2 at an internal cycle (negative: behind, as after a yield), and
+    // the longest from an external byte to the next decision about the bus,
+    // which BUS_END_MAX must cover.
+    uint64_t busyClocks = 0;
+    uint32_t worstWakeLate = 0;
+    int32_t lowestLead = INT32_MAX;
+    uint32_t worstEnd = 0;
+    void clearWorst() { worstWakeLate = 0; lowestLead = INT32_MAX; worstEnd = 0; }
+    // What ending a cycle is allowed, learnt as it runs: BUS_END_MAX to start
+    // with, and a quarter more than the longest seen. An idle that a cycle's
+    // end could run past goes out first, so a slow core spaces back-to-back
+    // bus cycles out rather than leave an access on the bus as PHI2 rises.
+    uint32_t endBudget = BUS_END_MAX;
 
   private:
     Machine &machine;
@@ -114,6 +143,13 @@ class BusRunner {
     uint16_t onAddress = 0;
     uint8_t onCtrl = 0, onData = 0;
 
+    uint32_t wantedAt = 0;          // the time the last batch asked to be woken at
+    uint8_t lines = 0;              // IRQB and NMIB as last read, for internal cycles
+    uint8_t linesAge = 0;           // internal cycles since
+    uint32_t latchedAt = 0;         // when the last external byte was taken
+    volatile bool locked = false;
+
+    uint32_t batchInner();
     uint32_t start(uint32_t b) const { return t0 + P * b; }
     static int32_t until(uint32_t t) { return (int32_t)(t - busNow()); }
     uint32_t wake(uint32_t t) const;

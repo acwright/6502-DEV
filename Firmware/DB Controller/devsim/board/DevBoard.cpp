@@ -465,6 +465,11 @@ void DevBoard::traceMove(uint32_t from, uint32_t to, uint8_t why) {
     fault(RULE_MOVE, "a move from period %u to %u", from, to);
     return;
   }
+  if (why == BUS_MOVE_BEHIND) {   // to the period under way, from one long gone
+    if (T - startOf(from) <= BUS_BEHIND_MAX) fault(RULE_MOVE, "a catch-up move from period %u, only %llu clocks behind", from, (unsigned long long)(T - startOf(from)));
+    else if (startOf(to) > T || T - startOf(to) >= P) fault(RULE_MOVE, "a catch-up move to period %u, not the one under way", to);
+    return;
+  }
   // The deadline the pin code says it missed, in each period.
   uint32_t offset = why == BUS_MOVE_ADDRESS ? busAddrBy(P) : why == BUS_MOVE_HELD ? busLatchAt(P) : P / 2 - BUS_STOP_SETUP;
   const uint64_t missed = startOf(from) + offset, made = startOf(to) + offset, before = startOf(to - 1) + offset;

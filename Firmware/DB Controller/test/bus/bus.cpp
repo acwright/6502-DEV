@@ -709,8 +709,43 @@ static void testKlaus(const char *suites, bool whole) {
          (unsigned long long)run.runner.moves, (unsigned long long)run.runner.yields);
 }
 
+// A core slower than PHI2 (1,000 clocks a cycle against 600), as the first
+// Teensy build was: it falls behind, and each time it is BUS_BEHIND_MAX behind
+// it moves to the period under way, the periods between idle. Every rule
+// holds and the program ends as the reference does; without the catch-up the
+// counter's arithmetic turned 3.6 s behind into ahead, and the core slept.
+static const Program MIX_INTERNAL = { "mix, every access internal", configWith(true, true), false, false, false, false, -1, 0, nullptr, loadMixInRam };
+
+static void testSlowCore() {
+  printf("A core slower than PHI2:\n");
+  for (int which = 0; which < 6; which++) {
+  const Program &p = which < 3 ? MIX_ON_CARD : MIX_INTERNAL;
+  const uint64_t cycles = 300000;
+  const State ref = reference(p, cycles);
+  const uint32_t seed = which % 3;
+  {
+    char what[120];
+    snprintf(what, sizeof(what), "%s, the core 1,000 clocks a cycle, seed %u", p.name, seed);
+    PinRun run(p);
+    run.board.costCycle = 1000;
+    if (seed) run.board.lateness(seed, 400, 4, 50);
+    run.run(cycles);
+    run.clean(what);
+    sameState(run.bench.state(), ref, what);
+    // 300,000 cycles 400 clocks slow is 120 million clocks behind, uncaught.
+    checks++;
+    if (run.runner.lowestLead < -(int32_t)(BUS_BEHIND_MAX + 1000000)) {
+      failures++;
+      printf("FAIL: %s: the core fell %d clocks behind PHI2; it can't have caught up\n", what, (int)-run.runner.lowestLead);
+    }
+    printf("  %-60s %7llu moved, at worst %d clocks behind\n", what, (unsigned long long)run.runner.moves, (int)-run.runner.lowestLead);
+  }
+  }
+}
+
 int main(int argc, char **argv) {
   testPrograms();
+  testSlowCore();
   testInterrupts();
   testReset();
   testRunStopStep();

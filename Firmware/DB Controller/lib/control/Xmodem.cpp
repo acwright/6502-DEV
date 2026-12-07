@@ -46,7 +46,7 @@ XmodemReceiver::Event XmodemReceiver::poll(uint32_t nowMs) {
     crc = tries < 10;   // after half a minute of 'C', ask for the checksum kind
     asked = nowMs;
     tries++;
-    send(crc ? 'C' : NAK);
+    send(crc ? (uint8_t)'C' : (uint8_t)NAK);
     return XM_WAITING;
   }
   if (have && nowMs - last > 1000) {   // a block that stopped half way
