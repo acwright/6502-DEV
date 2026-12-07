@@ -18,8 +18,8 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 - **Program:** `prove`, `soak-klaus`, `soak-bios`
 - **Result**, run by run in order:
   - `prove` ×1: clean
-  - `soak-klaus` ×1: clean
-  - `soak-bios` ×1: clean
+  - `soak-klaus` ×2: clean, clean
+  - `soak-bios` ×2: clean, clean
 - **Log:** [`logs/2026-12-07-dbc-core/`](logs/2026-12-07-dbc-core/)
 - **Conclusion:** (to be written)
 

@@ -1,0 +1,3 @@
+22:50:16 soak: 30 min, klaus
+22:50:16 the sd rung, build 8d563682
+23:20:17 soak done: CLEAN. Klaus passes 11 functional + 10 extended, 0 failed, 0 lost; 0 resets; slow seconds 0; min rate 999986; longest loop() gap 3298 us; busiest 45.6%

@@ -1,0 +1,39 @@
+{
+  "clean": true,
+  "minutes": 30,
+  "workload": "bios",
+  "rung": "sd",
+  "romSource": "sd",
+  "sd": true,
+  "console": null,
+  "totals": {
+    "passes": [
+      0,
+      0
+    ],
+    "failures": 0,
+    "lost": 0,
+    "resets": {},
+    "safe": 0,
+    "silent": 0,
+    "sdMissing": 0
+  },
+  "resets": 0,
+  "last": {
+    "seconds": 1798,
+    "slowSeconds": 0,
+    "minRate": 999995,
+    "maxBusyPermille": 508,
+    "maxGapUs": 7525,
+    "noBatch": 0,
+    "moves": 20,
+    "warnings": 0,
+    "watchdogResets": 0,
+    "worstWakeLate": 564,
+    "lowestLead": -494,
+    "worstEnd": 0,
+    "hz": 1000000,
+    "workload": "bios"
+  },
+  "events": []
+}
