@@ -1,0 +1,34 @@
+{
+  "clean": true,
+  "minutes": 30,
+  "workload": "klaus",
+  "totals": {
+    "passes": [
+      11,
+      10
+    ],
+    "failures": 0,
+    "lost": 0,
+    "resets": {},
+    "safe": 0,
+    "silent": 0
+  },
+  "resets": 0,
+  "last": {
+    "seconds": 1778,
+    "slowSeconds": 0,
+    "minRate": 999989,
+    "maxBusyPermille": 457,
+    "maxGapUs": 947,
+    "noBatch": 0,
+    "moves": 0,
+    "warnings": 0,
+    "watchdogResets": 0,
+    "worstWakeLate": 580,
+    "lowestLead": -58,
+    "worstEnd": 0,
+    "hz": 1000000,
+    "workload": "klaus"
+  },
+  "events": []
+}

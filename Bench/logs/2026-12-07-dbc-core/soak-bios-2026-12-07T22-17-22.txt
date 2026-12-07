@@ -1,0 +1,2 @@
+22:17:22 soak: 30 min, bios
+22:47:22 soak done: CLEAN. Klaus passes 0 functional + 0 extended, 0 failed, 0 lost; 0 resets; slow seconds 0; min rate 999996; longest loop() gap 204 us; busiest 50.8%

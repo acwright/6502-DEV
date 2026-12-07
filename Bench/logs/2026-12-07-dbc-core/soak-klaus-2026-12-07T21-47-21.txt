@@ -1,0 +1,2 @@
+21:47:21 soak: 30 min, klaus
+22:17:22 soak done: CLEAN. Klaus passes 11 functional + 10 extended, 0 failed, 0 lost; 0 resets; slow seconds 0; min rate 999989; longest loop() gap 947 us; busiest 45.7%
