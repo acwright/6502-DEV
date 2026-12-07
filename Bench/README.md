@@ -5,6 +5,8 @@ The DEV's bench record: every bench session on the DEV, what it ran on, what it 
 - **[LOG.md](LOG.md):** the running log, newest first, one entry per session, and a pointer to each session on
   another machine that used a board from this repository.
 - **`logs/<date>-<label>/`:** each session's raw logs and summaries, as the tools wrote them. None yet.
+- **`tools/scope/`:** `rigol.py`, the scope's client, over USB or the network. The DS1000Z's USB needs it: PyVISA's
+  and python-usbtmc's USB clients stall on its replies. Run it with `~/.venvs/scope/bin/python`, which has pyusb.
 
 ## What a log entry holds
 
