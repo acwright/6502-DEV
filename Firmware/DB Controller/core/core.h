@@ -37,6 +37,16 @@
  *                     BLOAD and BSAVE reach the SD card through them, so its
  *                     soaks are the BIOS's, with storage used
  *                     (bench/core.mjs soak --workload storage)
+ *   devboard_core_usbhost  rung 6, USB host added too (DBC_CORE_USBHOST): begun
+ *                     as the release begins it, its work done every pass and
+ *                     the keyboard's and joysticks' events given to the GPIO
+ *                     Card as the release does (lib/hal/teensy/hal_usbhost_teensy.cpp)
+ *   devboard_core_net  rung 7, the network added too (DBC_CORE_NET): QNEthernet
+ *                     begun on the first pass, polled every pass, listening on
+ *                     port 80 once it has an address, and connections taken, as
+ *                     the release's NetServer does (lib/hal/teensy/hal_net_teensy.cpp),
+ *                     last in the pass; but taken and closed, with no command
+ *                     layer behind them yet
  */
 #ifndef _CORE_H
 #define _CORE_H
@@ -105,6 +115,10 @@ uint32_t coreConsole(char *out, uint32_t size);
 uint32_t coreConsoleTotal();
 bool coreType(const char *text);
 extern uint32_t coreServiceMaxUs;   // the longest machine.service() pass, us
+#endif
+#ifdef DBC_CORE_NET
+uint32_t coreNetAddress();          // IPv4 as 0xaabbccdd, 0 without one
+const char *coreNetState();         // "off", "no hardware", "started", "listening"
 #endif
 
 // The agent: a line in, a line of JSON out, on the USB serial port.

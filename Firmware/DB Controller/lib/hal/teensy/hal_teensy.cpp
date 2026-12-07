@@ -1,10 +1,9 @@
-// hal_teensy.cpp: hal.h on the Teensy 4.1, but for the SD card (hal_sd_teensy.cpp).
-// With those two, startup.cpp and src/main.cpp, the only files of the firmware's
-// that include Arduino's headers or a library's. Called from loop() and setup(),
-// never from a batch.
+// hal_teensy.cpp: hal.h on the Teensy 4.1, but for the SD card (hal_sd_teensy.cpp),
+// USB host (hal_usbhost_teensy.cpp) and the network (hal_net_teensy.cpp). With
+// those, startup.cpp and src/main.cpp, the only files of the firmware's that
+// include Arduino's headers or a library's. Called from loop() and setup(), never
+// from a batch.
 #include <Arduino.h>
-#include <USBHost_t36.h>
-#include <atomic>
 #include <string.h>
 
 #include "../hal.h"
@@ -84,66 +83,6 @@ uint32_t hal_micros(void) { return micros(); }
 uint32_t hal_cpu_hz(void) { return F_CPU_ACTUAL; }
 uint32_t hal_bus_hz(void) { return F_BUS_ACTUAL; }
 
-//
-// The USB keyboard and joysticks (USB host), for the GPIO Card: as the DB
-// Emulator read them. The keyboard's callbacks come from USB host's
-// interrupt; a ring takes them to loop().
-//
-
-static USBHost usb;
-static USBHub hub1(usb), hub2(usb);
-static KeyboardController keyboard(usb);
-static JoystickController joystick(usb);
-
-struct HalEvent { uint8_t kind, value; };
-static HalEvent ring[64];
-static std::atomic<uint8_t> ringHead{0}, ringTail{0};
-
-static void pushEvent(uint8_t kind, uint8_t value) {
-  const uint8_t h = ringHead.load(std::memory_order_relaxed);
-  if ((uint8_t)(h - ringTail.load(std::memory_order_acquire)) >= 64) return;
-  ring[h & 63] = {kind, value};
-  ringHead.store((uint8_t)(h + 1), std::memory_order_release);
-}
-
-// USBHost_t36 gives the modifiers as 0x67-0x6E; the GPIO Card wants their
-// HID codes, 0xE0-0xE7.
-static uint8_t hidCode(uint8_t keycode) { return keycode >= 0x67 && keycode <= 0x6E ? (uint8_t)(keycode - 0x67 + 0xE0) : keycode; }
-static void onKeyDown(uint8_t keycode) { pushEvent(0 /* INPUT_KEY_DOWN */, hidCode(keycode)); }
-static void onKeyUp(uint8_t keycode) { pushEvent(1 /* INPUT_KEY_UP */, hidCode(keycode)); }
-
-// An Xbox controller as the DB joystick: bits A, B, X, Y, up, down, left,
-// right, from the buttons and the left stick or the D-pad.
-static void readJoystick() {
-  if (!joystick.available()) return;
-  const uint32_t buttons = joystick.getButtons();
-  if (joystick.joystickType() == JoystickController::XBOX360 || joystick.joystickType() == JoystickController::XBOXONE) {
-    uint8_t b = (uint8_t)(buttons & 0x0F);
-    const int x = joystick.getAxis(0), y = joystick.getAxis(1);
-    const int t = 128;
-    if ((buttons & 0x0100) || y < -t) b |= 0x10;
-    if ((buttons & 0x0200) || y > t) b |= 0x20;
-    if ((buttons & 0x0400) || x < -t) b |= 0x40;
-    if ((buttons & 0x0800) || x > t) b |= 0x80;
-    pushEvent(2 /* INPUT_JOYSTICK */, b);
-  }
-  joystick.joystickDataClear();
-}
-
-void hal_teensy_usb_begin() {
-  usb.begin();
-  keyboard.attachRawPress(onKeyDown);
-  keyboard.attachRawRelease(onKeyUp);
-}
-
-bool hal_input_next(uint8_t *kind, uint8_t *value) {
-  const uint8_t t = ringTail.load(std::memory_order_relaxed);
-  if (t == ringHead.load(std::memory_order_acquire)) return false;
-  *kind = ring[t & 63].kind;
-  *value = ring[t & 63].value;
-  ringTail.store((uint8_t)(t + 1), std::memory_order_release);
-  return true;
-}
 
 #ifdef DBC_BUSLOG
 extern volatile uint8_t dbcStage;
@@ -163,9 +102,8 @@ void hal_poll(void) {
   if (dbcUsbHostOff) return;
 #endif
   HAL_STAGE(2);
-  usb.Task();
+  hal_teensy_usb_task();
   HAL_STAGE(3);
-  readJoystick();
 }
 
 //
@@ -196,102 +134,3 @@ uint8_t hal_buttons(void) {
   buttonStable = now;
   return pressed;
 }
-
-//
-// The network: QNEthernet, its calls none that wait. In a build without the
-// network, there's no hardware.
-//
-
-#ifdef DBC_NET
-#include <QNEthernet.h>
-using namespace qindesign::network;
-
-static EthernetServer server;
-static bool listening = false;
-static EthernetClient clients[HAL_NET_CONNECTIONS];
-static bool clientInUse[HAL_NET_CONNECTIONS];
-
-bool hal_net_begin(void) {
-  Ethernet.setHostname("6502");
-  if (!Ethernet.begin()) return false;                  // DHCP started, not waited for
-  if (Ethernet.hardwareStatus() == EthernetNoHardware) return false;
-  MDNS.begin("6502");                                   // 6502.local
-  MDNS.addService("_http", "_tcp", 80);
-  return true;
-}
-
-void hal_net_poll(void) { Ethernet.loop(); }
-
-uint32_t hal_net_address(void) {
-  if (!Ethernet.linkState()) return 0;
-  const IPAddress ip = Ethernet.localIP();
-  return ((uint32_t)ip[0] << 24) | ((uint32_t)ip[1] << 16) | ((uint32_t)ip[2] << 8) | ip[3];
-}
-
-uint16_t hal_net_listen(uint16_t port) {
-  if (!listening) listening = server.begin(port);
-  return listening ? port : 0;
-}
-
-void hal_net_unlisten(void) {
-  if (listening) server.end();
-  listening = false;
-}
-
-int hal_net_accept(void) {
-  if (!listening) return -1;
-  int c = 0;
-  while (c < HAL_NET_CONNECTIONS && clientInUse[c]) c++;
-  if (c == HAL_NET_CONNECTIONS) return -1;
-  EthernetClient client = server.accept();
-  if (!client) return -1;
-  clients[c] = client;
-  clientInUse[c] = true;
-  return c;
-}
-
-static bool valid(int c) { return c >= 0 && c < HAL_NET_CONNECTIONS && clientInUse[c]; }
-
-int32_t hal_net_read(int c, uint8_t *buffer, uint32_t length) {
-  if (!valid(c)) return -1;
-  const int ready = clients[c].available();
-  if (ready <= 0) return clients[c].connected() ? 0 : -1;
-  const int n = clients[c].read(buffer, (size_t)ready < length ? (size_t)ready : length);
-  return n < 0 ? -1 : n;
-}
-
-int32_t hal_net_write(int c, const uint8_t *buffer, uint32_t length) {
-  if (!valid(c)) return -1;
-  if (!clients[c].connected()) return -1;
-  const int room = clients[c].availableForWrite();
-  if (room <= 0) return 0;
-  const size_t n = clients[c].write(buffer, (size_t)room < length ? (size_t)room : length);
-  clients[c].flush();
-  return (int32_t)n;
-}
-
-void hal_net_shutdown(int c) {
-  if (valid(c)) clients[c].closeOutput();
-}
-
-void hal_net_close(int c) {
-  if (!valid(c)) return;
-  clients[c].close();                                   // never stop(), which waits
-  clients[c] = EthernetClient();
-  clientInUse[c] = false;
-}
-
-#else
-
-bool hal_net_begin(void) { return false; }
-void hal_net_poll(void) {}
-uint32_t hal_net_address(void) { return 0; }
-uint16_t hal_net_listen(uint16_t) { return 0; }
-void hal_net_unlisten(void) {}
-int hal_net_accept(void) { return -1; }
-int32_t hal_net_read(int, uint8_t *, uint32_t) { return -1; }
-int32_t hal_net_write(int, const uint8_t *, uint32_t) { return -1; }
-void hal_net_shutdown(int) {}
-void hal_net_close(int) {}
-
-#endif

@@ -176,7 +176,14 @@ static void info() {
   add(",\"srcScr\":%lu,\"uptimeMs\":%lu,\"cyccnt\":%lu,\"workload\":\"%s\",\"loading\":%s,\"running\":%s,\"hz\":%lu,",
       (unsigned long)SRC_SCR, (unsigned long)millis(), (unsigned long)ARM_DWT_CYCCNT, workloadName(coreWorkload()),
       coreLoading() ? "true" : "false", runner.stopped() ? "false" : "true", (unsigned long)coreFrequency());
-#if defined(DBC_CORE_CARDS)
+#if defined(DBC_CORE_NET)
+  add("\"rung\":\"net\",\"sd\":%s,\"console\":%lu,\"serviceMaxUs\":%lu,\"net\":\"%s\",\"netAddress\":%lu,",
+      hal_sd_present() ? "true" : "false", (unsigned long)coreConsoleTotal(), (unsigned long)coreServiceMaxUs, coreNetState(),
+      (unsigned long)coreNetAddress());
+#elif defined(DBC_CORE_USBHOST)
+  add("\"rung\":\"usbhost\",\"sd\":%s,\"console\":%lu,\"serviceMaxUs\":%lu,", hal_sd_present() ? "true" : "false",
+      (unsigned long)coreConsoleTotal(), (unsigned long)coreServiceMaxUs);
+#elif defined(DBC_CORE_CARDS)
   add("\"rung\":\"cards\",\"sd\":%s,\"console\":%lu,\"serviceMaxUs\":%lu,", hal_sd_present() ? "true" : "false",
       (unsigned long)coreConsoleTotal(), (unsigned long)coreServiceMaxUs);
 #elif defined(DBC_CORE_SD)

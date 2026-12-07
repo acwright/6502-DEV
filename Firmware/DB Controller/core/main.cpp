@@ -127,6 +127,9 @@ static void startRung() {
   hal_teensy_sd_begin();
   guardRestore();
 #endif
+#ifdef DBC_CORE_USBHOST
+  hal_teensy_usb_begin();   // as the release's setup() does, after the SD card
+#endif
 #ifdef DBC_CORE_CARDS
   // The RAM Card's memory, and Storage.bin made if the card has none (about
   // half a minute for 256 MB): the watchdog lengthened to its longest, 127.5 s.
@@ -136,6 +139,37 @@ static void startRung() {
   guardRestore();
 #endif
 }
+
+#ifdef DBC_CORE_NET
+// The network, as the release's NetServer::pass() runs it, last in the pass.
+static bool netBegun = false, netListening = false, netNoHardware = false;
+static uint32_t netListenAt = 0, netAddress = 0;
+
+static void serviceNet() {
+  if (netBegun) hal_net_poll();
+  netAddress = netBegun ? hal_net_address() : 0;
+  if (!netBegun) {
+    if (netNoHardware) return;
+    if (!hal_net_begin()) {
+      netNoHardware = true;
+      return;
+    }
+    netBegun = true;
+    netListenAt = millis() - 1000;
+  }
+  if (!netListening) {
+    if (netAddress == 0 || millis() - netListenAt < 1000) return;
+    netListenAt = millis();
+    netListening = hal_net_listen(80) != 0;
+    return;
+  }
+  const int c = hal_net_accept();
+  if (c >= 0) hal_net_close(c);   // nothing served on this rung
+}
+
+uint32_t coreNetAddress() { return netAddress; }
+const char *coreNetState() { return netNoHardware ? "no hardware" : netListening ? "listening" : netBegun ? "started" : "off"; }
+#endif
 
 void coreSdPolling(bool on) { sdPolling = on; }
 bool coreSdPolling() { return sdPolling && rungStarted; }
@@ -460,6 +494,13 @@ void loop() {
     lastServiceUs = (ARM_DWT_CYCCNT - from) / (BUS_CPU_HZ / 1000000u);
     if (lastServiceUs > coreServiceMaxUs) coreServiceMaxUs = lastServiceUs;
     serviceConsole();
+#ifdef DBC_CORE_USBHOST
+    // USB host's work, and its keys and joystick moves to the GPIO Card, as
+    // the release's hal_poll() and Firmware::pass() do.
+    hal_teensy_usb_task();
+    uint8_t kind, value;
+    while (!machine.events.full() && hal_input_next(&kind, &value)) machine.events.push({kind, value});
+#endif
   }
 #elif defined(DBC_CORE_SD)
   if (coreSdPolling()) (void)hal_sd_present();   // every pass, as the release's Machine::service() asks; the card itself every 500 ms
@@ -468,4 +509,7 @@ void loop() {
   serviceWorkload();
   serviceSecond(now);
   agentPoll();
+#ifdef DBC_CORE_NET
+  if (rungStarted) serviceNet();   // last of all, as the release's net.pass()
+#endif
 }
