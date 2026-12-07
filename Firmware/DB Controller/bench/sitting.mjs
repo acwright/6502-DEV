@@ -20,7 +20,8 @@
 // Options: --yes answers every question "skipped" (a dry run); --address ADDR
 // is the board's network address (6502.local unless given); --banked-cart FILE
 // a banked cart to send (BankedDemo-512K is built from 6502-ASM when it's
-// there); --emulator DIR 6502-EMULATOR (for BIOS 1.8 and Wizards Lab with
+// there); --output-board: the video and the sound chip are on one board (the
+// VCS Output Board), fitted at the video step; --emulator DIR 6502-EMULATOR (for BIOS 1.8 and Wizards Lab with
 // --devsim, and the ROM file the checks compare against).
 //
 // With --devsim, devsim serves a fresh card with a 65C22 at IO 6 and the COB
@@ -58,6 +59,7 @@ if (![1, 2, 3].includes(SITTING)) {
 }
 const DEVSIM = flag('--devsim')
 const ASK_NOTHING = DEVSIM || flag('--yes')
+const OUTPUT_BOARD = flag('--output-board')
 const emulator = resolve(option('--emulator', process.env.EMULATOR ?? join(repo, '../../NodeJS/6502-EMULATOR')))
 const asmRepo = resolve(option('--asm', join(repo, '../../Assembly/6502-ASM')))
 const biosFile = join(emulator, 'src/renderer/public/roms/BIOS.bin')
@@ -145,7 +147,9 @@ async function doThen(instruction, onDevsim) {
 }
 
 // A power-off: on the board, by hand; on devsim, devsim stopped and started.
-async function powerCycle() {
+// The DEV Board has no power switch: its USB cable is its power, so the ports
+// close first and open again once it is back.
+async function powerCycle(work = 'Wait five seconds.') {
   closePorts()
   net?.close()
   net = null
@@ -154,11 +158,17 @@ async function powerCycle() {
     await sleep(500)
     await startDevsim()
   } else {
-    await doThen('Switch the DEV Board off, wait five seconds, and switch it on again.')
+    await doThen(`Unplug the DEV Board's USB cable, its power. ${work} Then plug it back in.`)
     for (let i = 0; i < 60 && !devPorts(); i++) await sleep(500)
   }
   await sleep(4000)   // the BIOS to its prompt
   openPorts()
+}
+// A card fitted or taken off: never with the power on. On devsim (its cards
+// are always there) and with --yes, nothing to do.
+async function fitCard(instruction) {
+  if (DEVSIM || ASK_NOTHING) return
+  await powerCycle(instruction)
 }
 
 // A switch changed and the machine reset, so the BIOS sets up what is in the
@@ -274,7 +284,7 @@ async function sitting1() {
     ask('Scope RWB against D0 at a write after a read, and RESB from power-on: low before anything else moves.', 'the scope'))
 
   await step('1.5', "GPIO Card (65C22) at IO 6, its stand-in off: every register 100,000 times, timer 1's count", async () => {
-    await doThen('Fit the GPIO Card at IO 6 on the Backplane.')
+    await fitCard('Fit the GPIO Card on the Backplane, its J2 shunt beside $9400 (IO 6).')
     let p
     try {
       await switchAndReset('gpio', 'bus')
@@ -287,7 +297,7 @@ async function sitting1() {
     return { status: ok ? 'pass' : 'fail', detail: `${passes} passes of 5 registers x 256 values, ${misses} read back wrong; timer 1 read 8 cycles apart 256 times, ${timing} not 8 (the last ${diff}); IFR $${ifr.toString(16)}` }
   })
   await step('1.6', 'Video card at IO 8: VRAM written and read back, the frame rate', async () => {
-    await doThen('Fit the VGA Card at IO 8.')
+    await fitCard(OUTPUT_BOARD ? 'Fit the VCS Output Board on the Backplane: J7 shunts beside $9800 (IO 7) and $9C00 (IO 8), J6 on IRQB, JP1 cut.' : 'Fit the VGA Card at IO 8.')
     if (!(await basicReady())) throw new Error('BASIC is not at its prompt')
     const p = await runProgram('dev-vdp', { timeoutMs: 120000, onStarted: true })
     const misses = p.at('misses', 2)
@@ -299,7 +309,7 @@ async function sitting1() {
     return { status: ok && picture?.status !== 'fail' ? 'pass' : 'fail', detail: `16 KB of VRAM, ${misses} bytes wrong; ${hz.toFixed(2)} frames a second${picture ? '; ' + picture.detail : ''}` }
   })
   await step('1.7', 'Sound card at IO 7: OSC3, and a scale by ear', async () => {
-    await doThen('Fit the Sound Card at IO 7, with an amplified speaker on its AUDIO jack.')
+    if (!OUTPUT_BOARD) await fitCard('Fit the Sound Card at IO 7, with an amplified speaker on its AUDIO jack.')
     if (!(await basicReady())) throw new Error('BASIC is not at its prompt')
     const p = await runProgram('dev-sid', { timeoutMs: 60000 })
     const changes = p.at('changes', 2)
@@ -308,7 +318,7 @@ async function sitting1() {
     return { status: ok ? 'pass' : 'fail', detail: `OSC3 moved ${changes} times in 256 reads; ${heard.detail}` }
   })
   await step('1.8', 'COB Memory Card: RAM off, ROM off, both', async () => {
-    await doThen('Fit the COB Memory Card, with the BIOS on its EEPROM.')
+    await fitCard('Fit the COB Memory Card, with the BIOS on its EEPROM.')
     const notes = []
     let errors = NaN, romOk = false
     try {
@@ -362,7 +372,7 @@ async function sitting1() {
     return { status: ok && scope.status !== 'fail' ? 'pass' : 'fail', detail: notes.join(', ') + (scope.detail ? '; ' + scope.detail : '') }
   })
   await step('1.11', `All the cards on the Backplane, the BIOS at its prompt, for ${MINUTES} minutes`, async () => {
-    await doThen('Fit every card: GPIO, VGA, Sound and Memory, with the stand-ins and RAM and ROM internal.')
+    await fitCard(`Fit every card: GPIO, ${OUTPUT_BOARD ? 'the VCS Output Board' : 'VGA, Sound'} and Memory.`)
     const until = Date.now() + MINUTES * 60000
     let rounds = 0, bad = 0
     while (Date.now() < until) {
@@ -550,7 +560,7 @@ async function sitting3() {
     return { status: ok ? 'pass' : 'fail', detail: notes.join('; ') }
   })
   await step('3.6', 'A stand-in switched off for a real card, the setting kept across a power-off', async () => {
-    await doThen('Fit the GPIO Card at IO 6.')
+    await fitCard('Fit the GPIO Card at IO 6.')
     await agent.must('switch gpio bus')
     await powerCycle()
     const kept = (await agent.must('switches')).switches.gpio === 'bus'
