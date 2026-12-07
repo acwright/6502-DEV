@@ -19,6 +19,15 @@ void hal_mac_set_psram(uint32_t bytes);
  * fixed clock still moves when hal_mac_advance_clock() says so. */
 void hal_mac_fix_clock(uint32_t unix_seconds);
 void hal_mac_advance_clock(uint32_t seconds);
+/* The three serial ports as pseudo-terminals, with links to them in `folder`
+ * named menu, console and agent, which a terminal or a script opens as it would
+ * the board's ports. False if they couldn't be made. Without it, the ports read
+ * nothing and take everything written. */
+bool hal_mac_open_ports(const char *folder);
+/* A test's own stand-in for a port, instead: reads come from `input`, writes go
+ * to `output`; either may be NULL. */
+typedef int32_t (*hal_mac_port_fn)(int port, uint8_t *buffer, uint32_t length);
+void hal_mac_hook_ports(hal_mac_port_fn input, hal_mac_port_fn output);
 
 #ifdef __cplusplus
 }

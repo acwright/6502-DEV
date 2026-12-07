@@ -21,6 +21,15 @@
 //   --late SEED         with --pins: late where the Teensy can be, at random
 //   --report            with --pins: the model's counts at the end
 //
+// Or, as the board, until Ctrl-C:
+//   devsim --sd FOLDER --serve PORTS [--fast] [--late SEED]
+// runs the firmware's own loop through the pins, in real time at its clock,
+// with its three USB serial ports as pseudo-terminals linked from the folder
+// PORTS: PORTS/menu, PORTS/console and PORTS/agent. A terminal, devctl or the
+// bench tools open them as the board's. The settings, the ROM and the clock come
+// from the SD card's /Settings.ini, as on the board. --fast runs as fast as the
+// Mac can instead of in real time.
+//
 // Steps, run in order after power-on, which loads /ROMs/BIOS.bin if it is there:
 //   --rom PATH          load a ROM image
 //   --cart PATH         load a cart (a --reset starts it)
@@ -44,13 +53,16 @@
 #include <stdlib.h>
 #include <string.h>
 #include <string>
+#include <signal.h>
 #include <time.h>
+#include <unistd.h>
 
 #include "../lib/machine/machine.h"
 #include "../lib/hal/hal.h"
 #include "../lib/hal/mac/hal_mac.h"
 #include "../lib/machine/cards/gpio/utilities.h"
 #include "../lib/bus/BusRunner.h"
+#include "../lib/control/Firmware.h"
 #include "DevsimBus.h"
 #include "board/DevBoard.h"
 #include "cards/SID.h"
@@ -208,13 +220,54 @@ static bool switchOff(MachineConfig &c, const char *what) {
   return true;
 }
 
+static volatile sig_atomic_t quit = 0;
+static void onSignal(int) { quit = 1; }
+
+static uint64_t nanoseconds() {
+  struct timespec ts;
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+  return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+}
+
+// The board, until Ctrl-C: the firmware's loop() between batches, in real time.
+static int serve(const char *ports, bool fast) {
+  if (!hal_mac_open_ports(ports)) fail("the serial ports couldn't be made in", ports);
+  runner = new BusRunner(*machine);
+  runner->begin();
+  Firmware *firmware = new Firmware(*machine, *runner);
+  firmware->begin(hal_clock_get());
+  board.powerOn();
+  printf("devsim: the DEV's ports are %s/menu, %s/console and %s/agent. Ctrl-C stops it.\n", ports, ports, ports);
+  fflush(stdout);
+  signal(SIGINT, onSignal);
+  signal(SIGTERM, onSignal);
+
+  const uint64_t startNs = nanoseconds(), startClock = board.time();
+  uint32_t wake = busNow();
+  while (!quit) {
+    const uint64_t target = fast ? board.time() + BUS_CPU_HZ / 1000 : startClock + (nanoseconds() - startNs) * 3 / 5;
+    while (board.time() < target) {
+      board.wakeAt(wake);
+      wake = runner->batch();
+    }
+    firmware->pass();
+    board.frequency = machine->getFrequency();   // the cards' own timing follows the clock
+    checkBoard();
+    if (!fast) usleep(1000);
+  }
+  if (machine->cartLoaded()) machine->unloadCart();
+  printf("devsim: stopped.\n");
+  return 0;
+}
+
 int main(int argc, char **argv) {
   const char *sd = nullptr;
   uint32_t clock = 0;
   uint32_t frequency = 1000000;
   MachineConfig config;
-  bool pins = false, report = false;
+  bool pins = false, report = false, fast = false;
   uint32_t lateSeed = 0;
+  const char *servePorts = nullptr;
 
   // Options first, wherever they are
   for (int i = 1; i < argc; i++) {
@@ -229,6 +282,8 @@ int main(int argc, char **argv) {
     else if (!strcmp(a, "--pins")) pins = true;
     else if (!strcmp(a, "--late") && hasValue) lateSeed = (uint32_t)strtoul(argv[++i], nullptr, 0);
     else if (!strcmp(a, "--report")) report = true;
+    else if (!strcmp(a, "--serve") && hasValue) servePorts = argv[++i];
+    else if (!strcmp(a, "--fast")) fast = true;
   }
   if (sd == nullptr) fail("--sd FOLDER is needed", nullptr);
   hal_mac_set_sd(sd);
@@ -238,6 +293,16 @@ int main(int argc, char **argv) {
   if (!machine->begin()) fail("no memory for the RAM Card", nullptr);
   machine->configure(config);
   machine->setFrequency(frequency);
+  if (servePorts) {
+    busUseHardware(&board);
+    board.slots[SLOT_SOUND] = &sound;
+    board.slots[SLOT_VIDEO] = &video;
+    if (lateSeed) {
+      board.lateness(lateSeed, 400, 4, 50);
+      board.jitterCycle = 60;
+    }
+    return serve(servePorts, fast);
+  }
   if (pins) {
     busUseHardware(&board);
     board.frequency = frequency;

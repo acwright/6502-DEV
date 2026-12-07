@@ -75,6 +75,59 @@ driving the model of the board, and `devsim` stops at the first rule broken; `--
 wherever the Teensy can be. The comment at the top of [`devsim/main.cpp`](devsim/main.cpp) lists every option
 and step. The TMS9918A test card is a port of 6502-EMULATOR's, held to the same pictures.
 
+## Controlling it
+
+The Teensy shows the computer three USB serial ports:
+
+| Port | What it's for |
+|---|---|
+| The menu (`Serial`, the first) | A person at a terminal: one key a command |
+| The console (`SerialUSB1`, the second) | The AC6502's own serial console, through the Serial Card, as on any AC6502 |
+| The agent port (`SerialUSB2`, the third) | Programs: one line in, one line of JSON out |
+
+Both control ports call the same commands, so neither can do what the other can't. Every answer on the agent
+port is one line: `{"ok":true,...}`, or `{"ok":false,"error":WORD,"message":SENTENCE}`. A command that takes effect
+later (run, stop, a step, a change of clock) answers when it has.
+
+| Command | Menu key | Agent line | Answer |
+|---|---|---|---|
+| Show the firmware, ROM, cart, program, PSRAM, clock, state and time | `F` | `info` | the same, and the registers |
+| The commands | `F` (the menu is part of Info) | `help` | `commands`: every agent line |
+| Run, or stop | `R` | `run`, `stop` | `running` |
+| Step one instruction | `S` | `step` | `cycles`: each of its cycles, and `registers` |
+| Step one clock cycle | `K` | `tick` | the same |
+| Reset: `RESB` low for 100 ms of cycles (two while stopped), and every card reset | `T` | `reset` | |
+| The registers and the last cycles | `G` (16 cycles) | `registers`, `log [COUNT]` (1–64) | `registers`; `cycles`, oldest first |
+| The clock: 1 Hz to 1 MHz in steps of 1, 2 and 5 | `+`, `-` (round at either end) | `clock`, `clock faster`, `clock slower`, `clock HZ` | `frequency`, `clock` (and `choices`) |
+| Switch a stand-in to the bus, or back | `I`, then `0`–`7` | `switches`, `switch NAME internal\|bus` (`ram`, `rom`, `ramcard`, `rtc`, `storage`, `serial`, `gpio`) | `switches` |
+| List the ROMs, carts or programs | `M`, `C`, `A`; `[` and `]` page | `list roms\|carts\|programs` | `folder`, `files` |
+| Load one | `0`–`7` after the list | `load rom\|cart\|program NAME` | `rom`, `cart` or `program` |
+| Unload the cart, saving what it wrote to itself | `U` | `unload` | |
+| Save the cart's data now | `V` | `save` | |
+| Read memory where that has no side effect: RAM, ROM, a cart | `D`; `[` and `]` page | `read ADDRESS [COUNT]` (1–256) | `bytes` in hexadecimal, `--` for the bus and the I/O windows |
+| RAM to `/Snapshots/` on the SD card | `P` | `snapshot` | `path` |
+| Upload a file to the SD card | `L`: the folder, the name, then XMODEM from the terminal | `upload SIZE CRC32 PATH`, `data OFFSET HEX` (up to 256 bytes a line, in order), `end`; `cancel` | `received`; `size` |
+
+An upload is written beside its place and put there only when it is whole and checked, so a failed one leaves the
+old file as it was. XMODEM pads the last block with `$1A`, and the file keeps the padding.
+
+**The settings** are in `/Settings.ini` on the SD card, read at power-on and rewritten when one changes: the ROM to
+start with (the last one loaded), the clock, whether to run at power-on, and each switch.
+
+`devctl`, in 6502-DEV's `Tools/bench/`, sends one agent line from the command line and prints the answer, or uploads
+a file: `node Tools/bench/devctl.mjs info`, `node Tools/bench/devctl.mjs upload FILE /ROMs/NAME`.
+
+**On a Mac, with no board,** `devsim --serve` is the firmware with its three ports as pseudo-terminals:
+
+```
+devsim/build/devsim --sd SDFOLDER --serve PORTS
+screen PORTS/menu 19200
+DEV_PORTS=PORTS node ../../Tools/bench/devctl.mjs info
+```
+
+It runs in real time at the clock, through the pin code and the model of the board, until Ctrl-C. A terminal,
+`devctl` and the bench tools open `PORTS/menu`, `PORTS/console` and `PORTS/agent` as they would the board's ports.
+
 ## The tests
 
 ```
@@ -93,6 +146,7 @@ python3. Each folder's `run.sh` names what it reads and how to point it elsewher
 | `test/storage/` | the Storage Card against a real card's behaviour, and its busy handshake with the main loop |
 | [`test/cart/`](test/cart/README.md) | the cart against the Flash Cart contract's shared fixtures |
 | `test/bus/` | the pin code against the model of the board. Each program runs twice, through the pins and with the cards called directly, and must end the same: every kind of access with the RAM switched off and the COB Memory Card on the bus, a 65C22 (the GPIO Card's) and its timer, a card holding `RDY`, the SID, interrupts from the cards, a reset, Run, Stop and Step at random moments, and clocks from 1 MHz to 1 Hz. The code is made late wherever the Teensy can be late, at random and then at every such point in turn. Then each rule is broken on purpose, 24 ways, and each must be caught. `run.sh whole` runs Klaus Dormann's functional test to its end with the RAM switched off, every cycle on the bus |
+| `test/control/` | the commands, the settings file, uploads (good, short, out of order, the wrong CRC, the wrong place), the XMODEM receiver, the menu's keys and every agent command; then, in the full run, every agent command again against `devsim --serve` through the bench tools' own client, BASIC typed on the console, and an upload through the menu by XMODEM |
 | `test/video/` | `devsim`'s TMS9918A against 6502-EMULATOR's goldens, every pixel, and its sprites against the emulator's model in 40 random scenes |
 | `test/devsim/` | `devsim` on the released BIOS 1.8: the emulator's TMS9918A goldens replayed, every byte of video memory the same at every checkpoint (the BIOS to its prompt, typing and scrolling, and the Wizards Lab cart playing itself); a file saved and loaded on the Storage Card, and again after a power-off; a program run; BankedDemo-512K through all eight banks; all 512 KB of the RAM Card; and the USB keyboard. All of it three times: with the cards called directly, through the pins and the model of the board, and through the pins made late |
 

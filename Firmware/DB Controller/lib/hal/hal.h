@@ -6,9 +6,9 @@
  * machine's cycles never do (lib/machine/machine.h says how they reach the
  * world instead).
  *
- * This holds what the machine needs so far: files on the SD card, the clock
- * chip, PSRAM and the time. The serial ports, the pins, the cycle timer, USB
- * host and the network join it with the work that uses them.
+ * This holds files and folders on the SD card, the three USB serial ports, the
+ * clock chip, PSRAM and the time. The pins and the cycle timer are lib/bus's
+ * (bus_hw.h); USB host and the network join with the work that uses them.
  */
 #ifndef HAL_H
 #define HAL_H
@@ -44,6 +44,24 @@ bool        hal_remove(const char *path);
 /* A new file of `size` bytes, every one zero: the Storage Card's image. Slow on
  * the Teensy, once; immediate on the Mac. */
 bool        hal_make_zeroed(const char *path, uint32_t size);
+
+/* Folders, and a file's name changed (replacing any file of the new name). */
+bool        hal_mkdir(const char *path);
+bool        hal_rename(const char *from, const char *to);
+
+/* A folder's files, one at a time, in no set order: names only, no folders and
+ * no names starting with a dot. */
+typedef struct hal_dir hal_dir_t;
+hal_dir_t  *hal_dir_open(const char *path);
+bool        hal_dir_next(hal_dir_t *dir, char *name, uint32_t size);
+void        hal_dir_close(hal_dir_t *dir);
+
+/* The Teensy's three USB serial ports: the menu (Serial), the Serial Card's
+ * console (SerialUSB1) and the agent port (SerialUSB2). Neither call waits:
+ * a read takes what has come, a write what there is room for. */
+enum { HAL_PORT_MENU = 0, HAL_PORT_CONSOLE = 1, HAL_PORT_AGENT = 2, HAL_PORTS = 3 };
+int32_t     hal_port_read(int port, uint8_t *buffer, uint32_t length);         /* bytes read, 0 if none */
+int32_t     hal_port_write(int port, const uint8_t *buffer, uint32_t length);  /* bytes taken */
 
 /* The clock chip: seconds since 1970, UTC. On the Teensy it is set at each
  * upload and kept by the board's battery. */

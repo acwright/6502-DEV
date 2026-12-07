@@ -15,6 +15,7 @@ if [[ "${1:-}" == "quick" ]]; then
   storage/run.sh
   cart/run.sh
   bus/run.sh
+  control/run.sh
   echo "The DB Controller's own tests passed (quick: the suites from other repositories were not run)."
   exit 0
 fi
@@ -24,6 +25,7 @@ machine/run.sh
 storage/run.sh
 cart/run.sh
 bus/run.sh full
+control/run.sh full
 video/run.sh
 devsim/run.sh
 echo "All the DB Controller's tests passed."

@@ -8,12 +8,17 @@
 #include "../hal.h"
 #include "hal_mac.h"
 
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <termios.h>
 #include <time.h>
 #include <unistd.h>
+#include <util.h>
 
 struct hal_file {
   FILE *stream;
@@ -118,6 +123,96 @@ bool hal_make_zeroed(const char *path, uint32_t size) {
   bool ok = ftruncate(fileno(f), (off_t)size) == 0;  /* sparse: zeros, and no time */
   fclose(f);
   return ok;
+}
+
+bool hal_mkdir(const char *path) {
+  char full[1200];
+  return sd_present && host_path(path, full, sizeof(full)) && (mkdir(full, 0755) == 0 || errno == EEXIST);
+}
+
+bool hal_rename(const char *from, const char *to) {
+  char a[1200], b[1200];
+  return sd_present && host_path(from, a, sizeof(a)) && host_path(to, b, sizeof(b)) && rename(a, b) == 0;
+}
+
+struct hal_dir {
+  DIR *dir;
+  char path[1200];
+};
+
+hal_dir_t *hal_dir_open(const char *path) {
+  static struct hal_dir one;
+  if (!sd_present || one.dir != NULL || !host_path(path, one.path, sizeof(one.path))) return NULL;
+  one.dir = opendir(one.path);
+  return one.dir ? &one : NULL;
+}
+
+bool hal_dir_next(hal_dir_t *dir, char *name, uint32_t size) {
+  struct dirent *entry;
+  while ((entry = readdir(dir->dir)) != NULL) {
+    if (entry->d_name[0] == '.') continue;
+    char full[1500];
+    struct stat st;
+    snprintf(full, sizeof(full), "%s/%s", dir->path, entry->d_name);
+    if (stat(full, &st) != 0 || !S_ISREG(st.st_mode)) continue;
+    if (strlen(entry->d_name) >= size) continue;
+    strcpy(name, entry->d_name);
+    return true;
+  }
+  return false;
+}
+
+void hal_dir_close(hal_dir_t *dir) {
+  if (dir == NULL || dir->dir == NULL) return;
+  closedir(dir->dir);
+  dir->dir = NULL;
+}
+
+/* The ports: a pseudo-terminal each. The master is ours; we hold the slave
+ * open too, so a client closing it never hangs the port up. */
+static int port_master[HAL_PORTS] = { -1, -1, -1 };
+static int port_slave[HAL_PORTS] = { -1, -1, -1 };
+static hal_mac_port_fn hook_in = NULL, hook_out = NULL;
+
+bool hal_mac_open_ports(const char *folder) {
+  static const char *names[HAL_PORTS] = { "menu", "console", "agent" };
+  mkdir(folder, 0755);
+  for (int p = 0; p < HAL_PORTS; p++) {
+    char slave_name[128];
+    struct termios raw;
+    memset(&raw, 0, sizeof(raw));
+    cfmakeraw(&raw);
+    raw.c_cflag |= CREAD | CLOCAL | CS8;
+    raw.c_cc[VMIN] = 1;
+    raw.c_cc[VTIME] = 0;
+    cfsetspeed(&raw, B19200);
+    if (openpty(&port_master[p], &port_slave[p], slave_name, &raw, NULL) != 0) return false;
+    fcntl(port_master[p], F_SETFL, fcntl(port_master[p], F_GETFL) | O_NONBLOCK);
+    char link[1200];
+    snprintf(link, sizeof(link), "%s/%s", folder, names[p]);
+    unlink(link);
+    if (symlink(slave_name, link) != 0) return false;
+  }
+  return true;
+}
+
+void hal_mac_hook_ports(hal_mac_port_fn input, hal_mac_port_fn output) {
+  hook_in = input;
+  hook_out = output;
+}
+
+int32_t hal_port_read(int port, uint8_t *buffer, uint32_t length) {
+  if (hook_in) return hook_in(port, buffer, length);
+  if (port < 0 || port >= HAL_PORTS || port_master[port] < 0) return 0;
+  ssize_t n = read(port_master[port], buffer, length);
+  return n > 0 ? (int32_t)n : 0;
+}
+
+int32_t hal_port_write(int port, const uint8_t *buffer, uint32_t length) {
+  if (hook_out) return hook_out(port, (uint8_t *)buffer, length);
+  if (port < 0 || port >= HAL_PORTS || port_master[port] < 0) return (int32_t)length;
+  ssize_t n = write(port_master[port], buffer, length);
+  return n > 0 ? (int32_t)n : 0;
 }
 
 uint32_t hal_clock_get(void) {

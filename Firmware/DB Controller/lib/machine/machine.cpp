@@ -35,6 +35,7 @@ Machine::Machine() {
 
   memset(ram, 0, sizeof(ram));
   memset(rom, 0xFF, sizeof(rom));
+  memset(trace, 0, sizeof(trace));
   buildRoutes();
   pins = w65c02_init(&cpu);
 }
@@ -178,6 +179,8 @@ FASTRUN void Machine::endCycle(uint8_t busData, uint8_t busLines) {
       break;
     }
   }
+
+  trace[traceNext++ & (MACHINE_TRACE - 1)] = { address, p.data, (uint8_t)(p.ctrl & (W65C02_RWB | W65C02_SYNC)) };
 
   // PHI2 falls: the stand-ins that are in count it, and the lines are joined.
   uint8_t irq = 0;

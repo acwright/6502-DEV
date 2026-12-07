@@ -1,0 +1,329 @@
+#include "Agent.h"
+
+#include <ctype.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+#include "../hal/hal.h"
+
+static const char *const HELP[] = {
+  "help", "info", "registers", "log [COUNT]", "run", "stop", "step", "tick", "reset",
+  "clock", "clock HZ", "clock faster", "clock slower", "switches", "switch NAME internal|bus",
+  "list roms|carts|programs", "load rom|cart|program NAME", "unload", "save", "read ADDRESS [COUNT]",
+  "snapshot", "upload SIZE CRC32 PATH", "data OFFSET HEX", "end", "cancel",
+};
+
+bool Agent::ready() const { return waiting == W_NONE && cmd.settled(); }
+
+void Agent::feed(uint8_t byte) {
+  if (byte == '\r') return;
+  if (byte == '\n') {
+    line[length] = 0;
+    if (overflow) failWith("bad", "The line was too long.");
+    else execute(line);
+    length = 0;
+    overflow = false;
+    return;
+  }
+  if (length < AGENT_LINE_MAX) line[length++] = (char)byte;
+  else overflow = true;
+}
+
+void Agent::service() {
+  if (waiting != W_NONE && cmd.settled()) finished();
+}
+
+//
+// JSON
+//
+
+void Agent::string(const char *s) {
+  out.print("\"");
+  for (; *s; s++) {
+    const unsigned char c = (unsigned char)*s;
+    if (c == '"' || c == '\\') out.printf("\\%c", c);
+    else if (c < 0x20) out.printf("\\u%04x", c);
+    else out.write((const char *)&c, 1);
+  }
+  out.print("\"");
+}
+
+void Agent::failWith(const char *word, const char *message) {
+  out.print("{\"ok\":false,\"error\":");
+  string(word);
+  out.print(",\"message\":");
+  string(message);
+  out.print("}\n");
+}
+
+void Agent::fail(CmdStatus status) {
+  char message[160];
+  if (status == CMD_CART) snprintf(message, sizeof(message), "%s %s.", cmdSentence(status), cartStatusMessage(cmd.cartStatus()));
+  else if (status == CMD_UPLOAD) snprintf(message, sizeof(message), "%s: %s.", cmdSentence(status), cmd.uploadProblem());
+  else snprintf(message, sizeof(message), "%s", cmdSentence(status));
+  failWith(cmdWord(status), message);
+}
+
+void Agent::registersObject() {
+  const w65c02_t &c = cmd.machine.cpu;
+  out.printf("{\"pc\":%u,\"a\":%u,\"x\":%u,\"y\":%u,\"s\":%u,\"p\":%u,\"cycles\":%llu}", c.pc, c.a, c.x, c.y, c.s, c.p,
+             (unsigned long long)cmd.machine.cycles);
+}
+
+// The last `count` cycles, oldest first.
+void Agent::cycles(uint32_t count) {
+  const Machine &m = cmd.machine;
+  if (count > MACHINE_TRACE) count = MACHINE_TRACE;
+  if (count > m.traceNext) count = m.traceNext;
+  out.print("[");
+  for (uint32_t i = count; i > 0; i--) {
+    const TraceEntry &e = m.trace[(m.traceNext - i) & (MACHINE_TRACE - 1)];
+    out.printf("%s{\"address\":%u,\"data\":%u,\"read\":%s,\"sync\":%s}", i == count ? "" : ",", e.address, e.data,
+               (e.ctrl & W65C02_RWB) ? "true" : "false", (e.ctrl & W65C02_SYNC) ? "true" : "false");
+  }
+  out.print("]");
+}
+
+void Agent::info() {
+  char text[96];
+  out.print("{\"ok\":true,\"firmware\":\"DB Controller\",\"version\":");
+  string(DBC_VERSION);
+  out.printf(",\"running\":%s,\"frequency\":%u,\"clock\":", cmd.running() ? "true" : "false", (unsigned)cmd.frequency());
+  string(frequencyLabel(cmd.frequency(), text, sizeof(text)));
+  out.print(",\"rom\":");
+  string(cmd.romName());
+  out.print(",\"cart\":");
+  if (cmd.machine.cartLoaded()) string(cmd.cartLine(text, sizeof(text)));
+  else out.print("null");
+  out.print(",\"program\":");
+  string(cmd.programName());
+  out.printf(",\"psram\":%u,\"sd\":%s,\"time\":%u,\"registers\":", (unsigned)hal_psram_size(),
+             hal_sd_present() ? "true" : "false", (unsigned)hal_clock_get());
+  registersObject();
+  out.print("}\n");
+}
+
+void Agent::clock(bool choices) {
+  char label[16];
+  out.printf("{\"ok\":true,\"frequency\":%u,\"clock\":", (unsigned)cmd.frequency());
+  string(frequencyLabel(cmd.frequency(), label, sizeof(label)));
+  if (choices) {
+    out.print(",\"choices\":[");
+    for (int i = 0; i < FREQUENCIES; i++) out.printf("%s%u", i ? "," : "", (unsigned)FREQUENCY[i]);
+    out.print("]");
+  }
+  out.print("}\n");
+}
+
+void Agent::switches() {
+  out.print("{\"ok\":true,\"switches\":{");
+  for (int s = 0; s < SWITCHES; s++) {
+    out.printf("%s\"%s\":\"%s\"", s ? "," : "", SWITCH_WORD[s], cmd.internal((Switch)s) ? "internal" : "bus");
+  }
+  out.print("}}\n");
+}
+
+void Agent::finished() {
+  const Waiting was = waiting;
+  waiting = W_NONE;
+  if (was == W_RUN) {
+    out.printf("{\"ok\":true,\"running\":%s}\n", cmd.running() ? "true" : "false");
+  } else if (was == W_CLOCK) {
+    clock(false);
+  } else {
+    uint32_t ran = cmd.machine.traceNext - traceBefore;
+    out.print("{\"ok\":true,\"cycles\":");
+    cycles(ran);
+    out.print(",\"registers\":");
+    registersObject();
+    out.print("}\n");
+  }
+}
+
+//
+// The commands
+//
+
+// A number: decimal, or hexadecimal after $ or 0x.
+static bool number(const char *s, uint32_t &value) {
+  if (s == NULL || !*s) return false;
+  char *end;
+  if (s[0] == '$') value = (uint32_t)strtoul(s + 1, &end, 16);
+  else if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) value = (uint32_t)strtoul(s + 2, &end, 16);
+  else value = (uint32_t)strtoul(s, &end, 10);
+  return *end == 0 && end != s;
+}
+
+static char *word(char **rest) {
+  char *s = *rest;
+  while (*s == ' ' || *s == '\t') s++;
+  if (!*s) return NULL;
+  char *start = s;
+  while (*s && *s != ' ' && *s != '\t') s++;
+  if (*s) *s++ = 0;
+  *rest = s;
+  return start;
+}
+
+static char *remainder(char **rest) {
+  char *s = *rest;
+  while (*s == ' ' || *s == '\t') s++;
+  size_t n = strlen(s);
+  while (n && (s[n - 1] == ' ' || s[n - 1] == '\t')) s[--n] = 0;
+  return *s ? s : NULL;
+}
+
+void Agent::execute(char *text) {
+  char *rest = text;
+  const char *verb = word(&rest);
+  if (verb == NULL) return;   // a blank line: nothing
+  CmdStatus status;
+
+  if (!strcasecmp(verb, "help")) {
+    out.print("{\"ok\":true,\"commands\":[");
+    for (unsigned i = 0; i < sizeof(HELP) / sizeof(HELP[0]); i++) {
+      if (i) out.print(",");
+      string(HELP[i]);
+    }
+    out.print("]}\n");
+  } else if (!strcasecmp(verb, "info")) {
+    info();
+  } else if (!strcasecmp(verb, "registers")) {
+    out.print("{\"ok\":true,\"registers\":");
+    registersObject();
+    out.print("}\n");
+  } else if (!strcasecmp(verb, "log")) {
+    uint32_t count = 16;
+    const char *n = word(&rest);
+    if (n && (!number(n, count) || count < 1 || count > MACHINE_TRACE)) return failWith("bad", "The count is 1 to 64.");
+    out.print("{\"ok\":true,\"cycles\":");
+    cycles(count);
+    out.print("}\n");
+  } else if (!strcasecmp(verb, "run") || !strcasecmp(verb, "stop")) {
+    status = !strcasecmp(verb, "run") ? cmd.run() : cmd.stop();
+    if (status != CMD_OK) return fail(status);
+    waiting = W_RUN;
+    if (cmd.settled()) finished();
+  } else if (!strcasecmp(verb, "step") || !strcasecmp(verb, "tick")) {
+    traceBefore = cmd.machine.traceNext;
+    status = !strcasecmp(verb, "step") ? cmd.stepInstruction() : cmd.stepCycle();
+    if (status != CMD_OK) return fail(status);
+    waiting = W_STEP;
+  } else if (!strcasecmp(verb, "reset")) {
+    cmd.reset();
+    out.print("{\"ok\":true}\n");
+  } else if (!strcasecmp(verb, "clock")) {
+    const char *arg = word(&rest);
+    if (arg == NULL) return clock(true);
+    uint32_t hz = 0;
+    if (!strcasecmp(arg, "faster")) status = cmd.faster();
+    else if (!strcasecmp(arg, "slower")) status = cmd.slower();
+    else if (number(arg, hz)) status = cmd.setFrequency(hz);
+    else status = CMD_BAD;
+    if (status != CMD_OK) return fail(status);
+    waiting = W_CLOCK;
+    if (cmd.settled()) finished();
+  } else if (!strcasecmp(verb, "switches")) {
+    switches();
+  } else if (!strcasecmp(verb, "switch")) {
+    const char *name = word(&rest), *how = word(&rest);
+    const int s = name ? switchFromWord(name) : -1;
+    if (s < 0 || how == NULL || (strcasecmp(how, "internal") && strcasecmp(how, "bus"))) {
+      return failWith("bad", "switch ram|rom|ramcard|rtc|storage|serial|gpio internal|bus");
+    }
+    cmd.setSwitch((Switch)s, !strcasecmp(how, "internal"));
+    switches();
+  } else if (!strcasecmp(verb, "list")) {
+    const char *what = word(&rest);
+    int folder = -1;
+    if (what && !strcasecmp(what, "roms")) folder = FOLDER_ROMS;
+    if (what && !strcasecmp(what, "carts")) folder = FOLDER_CARTS;
+    if (what && !strcasecmp(what, "programs")) folder = FOLDER_PROGRAMS;
+    if (folder < 0) return failWith("bad", "list roms|carts|programs");
+    status = cmd.list((Folder)folder);
+    if (status != CMD_OK) return fail(status);
+    out.print("{\"ok\":true,\"folder\":");
+    string(FOLDER_PATH[folder]);
+    out.print(",\"files\":[");
+    for (uint16_t i = 0; i < cmd.fileCount(); i++) {
+      if (i) out.print(",");
+      string(cmd.fileName(i));
+    }
+    out.print("]}\n");
+  } else if (!strcasecmp(verb, "load")) {
+    const char *what = word(&rest);
+    const char *name = remainder(&rest);
+    if (what == NULL || name == NULL) return failWith("bad", "load rom|cart|program NAME");
+    char line[96];
+    if (!strcasecmp(what, "rom")) status = cmd.loadROM(name);
+    else if (!strcasecmp(what, "cart")) status = cmd.loadCart(name);
+    else if (!strcasecmp(what, "program")) status = cmd.loadProgram(name);
+    else return failWith("bad", "load rom|cart|program NAME");
+    if (status != CMD_OK) return fail(status);
+    out.printf("{\"ok\":true,\"%s\":", !strcasecmp(what, "rom") ? "rom" : !strcasecmp(what, "cart") ? "cart" : "program");
+    string(!strcasecmp(what, "cart") ? cmd.cartLine(line, sizeof(line)) : name);
+    out.print("}\n");
+  } else if (!strcasecmp(verb, "unload") || !strcasecmp(verb, "save")) {
+    status = !strcasecmp(verb, "unload") ? cmd.unloadCart() : cmd.saveCart();
+    if (status != CMD_OK) return fail(status);
+    out.print("{\"ok\":true}\n");
+  } else if (!strcasecmp(verb, "read")) {
+    uint32_t address = 0, count = 1;
+    const char *a = word(&rest), *n = word(&rest);
+    if (!number(a, address) || address > 0xFFFF || (n && (!number(n, count) || count < 1 || count > 256))) {
+      return failWith("bad", "read ADDRESS [COUNT], the count 1 to 256");
+    }
+    out.printf("{\"ok\":true,\"address\":%u,\"bytes\":\"", (unsigned)address);
+    for (uint32_t i = 0; i < count; i++) {
+      const uint16_t at = (uint16_t)(address + i);
+      if (cmd.readable(at)) out.printf("%02X", cmd.peek(at));
+      else out.print("--");
+    }
+    out.print("\"}\n");
+  } else if (!strcasecmp(verb, "snapshot")) {
+    char path[64];
+    status = cmd.snapshot(path, sizeof(path));
+    if (status != CMD_OK) return fail(status);
+    out.print("{\"ok\":true,\"path\":");
+    string(path);
+    out.print("}\n");
+  } else if (!strcasecmp(verb, "upload")) {
+    uint32_t size, crc;
+    const char *s = word(&rest), *c = word(&rest);
+    const char *path = remainder(&rest);
+    char *end;
+    crc = c ? (uint32_t)strtoul(c, &end, 16) : 0;
+    if (!number(s, size) || c == NULL || *end || path == NULL) return failWith("bad", "upload SIZE CRC32 PATH, the CRC in hexadecimal");
+    status = cmd.uploadBegin(path, size, true, crc, true);
+    if (status != CMD_OK) return fail(status);
+    out.print("{\"ok\":true,\"path\":");
+    string(path);
+    out.print("}\n");
+  } else if (!strcasecmp(verb, "data")) {
+    uint32_t offset;
+    const char *o = word(&rest), *hex = word(&rest);
+    const size_t digits = hex ? strlen(hex) : 0;
+    if (!number(o, offset) || digits == 0 || digits % 2 || digits > 512) return failWith("bad", "data OFFSET HEX, up to 256 bytes");
+    uint8_t bytes[256];
+    for (size_t i = 0; i < digits / 2; i++) {
+      char pair[3] = { hex[2 * i], hex[2 * i + 1], 0 };
+      char *end;
+      bytes[i] = (uint8_t)strtoul(pair, &end, 16);
+      if (*end || !isxdigit((unsigned char)pair[0])) return failWith("bad", "data OFFSET HEX, up to 256 bytes");
+    }
+    status = cmd.uploadData(offset, bytes, (uint32_t)(digits / 2));
+    if (status != CMD_OK) return fail(status);
+    out.printf("{\"ok\":true,\"received\":%u}\n", (unsigned)cmd.uploaded());
+  } else if (!strcasecmp(verb, "end")) {
+    const uint32_t size = cmd.uploaded();
+    status = cmd.uploadEnd();
+    if (status != CMD_OK) return fail(status);
+    out.printf("{\"ok\":true,\"size\":%u}\n", (unsigned)size);
+  } else if (!strcasecmp(verb, "cancel")) {
+    cmd.uploadCancel();
+    out.print("{\"ok\":true}\n");
+  } else {
+    failWith("bad", "Not a command: help lists them.");
+  }
+}

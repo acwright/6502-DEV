@@ -9,6 +9,8 @@ LIB=../lib
 SOURCES=(
   main.cpp DevsimBus.cpp png.cpp cards/TMS9918A.cpp cards/SID.cpp board/DevBoard.cpp
   "$LIB/bus/BusPins.cpp" "$LIB/bus/BusRunner.cpp" "$LIB/bus/mac/bus_hw_mac.cpp"
+  "$LIB/control/Agent.cpp" "$LIB/control/Commands.cpp" "$LIB/control/Control.cpp" "$LIB/control/Firmware.cpp"
+  "$LIB/control/Menu.cpp" "$LIB/control/Settings.cpp" "$LIB/control/Xmodem.cpp"
   "$LIB/machine/machine.cpp" "$LIB/machine/cart/Cart.cpp"
   "$LIB/machine/cards/GPIOCard.cpp" "$LIB/machine/cards/RAMCard.cpp" "$LIB/machine/cards/RTCCard.cpp"
   "$LIB/machine/cards/SerialCard.cpp" "$LIB/machine/cards/StorageCard.cpp"

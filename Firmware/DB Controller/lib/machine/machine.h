@@ -56,6 +56,15 @@
 #define MACHINE_CART_BASE  0xC000
 #define MACHINE_PROGRAM    0x0800      // where a program is loaded
 #define MACHINE_SLOTS      8
+#define MACHINE_TRACE      64          // cycles kept for the log, a power of two
+
+// One cycle, as the log keeps it: the address, the byte read or written, and
+// RWB and SYNC (the W65C02_ bits).
+struct TraceEntry {
+  uint16_t address;
+  uint8_t data;
+  uint8_t ctrl;
+};
 
 // The I/O windows, by number from 0: IO 1 is slot 0.
 enum Slot : uint8_t {
@@ -202,6 +211,8 @@ class Machine {
     StorageCard storage;
     SerialCard serial;
     GPIOCard gpio;
+    TraceEntry trace[MACHINE_TRACE];  // the last cycles; the newest is trace[(traceNext - 1) % MACHINE_TRACE]
+    uint32_t traceNext = 0;
     uint8_t *ramCardMemory = nullptr;
     uint16_t ramCardBanks = 0;       // per window: RC_BANKS_PSRAM or RC_BANKS_SMALL
 

@@ -1,0 +1,326 @@
+#include "Commands.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+#include "../hal/hal.h"
+
+uint32_t crc32Update(uint32_t crc, const uint8_t *bytes, uint32_t length) {
+  crc = ~crc;
+  for (uint32_t i = 0; i < length; i++) {
+    crc ^= bytes[i];
+    for (int b = 0; b < 8; b++) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
+  }
+  return ~crc;
+}
+
+bool Commands::sdMissing() const { return !hal_sd_present(); }
+
+void Commands::save() {
+  if (hal_sd_present()) settings.write();
+}
+
+void Commands::applySwitches() {
+  MachineConfig c;
+  c.ram = settings.internal[SW_RAM];
+  c.rom = settings.internal[SW_ROM];
+  c.ramCard = settings.internal[SW_RAMCARD];
+  c.rtc = settings.internal[SW_RTC];
+  c.storage = settings.internal[SW_STORAGE];
+  c.serial = settings.internal[SW_SERIAL];
+  c.gpio = settings.internal[SW_GPIO];
+  machine.configure(c);
+}
+
+void Commands::begin(uint32_t unixSeconds) {
+  if (!settings.read() && hal_sd_present()) settings.write();
+  applySwitches();
+  runner.setFrequency(settings.frequency);
+  char path[96];
+  snprintf(path, sizeof(path), "%s/%s", FOLDER_PATH[FOLDER_ROMS], settings.romImage);
+  machine.loadROM(path);
+  machine.powerOn(unixSeconds);
+  wantRunning = false;
+  if (settings.runAtPowerOn) run();
+}
+
+void Commands::service() {
+  if (frequencyWaiting && runner.stopped()) {
+    runner.setFrequency(newFrequency);
+    frequencyWaiting = false;
+    if (wantRunning) runner.run();
+  }
+}
+
+bool Commands::settled() const {
+  return !frequencyWaiting && runner.stopped() == !wantRunning;
+}
+
+//
+// Running
+//
+
+CmdStatus Commands::run() {
+  if (!settled() && !wantRunning) return CMD_BUSY;   // a step still going
+  wantRunning = true;
+  runner.run();
+  return CMD_OK;
+}
+
+CmdStatus Commands::stop() {
+  if (frequencyWaiting) return CMD_BUSY;
+  wantRunning = false;
+  runner.stop();
+  return CMD_OK;
+}
+
+CmdStatus Commands::stepInstruction() {
+  if (wantRunning) return CMD_RUNNING;
+  if (!settled()) return CMD_BUSY;
+  runner.run(BUS_FOREVER, true);
+  return CMD_OK;
+}
+
+CmdStatus Commands::stepCycle() {
+  if (wantRunning) return CMD_RUNNING;
+  if (!settled()) return CMD_BUSY;
+  runner.run(1);
+  return CMD_OK;
+}
+
+CmdStatus Commands::reset() {
+  uint32_t hold = wantRunning ? settings.frequency / 10 : 2;   // 100 ms, as the reset button always held it
+  machine.reset(hold < 2 ? 2 : hold);
+  return CMD_OK;
+}
+
+//
+// The clock
+//
+
+CmdStatus Commands::setFrequency(uint32_t hertz) {
+  if (frequencyIndex(hertz) < 0) return CMD_BAD;
+  if (!settled()) return CMD_BUSY;
+  if (hertz == settings.frequency) return CMD_OK;
+  settings.frequency = hertz;
+  save();
+  if (runner.stopped()) {
+    runner.setFrequency(hertz);
+  } else {
+    newFrequency = hertz;
+    frequencyWaiting = true;
+    runner.stop();
+  }
+  return CMD_OK;
+}
+
+CmdStatus Commands::faster() {
+  const int i = frequencyIndex(settings.frequency);
+  return setFrequency(FREQUENCY[(i + 1) % FREQUENCIES]);
+}
+
+CmdStatus Commands::slower() {
+  const int i = frequencyIndex(settings.frequency);
+  return setFrequency(FREQUENCY[(i + FREQUENCIES - 1) % FREQUENCIES]);
+}
+
+//
+// The switches
+//
+
+CmdStatus Commands::setSwitch(Switch s, bool internal) {
+  if (s >= SWITCHES) return CMD_BAD;
+  settings.internal[s] = internal;
+  applySwitches();
+  save();
+  return CMD_OK;
+}
+
+//
+// Files
+//
+
+static int byName(const void *a, const void *b) { return strcasecmp((const char *)a, (const char *)b); }
+
+CmdStatus Commands::list(Folder folder) {
+  if (folder >= FOLDERS) return CMD_BAD;
+  files = 0;
+  listedFolder = folder;
+  if (sdMissing()) return CMD_NO_SD;
+  hal_mkdir(FOLDER_PATH[folder]);
+  hal_dir_t *dir = hal_dir_open(FOLDER_PATH[folder]);
+  if (dir == NULL) return CMD_FAILED;
+  while (files < FILES_MAX && hal_dir_next(dir, names[files], FILE_NAME_MAX)) {
+    if (strcasecmp(names[files] + strlen(names[files]) - (strlen(names[files]) < 5 ? 0 : 5), ".part")) files++;
+  }
+  hal_dir_close(dir);
+  qsort(names, files, FILE_NAME_MAX, byName);
+  return CMD_OK;
+}
+
+static bool filePath(Folder folder, const char *name, char *path, unsigned size) {
+  if (name == NULL || !*name || strchr(name, '/') || strlen(name) >= FILE_NAME_MAX) return false;
+  return snprintf(path, size, "%s/%s", FOLDER_PATH[folder], name) < (int)size;
+}
+
+CmdStatus Commands::loadROM(const char *name) {
+  char path[96];
+  if (sdMissing()) return CMD_NO_SD;
+  if (!filePath(FOLDER_ROMS, name, path, sizeof(path)) || !hal_exists(path)) return CMD_NOT_FOUND;
+  if (!machine.loadROM(path)) return CMD_FAILED;
+  snprintf(settings.romImage, sizeof(settings.romImage), "%s", name);
+  save();
+  return CMD_OK;
+}
+
+CmdStatus Commands::loadCart(const char *name) {
+  char path[96];
+  if (sdMissing()) return CMD_NO_SD;
+  if (!filePath(FOLDER_CARTS, name, path, sizeof(path)) || !hal_exists(path)) return CMD_NOT_FOUND;
+  lastCart = machine.loadCart(path);
+  return lastCart == CART_OK ? CMD_OK : CMD_CART;
+}
+
+CmdStatus Commands::loadProgram(const char *name) {
+  char path[96];
+  if (sdMissing()) return CMD_NO_SD;
+  if (!filePath(FOLDER_PROGRAMS, name, path, sizeof(path)) || !hal_exists(path)) return CMD_NOT_FOUND;
+  if (!machine.loadProgram(path)) return CMD_FAILED;
+  snprintf(program, sizeof(program), "%s", name);
+  return CMD_OK;
+}
+
+CmdStatus Commands::unloadCart() {
+  if (!machine.cartLoaded()) return CMD_NO_CART;
+  machine.unloadCart();
+  return CMD_OK;
+}
+
+CmdStatus Commands::saveCart() {
+  if (!machine.cartLoaded()) return CMD_NO_CART;
+  if (!machine.cart.dirty()) return CMD_NOTHING_TO_SAVE;
+  return machine.cart.saveDirty() ? CMD_OK : CMD_FAILED;
+}
+
+const char *Commands::cartLine(char *buffer, unsigned size) const {
+  if (!machine.cartLoaded()) {
+    snprintf(buffer, size, "None");
+    return buffer;
+  }
+  const char *path = machine.cart.path();
+  const char *slash = strrchr(path, '/');
+  const char *target = cartTarget(machine.cart.size());
+  int n = snprintf(buffer, size, "%s (%s", slash ? slash + 1 : path, target ? target : "?");
+  if (machine.cart.banked() && n > 0 && (unsigned)n < size) n += snprintf(buffer + n, size - n, ", bank $%02X", machine.cart.bank());
+  if (machine.cart.dirty() && n > 0 && (unsigned)n < size) n += snprintf(buffer + n, size - n, ", unsaved");
+  if (n > 0 && (unsigned)n < size) snprintf(buffer + n, size - n, ")");
+  return buffer;
+}
+
+//
+// Memory
+//
+
+bool Commands::readable(uint16_t address) const {
+  const Route r = machine.routeOf(address);
+  return r == ROUTE_RAM || r == ROUTE_ROM || r == ROUTE_CART;
+}
+
+uint8_t Commands::peek(uint16_t address) const {
+  switch (machine.routeOf(address)) {
+    case ROUTE_RAM: return machine.ram[address];
+    case ROUTE_ROM: return machine.rom[address - MACHINE_ROM_BASE];
+    case ROUTE_CART: return machine.cart.read(address);
+    default: return 0xFF;
+  }
+}
+
+CmdStatus Commands::snapshot(char *path, unsigned size) {
+  if (sdMissing()) return CMD_NO_SD;
+  hal_mkdir("/Snapshots");
+  const uint32_t now = hal_clock_get();
+  snprintf(path, size, "/Snapshots/%u.bin", (unsigned)now);
+  for (int n = 2; hal_exists(path) && n < 100; n++) snprintf(path, size, "/Snapshots/%u-%d.bin", (unsigned)now, n);
+  hal_file_t *file = hal_open(path, HAL_CREATE);
+  if (file == NULL) return CMD_FAILED;
+  const bool ok = hal_write(file, machine.ram, sizeof(machine.ram)) == (int32_t)sizeof(machine.ram);
+  hal_close(file);
+  return ok ? CMD_OK : CMD_FAILED;
+}
+
+//
+// Uploads
+//
+
+CmdStatus Commands::uploadFail(const char *why) {
+  uploadWhy = why;
+  return CMD_UPLOAD;
+}
+
+CmdStatus Commands::uploadBegin(const char *path, uint32_t size, bool sizeKnown, uint32_t crc, bool crcKnown) {
+  if (sdMissing()) return CMD_NO_SD;
+  uploadCancel();
+  if (path[0] != '/' || strstr(path, "..") || strlen(path) >= sizeof(uploadPath) - 1 || path[strlen(path) - 1] == '/') {
+    return uploadFail("the path must start at the card's root, as /ROMs/BIOS.bin");
+  }
+  if (!strcasecmp(path, "/" ST_STORAGE_FILE_NAME) || !strcasecmp(path, SETTINGS_PATH)) {
+    return uploadFail("that file is the DEV's own");
+  }
+  snprintf(uploadPath, sizeof(uploadPath), "%s", path);
+  snprintf(uploadTemp, sizeof(uploadTemp), "%s.part", path);
+  upload = hal_open(uploadTemp, HAL_CREATE);
+  if (upload == nullptr) return uploadFail("it couldn't be written there: is the folder there?");
+  uploadReceived = 0;
+  uploadRunning = 0;
+  uploadSize = size;
+  uploadSizeKnown = sizeKnown;
+  uploadCrc = crc;
+  uploadCrcKnown = crcKnown;
+  uploadWhy = "";
+  return CMD_OK;
+}
+
+CmdStatus Commands::uploadData(uint32_t offset, const uint8_t *bytes, uint32_t length) {
+  if (upload == nullptr) return uploadFail("no upload begun");
+  if (offset != uploadReceived) return uploadFail("not the next piece: send from the offset received so far");
+  if (uploadSizeKnown && uploadReceived + length > uploadSize) {
+    uploadCancel();
+    return uploadFail("more than the size given");
+  }
+  if (hal_write(upload, bytes, length) != (int32_t)length) {
+    uploadCancel();
+    return uploadFail("the SD card wouldn't take it");
+  }
+  uploadRunning = crc32Update(uploadRunning, bytes, length);
+  uploadReceived += length;
+  return CMD_OK;
+}
+
+CmdStatus Commands::uploadEnd() {
+  if (upload == nullptr) return uploadFail("no upload begun");
+  if (uploadSizeKnown && uploadReceived != uploadSize) {
+    uploadCancel();
+    return uploadFail("it ended short of the size given");
+  }
+  if (uploadCrcKnown && uploadRunning != uploadCrc) {
+    uploadCancel();
+    return uploadFail("its CRC-32 isn't the one given");
+  }
+  hal_close(upload);
+  upload = nullptr;
+  if (hal_exists(uploadPath)) hal_remove(uploadPath);
+  if (!hal_rename(uploadTemp, uploadPath)) {
+    hal_remove(uploadTemp);
+    return uploadFail("it couldn't be put in its place");
+  }
+  return CMD_OK;
+}
+
+void Commands::uploadCancel() {
+  if (upload == nullptr) return;
+  hal_close(upload);
+  upload = nullptr;
+  hal_remove(uploadTemp);
+}
