@@ -1,0 +1,28 @@
+{
+  "clean": false,
+  "counts": {
+    "pass": 1,
+    "fail": 2,
+    "skip": 0
+  },
+  "steps": [
+    {
+      "id": "J1",
+      "title": "dev-via with the card in J4",
+      "status": "fail",
+      "detail": "160 and 172 misses (Backplane 627-1,174)"
+    },
+    {
+      "id": "J2",
+      "title": "viareg: what fails",
+      "status": "fail",
+      "detail": "reads only: the 65C22 does not answer some reads ($9x, $FF); follows the firmware's load"
+    },
+    {
+      "id": "J3",
+      "title": "viareg at 500 kHz",
+      "status": "pass",
+      "detail": "none"
+    }
+  ]
+}

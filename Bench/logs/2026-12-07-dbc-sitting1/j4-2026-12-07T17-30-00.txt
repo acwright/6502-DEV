@@ -1,0 +1,19 @@
+The GPIO Card moved to the DEV Board's own slot, J4 (2026-12-07). The DB Controller as released, 1 MHz unless said.
+
+viadiag:            0 wrong (on the Backplane: 1 write in 16,384)
+dev-via, twice:     160 and 172 misses (Backplane: 627-1,174); timer 8/256 not 8; 166,000 externals a second,
+                    1,000,355 and 999,797 cycles, nothing moved, CPU 96.9% and 97.0%
+viareg (dev-via's write-then-read per register, and a second read when the first is wrong), twice:
+                    DDRB 34/35, DDRA 54/49, T1LL 62/48, T1LH 54/37, SR 58/24; 262 of 262 and 192 of 193 misses were the
+                    read only: read again a few cycles later, the register held what was written
+viareg at 500 kHz:  none
+viareg with the first read kept (a few more cycles a check, so fewer accesses a second), twice: 3 and 6 misses, all
+                    the read only; the wrong reads: $92 $92 $92 / $90 $FF $90 $FE $90 $93 (written $1C $01 $19 /
+                    $BB $00 $34 $01 $65 $6C)
+
+So: the ribbon and the Backplane make it worse (4-6x) but don't make it. The registers are written right; some reads
+come back as an undriven bus ($9x, $FF, $FE): the 65C22 didn't answer those cycles. Fewer when the 65C22's accesses
+are sparser, none at 500 kHz: the errors follow the load on the firmware, not the bus's wiring or a data line. The
+firmware's counters (moved, late idles, late latches) saw nothing, so where those cycles sat against PHI2 needs the
+firmware to record it, or the scope.
+The board's clock read 2019-01-01 after the card was moved: it lost the time across the power-off.
