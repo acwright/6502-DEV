@@ -1,0 +1,78 @@
+/*
+ * core.h: the core build (pio run -e devboard_core): the first rung of phase 8's
+ * ladder (DEV.md, ruling 25). Only the 6502 core, its RAM and ROM, the batches
+ * that run it against PHI2, and the agent, on the Teensy's one USB serial port.
+ * No SD card, no PSRAM, no stand-in cards, no cart, no USB host, no network, no
+ * menu. Each later rung adds one of those back.
+ *
+ * The machine is lib/machine's, with every stand-in switched off: RAM $0000-$7FFF
+ * and ROM $A000-$FFFF inside, the I/O windows $8000-$9FFF on the bus. The
+ * batches are lib/bus's BusRunner, from the PIT, as in the release, but at
+ * priority 16, under the watchdog's warning (guard.h).
+ *
+ * What runs (a workload):
+ *   klaus  Klaus Dormann's functional test, then his 65C02 extended-opcode test,
+ *          over and over, each from a fresh copy: 97 and 67 s at 1 MHz. A trap
+ *          at either's success address is a pass, any other trap a failure.
+ *   bios   BIOS 1.8 in ROM, RAM cleared: the real boot, its I/O on the bus.
+ *   idle   nothing: PHI2 stopped, the bus idle.
+ */
+#ifndef _CORE_H
+#define _CORE_H
+
+#include <stdint.h>
+
+#include "../lib/bus/BusRunner.h"
+#include "../lib/machine/machine.h"
+
+enum Workload : uint8_t { WORK_IDLE, WORK_KLAUS, WORK_BIOS };
+const char *workloadName(Workload w);
+
+// Something a soak should hear about, kept in a ring for `anomalies`.
+struct Anomaly {
+  char kind[10];      // boot, gap, nobatch, slow, warn, fail, lost
+  uint32_t uptimeMs;  // since this boot
+  uint32_t cyccnt;    // the cycle counter, for anything tied to its wrap
+  uint32_t value;     // the gap in us, the rate, the PC...
+  uint32_t extra;
+};
+#define CORE_ANOMALIES 32
+
+struct CoreStats {
+  // Each whole second the runner ran throughout: the slowest, the busiest, and
+  // how many fell short of the clock by more than 0.1%.
+  uint32_t seconds = 0, slowSeconds = 0;
+  uint32_t minRate = UINT32_MAX, lastRate = 0;
+  uint32_t maxBusyPermille = 0, lastBusyPermille = 0;
+  // The longest between two passes of loop(), and when it ended.
+  uint32_t maxGapUs = 0, maxGapAtCyccnt = 0, maxGapAtMs = 0;
+  uint32_t noBatch = 0;   // 50 ms running with no batch
+  // Klaus's tests.
+  uint32_t passes[2] = {0, 0}, failures = 0, lost = 0;
+  uint16_t lastFailPc = 0;
+  uint8_t lastFailTest = 0, lastFailCase = 0;
+  uint32_t anomalyCount = 0;   // ever, this boot
+};
+
+extern Machine machine;
+extern BusRunner runner;
+extern CoreStats stats;
+extern Anomaly anomalies[CORE_ANOMALIES];
+extern volatile bool coreHangInBatch;
+
+// The workload, started from the beginning (or stopped). Takes effect over the
+// next passes: the runner stops, the images are copied, it runs again.
+void coreStart(Workload w);
+Workload coreWorkload();
+bool coreLoading();
+uint8_t coreKlausTest();         // 0 functional, 1 extended
+uint64_t coreCyclesSinceLoad();
+void coreSetFrequency(uint32_t hertz);
+uint32_t coreFrequency();
+void coreAnomaly(const char *kind, uint32_t value, uint32_t extra = 0);
+void coreClearStats();
+
+// The agent: a line in, a line of JSON out, on the USB serial port.
+void agentPoll();
+
+#endif

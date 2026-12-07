@@ -1,0 +1,428 @@
+#!/usr/bin/env node
+// core.mjs: the core build (core/core.h) at the bench, with nobody's hand on the board.
+//
+//   node bench/core.mjs images             BIOS 1.8 and Klaus Dormann's tests into bench/build/core/
+//   node bench/core.mjs flash              images, build, upload; recovers a hung board by itself
+//   node bench/core.mjs info               ...or any agent command (core/agent.cpp lists them)
+//   node bench/core.mjs soak --minutes N [--workload klaus|bios]
+//                                          the workload watched; resets, safe mode and anomalies logged,
+//                                          safe mode left again so the soak goes on
+//   node bench/core.mjs prove              the recovery proven: a hang in loop(), in a batch and a fault,
+//                                          each ended by the watchdog; then an upload onto a hung board
+//
+// soak and prove are bench runs, logged in 6502-DEV's Bench/ (--session NAME, --setup FILE on a session's
+// first run, --log-dir DIR), as every runner in Tools/bench is.
+//
+// THE UPLOAD never needs the program button. teensy_loader_cli waits for the bootloader while this asks
+// for it: the core build's agent `bootloader` (which stretches the watchdog first), or, for another
+// firmware, Teensyduino's own reboot request. A hung core build stops answering, and its watchdog resets
+// it within 2 s into safe mode, which answers. The Teensy Loader app is quit first: in its auto mode it
+// flashes the last file it was given whenever the bootloader appears, whatever this was asked to send.
+//
+// The Teensy is found by its USB vendor ID (PJRC's, 0x16C0), so no other serial device on this Mac is
+// ever sent a command. CORE_PORT names the port instead.
+
+import { execFileSync, spawn } from 'node:child_process'
+import { existsSync, mkdirSync, readdirSync, writeFileSync, copyFileSync, rmSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { homedir } from 'node:os'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const project = join(here, '..')
+const tools = join(project, '../../Tools/bench')
+const { DevAgent } = await import(join(tools, 'lib/dev.mjs'))
+const { Session } = await import(join(tools, 'lib/benchlog.mjs'))
+
+const ENV = 'devboard_core'
+const PIO = join(homedir(), '.platformio/penv/bin/pio')
+const TOOLS = join(homedir(), '.platformio/packages/tool-teensy')
+const LOADER = join(TOOLS, 'teensy_loader_cli')
+const HEX = join(project, `.pio/build/${ENV}/firmware.hex`)
+const IMAGES = join(project, 'bench/build/core')
+const SUITES = process.env.CPU_SUITES ?? join(project, '../../../../NodeJS/6502-EMULATOR/test-suites')
+const BIOS_REPO = process.env.BIOS_REPO ?? join(project, '../../../../Assembly/6502-BIOS')
+const PJRC = 0x16c0
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const argv = process.argv.slice(2)
+const option = (name, fallback) => {
+  const i = argv.indexOf(name)
+  return i >= 0 && i + 1 < argv.length ? argv[i + 1] : fallback
+}
+const lines = []
+const say = (text) => {
+  const stamp = new Date().toISOString().slice(11, 19)
+  console.log(`${stamp} ${text}`)
+  lines.push(`${stamp} ${text}`)
+}
+
+// --- The images ---
+
+function images() {
+  mkdirSync(IMAGES, { recursive: true })
+  for (const f of ['6502_functional_test.bin', '65C02_extended_opcodes_test.bin']) {
+    const from = join(SUITES, 'klaus', f)
+    if (!existsSync(from)) throw new Error(`${from} is missing: 6502-EMULATOR's npm run fetch:conformance fetches it (or set CPU_SUITES)`)
+    copyFileSync(from, join(IMAGES, f))
+  }
+  // BIOS 1.8: 6502-BIOS's v1.x branch, built in a scratch folder (the repository's own checkout is left alone).
+  const work = join(project, 'bench/build/core/bios-1.x')
+  rmSync(work, { recursive: true, force: true })
+  mkdirSync(work, { recursive: true })
+  execFileSync('sh', ['-c', `git -C "${BIOS_REPO}" archive origin/v1.x | tar -x -C "${work}" && make -C "${work}" build`], { stdio: 'pipe' })
+  copyFileSync(join(work, 'BIOS.bin'), join(IMAGES, 'bios-1.8.bin'))
+  rmSync(work, { recursive: true, force: true })
+  say(`images in ${IMAGES}: Klaus's functional and extended-opcode tests, BIOS 1.8`)
+}
+
+// --- Finding the Teensy ---
+
+/** The serial ports of PJRC's USB devices: [{ port, product, device }], device telling the boards apart. */
+function teensyPorts() {
+  if (process.env.CORE_PORT) return [{ port: process.env.CORE_PORT, product: 'CORE_PORT', device: 'CORE_PORT' }]
+  let text = ''
+  try {
+    text = execFileSync('ioreg', ['-r', '-c', 'IOUSBHostDevice', '-l', '-w', '0'], { encoding: 'utf8', maxBuffer: 64 << 20 })
+  } catch {
+    return []
+  }
+  const found = []
+  let vendor = null, product = null, device = null
+  for (const line of text.split('\n')) {
+    let m = line.match(/<class IOUSBHostDevice, id (0x[0-9a-f]+)/)
+    if (m) { vendor = null; product = null; device = m[1]; continue }
+    m = line.match(/"idVendor" = (\d+)/)
+    if (m) { vendor = Number(m[1]); continue }
+    m = line.match(/"USB Product Name" = "([^"]*)"/)
+    if (m) { product = m[1]; continue }
+    m = line.match(/"IOCalloutDevice" = "(\/dev\/cu\.[^"]+)"/)
+    if (m && vendor === PJRC && !found.some((f) => f.port === m[1])) found.push({ port: m[1], product, device })
+  }
+  return found
+}
+
+/** The one Teensy's ports, sorted; throws if two Teensies are on USB (CORE_PORT picks one). */
+function oneTeensy() {
+  const ports = teensyPorts()
+  const devices = [...new Set(ports.map((p) => p.device))]
+  if (devices.length > 1) {
+    throw new Error(`${devices.length} Teensies on USB: unplug all but the one to work on, or set CORE_PORT (${ports.map((p) => p.port).join(', ')})`)
+  }
+  return ports.map((p) => p.port).sort()
+}
+
+/** The core build's port: the Teensy, with one serial port. */
+function corePort() {
+  const ports = oneTeensy()
+  return ports.length === 1 ? ports[0] : null
+}
+
+async function withAgent(fn, port = corePort()) {
+  if (!port) return null
+  let agent
+  try {
+    agent = new DevAgent(port)
+    return await fn(agent)
+  } catch {
+    return null
+  } finally {
+    agent?.close()
+  }
+}
+
+async function command(line, timeoutMs = 5000) {
+  return withAgent((a) => a.command(line, timeoutMs))
+}
+
+/** info, waiting up to `ms` for the board to answer (through a reset, a re-enumeration). */
+async function waitInfo(ms = 30000) {
+  const until = Date.now() + ms
+  while (Date.now() < until) {
+    const info = await command('info', 3000)
+    if (info?.ok && info.fw === 'dbc-core') return info
+    await sleep(1000)
+  }
+  return null
+}
+
+// --- The upload ---
+
+function quitTeensyApp() {
+  try {
+    execFileSync('pgrep', ['-f', 'tool-teensy/teensy.app/Contents/MacOS/teensy'], { stdio: 'pipe' })
+  } catch {
+    return   // not running
+  }
+  try { execFileSync('osascript', ['-e', 'quit app "teensy"'], { stdio: 'pipe', timeout: 5000 }) } catch {}
+  try { execFileSync('pkill', ['-f', 'tool-teensy/teensy.app/Contents/MacOS/teensy'], { stdio: 'pipe' }) } catch {}
+  say('the Teensy Loader app quit (it would re-flash its own last file whenever the bootloader appears)')
+}
+
+// The core build (one port) through its agent, which stretches the watchdog first: Teensyduino's own
+// request would leave it at 2 s while the bootloader chip takes over. A core build that doesn't answer is
+// hung or starting, and answers in safe mode within seconds; only after three asks (over a watchdog's
+// cycle) with no answer does it get Teensyduino's request too, which the core's USB interrupt honours
+// as long as USB runs. Another firmware (the release has three ports) gets that request at once: any of
+// its serial ports set to 134 baud (usb.c), as teensy_reboot sends it. (teensy_reboot itself goes
+// through the Teensy Loader app, which this has quit.)
+function rebootRequest(port) {
+  try {
+    execFileSync('stty', ['-f', port, '134'], { stdio: 'pipe', timeout: 5000 })
+    return true
+  } catch {
+    return false
+  }
+}
+
+let silentAsks = 0
+async function askForBootloader() {
+  const ports = oneTeensy()
+  if (!ports.length) return 'no Teensy on USB'
+  if (ports.length === 1) {
+    const answer = await withAgent((a) => a.command('bootloader', 3000), ports[0])
+    if (answer?.ok) { silentAsks = 0; return 'the agent' }
+    if (++silentAsks < 3) return 'no answer from the agent (hung, or starting): asking again shortly'
+    silentAsks = 0
+    return rebootRequest(ports[0]) ? 'no answer three times: the reboot request (134 baud)' : 'no answer'
+  }
+  return rebootRequest(ports[0]) ? 'the reboot request (134 baud)' : 'no answer'
+}
+
+async function upload(hex = HEX, limitMs = 120000) {
+  if (!existsSync(hex)) throw new Error(`${hex} isn't built`)
+  quitTeensyApp()
+  const loader = spawn(LOADER, ['--mcu=TEENSY41', '-w', '-v', hex], { stdio: ['ignore', 'pipe', 'pipe'] })
+  let output = ''
+  loader.stdout.on('data', (d) => { output += d })
+  loader.stderr.on('data', (d) => { output += d })
+  const done = new Promise((resolve) => loader.on('exit', (code) => resolve(code)))
+  let exit = null
+  done.then((code) => { exit = code })
+  const until = Date.now() + limitMs
+  let askedAt = 0
+  while (exit === null && Date.now() < until) {
+    if (Date.now() - askedAt > 6000 && !/Programming|Found HalfKay/i.test(output)) {
+      askedAt = Date.now()
+      say(`asking for the bootloader: ${await askForBootloader()}`)
+    }
+    await sleep(500)
+  }
+  if (exit === null) {
+    loader.kill()
+    throw new Error(`no bootloader in ${limitMs / 1000} s. The board isn't on USB at all, or the watchdog didn't reset it ` +
+      `(it always should). Only then: its program button.`)
+  }
+  if (exit !== 0) throw new Error(`teensy_loader_cli failed (${exit}): ${output.trim().split('\n').slice(-3).join(' | ')}`)
+  say('uploaded')
+}
+
+async function flash() {
+  if (!['6502_functional_test.bin', '65C02_extended_opcodes_test.bin', 'bios-1.8.bin'].every((f) => existsSync(join(IMAGES, f)))) images()
+  say('building')
+  execFileSync(PIO, ['run', '-e', ENV], { cwd: project, stdio: 'pipe', maxBuffer: 64 << 20 })
+  await upload()
+  const info = await waitInfo(30000)
+  if (!info) throw new Error('the core build never answered after the upload')
+  say(`running: build ${info.build}, ${info.mode} mode, reason ${info.reason}, workload ${info.workload}`)
+  return info
+}
+
+// --- The soak ---
+
+const hex4 = (n) => '$' + Number(n).toString(16).toUpperCase().padStart(4, '0')
+
+function describeWarning(w) {
+  if (!w) return 'none'
+  const where = w.exc === 0 ? 'loop()' : w.exc === 138 ? `a batch (the PIT), ${w.batchUs} us into it` : `exception ${w.exc}`
+  return `in ${where} at PC 0x${w.pc.toString(16)} (LR 0x${w.lr.toString(16)}), cycle counter ${w.cyccnt}, ${w.uptimeMs} ms after boot ${w.boot}`
+}
+
+async function soak(minutes, workload = 'klaus') {
+  const until = Date.now() + minutes * 60000
+  const samples = []
+  const events = []
+  const totals = { passes: [0, 0], failures: 0, lost: 0, resets: {}, safe: 0, silent: 0 }
+  let last = null
+  let anomaliesSeen = 0   // the last anomaly's number logged, this boot
+  let silentSince = null
+  say(`soak: ${minutes} min, ${workload}`)
+  await command(`start ${workload}`, 4000)   // from the beginning, and out of safe mode
+  await command('clear', 4000)               // the counts are the soak's own, not an earlier run's
+  while (Date.now() < until) {
+    const info = await command('info', 4000)
+    if (!info?.ok) {
+      silentSince ??= Date.now()
+      await sleep(1000)
+      continue
+    }
+    if (silentSince) {
+      const ms = Date.now() - silentSince
+      events.push({ at: new Date().toISOString(), kind: 'silent', ms })
+      if (ms > 4000) { totals.silent++; say(`no answer for ${(ms / 1000).toFixed(1)} s`) }
+      silentSince = null
+    }
+    if (last && info.boots !== last.boots) {
+      totals.resets[info.reason] = (totals.resets[info.reason] ?? 0) + 1
+      for (let t = 0; t < 2; t++) totals.passes[t] += last.klaus.passes[t]
+      totals.failures += last.klaus.failures
+      totals.lost += last.klaus.lost
+      anomaliesSeen = 0
+      const e = { at: new Date().toISOString(), kind: 'reset', reason: info.reason, mode: info.mode, lastWarning: info.lastWarning, crash: info.crash, before: last }
+      events.push(e)
+      say(`RESET (${info.reason}), now in ${info.mode} mode; the last warning: ${describeWarning(info.lastWarning)}` +
+        (info.crash ? `; crash record: CFSR 0x${info.crash.cfsr.toString(16)}, return 0x${info.crash.ret.toString(16)}` : ''))
+    }
+    if (info.anomalies > anomaliesSeen) {
+      const list = await command('anomalies', 4000)
+      for (const a of (list?.anomalies ?? []).filter((x) => x.n > anomaliesSeen)) {
+        events.push({ at: new Date().toISOString(), kind: 'anomaly', ...a })
+        if (a.kind !== 'boot') say(`anomaly: ${a.kind} ${a.value} (${a.extra}) at ${a.uptimeMs} ms, cycle counter ${a.cyccnt}`)
+        anomaliesSeen = Math.max(anomaliesSeen, a.n)
+      }
+    }
+    if (info.mode === 'safe') {
+      totals.safe++
+      say('safe mode: starting the workload again')
+      await command(`start ${workload}`, 4000)
+    }
+    samples.push({ t: Date.now(), boots: info.boots, rate: info.rate, busy: info.busyPermille, gap: info.maxGapUs, cycles: info.cycles, klaus: info.klaus })
+    last = info
+    await sleep(1000)
+  }
+  if (last) {
+    for (let t = 0; t < 2; t++) totals.passes[t] += last.klaus.passes[t]
+    totals.failures += last.klaus.failures
+    totals.lost += last.klaus.lost
+  }
+  const resets = Object.values(totals.resets).reduce((a, b) => a + b, 0)
+  const clean = resets === 0 && totals.failures === 0 && totals.lost === 0 && totals.silent === 0 && (last?.slowSeconds ?? 1) === 0 &&
+    (last?.warnings ?? 1) === 0 && (last?.noBatch ?? 1) === 0
+  const summary = {
+    clean, minutes, workload, totals, resets,
+    last: last && {
+      seconds: last.seconds, slowSeconds: last.slowSeconds, minRate: last.minRate, maxBusyPermille: last.maxBusyPermille,
+      maxGapUs: last.maxGapUs, noBatch: last.noBatch, moves: last.moves, warnings: last.warnings, watchdogResets: last.watchdogResets,
+      worstWakeLate: last.worstWakeLate, lowestLead: last.lowestLead, worstEnd: last.worstEnd, hz: last.hz, workload: last.workload,
+    },
+    events,
+  }
+  say(`soak done: ${clean ? 'CLEAN' : 'NOT CLEAN'}. Klaus passes ${totals.passes[0]} functional + ${totals.passes[1]} extended, ` +
+    `${totals.failures} failed, ${totals.lost} lost; ${resets} resets; slow seconds ${last?.slowSeconds}; ` +
+    `min rate ${last?.minRate}; longest loop() gap ${last?.maxGapUs} us; busiest ${(last?.maxBusyPermille ?? 0) / 10}%`)
+  return { summary, samples }
+}
+
+// --- The proof ---
+
+async function waitForReset(boots, ms = 20000) {
+  const until = Date.now() + ms
+  while (Date.now() < until) {
+    const info = await command('info', 2000)
+    if (info?.ok && info.boots > boots) return info
+    await sleep(500)
+  }
+  return null
+}
+
+async function prove() {
+  const steps = []
+  const step = (name, ok, detail) => {
+    steps.push({ name, ok, detail })
+    say(`${ok ? 'PASS' : 'FAIL'}  ${name}: ${detail}`)
+    return ok
+  }
+  let info = await waitInfo(10000)
+  if (!info) throw new Error('the core build is not answering: run flash first')
+  if (info.mode === 'safe') await command('start klaus')
+  await command('clear')
+  await sleep(3000)
+
+  const cases = [
+    { how: 'loop', exc: 0, what: 'loop() spinning, USB alive' },
+    { how: 'isr', exc: 138, what: 'a batch that never ends, USB starved' },
+    { how: 'fault', exc: null, what: "a fault (the core's handler, interrupts off)" },
+  ]
+  for (const c of cases) {
+    info = await command('info', 3000)
+    if (!info?.ok) { step(`hang ${c.how}`, false, 'not answering before the test'); continue }
+    const t0 = Date.now()
+    await command(`hang ${c.how}`, 3000)
+    const after = await waitForReset(info.boots, 20000)
+    const took = ((Date.now() - t0) / 1000).toFixed(1)
+    if (!after) { step(`hang ${c.how}`, false, `${c.what}: no reset within 20 s`); break }
+    // The warning names where the CPU was: for a loop() hang it may catch a healthy batch, microseconds in
+    // (the batches keep running); a hung batch has run the whole half second.
+    const w = after.lastWarning
+    const fromThisHang = after.warningsThisBoot === 0 && w && w.boot === info.boots
+    const warned = c.exc === null ||
+      (c.how === 'loop' && fromThisHang && (w.exc === 0 || (w.exc === 138 && w.batchUs < 1000))) ||
+      (c.how === 'isr' && fromThisHang && w.exc === 138 && w.batchUs > 400000)
+    const ok = after.reason === 'watchdog' && after.mode === 'safe' && warned && (c.how !== 'fault' || after.crash !== null)
+    step(`hang ${c.how}`, ok, `${c.what}: back in ${took} s, reason ${after.reason}, ${after.mode} mode; warning ${describeWarning(after.lastWarning)}` +
+      (after.crash ? `; crash record CFSR 0x${after.crash.cfsr.toString(16)}` : ''))
+    await command('start klaus')
+    await sleep(2000)
+    const running = await command('info')
+    step(`started again after hang ${c.how}`, !!running?.running && running.mode === 'normal', `running ${running?.running}, ${running?.mode} mode`)
+  }
+
+  // An upload onto a board hung where USB can't answer: the watchdog, safe mode, then the bootloader.
+  const hung = await command('hang isr', 3000)
+  const t0 = Date.now()
+  if (!hung?.ok) step('upload onto a hung board', false, `hang isr not taken: ${JSON.stringify(hung)}`)
+  else try {
+    await upload(HEX, 90000)
+    const back = await waitInfo(30000)
+    step('upload onto a hung board', back?.mode === 'normal', `took ${((Date.now() - t0) / 1000).toFixed(1)} s with no hand on the board; ${back ? `${back.mode} mode, reason ${back.reason}` : 'never answered'}`)
+  } catch (error) {
+    step('upload onto a hung board', false, error.message)
+  }
+  const clean = steps.every((s) => s.ok)
+  return { summary: { clean, steps } }
+}
+
+// --- The command line ---
+
+const verb = argv[0]
+async function logged(name, fn) {
+  const started = new Date()
+  const session = new Session('dbc-core', ['core.mjs', ...argv])   // Session's arg() skips the first
+  const result = await fn()
+  const base = session.base(name, started)
+  writeFileSync(`${base}.txt`, lines.join('\n') + '\n')
+  writeFileSync(`${base}.json`, JSON.stringify(result.summary, null, 2) + '\n')
+  const files = [`${base}.txt`, `${base}.json`]
+  if (result.samples) {
+    writeFileSync(`${base}-samples.jsonl`, result.samples.map((s) => JSON.stringify(s)).join('\n') + '\n')
+    files.push(`${base}-samples.jsonl`)
+  }
+  session.addRun({ name, started, summary: result.summary, files })
+  say(`logged: ${base}.txt`)
+  return result.summary.clean
+}
+
+try {
+  if (verb === 'images') images()
+  else if (verb === 'flash') await flash()
+  else if (verb === 'upload') await upload()
+  else if (verb === 'soak') {
+    const workload = option('--workload', 'klaus')
+    if (!['klaus', 'bios'].includes(workload)) throw new Error('--workload klaus or bios')
+    process.exitCode = (await logged(`soak-${workload}`, () => soak(Number(option('--minutes', '10')), workload))) ? 0 : 1
+  }
+  else if (verb === 'prove') process.exitCode = (await logged('prove', prove)) ? 0 : 1
+  else if (verb === 'ports') console.log(JSON.stringify(teensyPorts()))
+  else if (verb) {
+    const answer = await command(argv.join(' '), 10000)
+    if (!answer) throw new Error(corePort() ? 'no answer' : `no core build on USB (${JSON.stringify(teensyPorts())})`)
+    console.log(JSON.stringify(answer))
+    process.exitCode = answer.ok ? 0 : 1
+  } else {
+    console.error('core.mjs images | flash | upload | soak [--minutes N] | prove | ports | AGENT COMMAND')
+    process.exitCode = 2
+  }
+} catch (error) {
+  console.error(`core.mjs: ${error.message}`)
+  process.exitCode = 1
+}

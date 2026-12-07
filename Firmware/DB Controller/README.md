@@ -105,6 +105,23 @@ pio run -e devboard -t upload       # the firmware, with the network
 pio run -e devboard_nonet           # the same, built without it
 pio run -e devboard_buslog          # a diagnostic build, never the release
 pio run -e devboard_nonet_buslog    # the same, without the network
+pio run -e devboard_core            # the core build: the bring-up ladder's first rung (below)
+```
+
+**The core build** ([`core/`](core/core.h)) is the first rung of the bring-up ladder: only the 6502 core, its RAM and
+ROM, the batches that run it against PHI2, and an agent on the Teensy's one USB serial port. No SD card, PSRAM,
+stand-in cards, cart, USB host, network or menu; each later rung adds one back. It carries its own memory images
+in flash (Klaus Dormann's functional and 65C02 tests, run over and over, and BIOS 1.8), and a guard
+([`core/guard.h`](core/guard.h)): the i.MX RT's watchdog resets the chip if `loop()` stops for 2 s, after a warning
+at 0.5 s that records where the CPU was, and after such a reset the board starts in safe mode (USB and the agent
+only, the bus idle, `RESB` low), where uploads work. [`bench/core.mjs`](bench/core.mjs) builds it, uploads it with
+no hand on the board, soaks it and proves the recovery:
+
+```
+node bench/core.mjs flash                     # images, build, upload (recovers a hung board by itself)
+node bench/core.mjs prove --setup SETUP.json  # each kind of hang, recovered by the watchdog; logged
+node bench/core.mjs soak --minutes 30         # the workload watched; resets and anomalies logged
+node bench/core.mjs info                      # or any of the agent's commands (core/agent.cpp)
 ```
 
 The diagnostic build (`DBC_BUSLOG`) keeps a record of the last 64 external cycles: when each one's pin writes began and

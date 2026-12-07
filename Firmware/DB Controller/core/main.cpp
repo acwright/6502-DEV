@@ -1,0 +1,346 @@
+// main.cpp: the core build's setup() and loop() (core.h).
+//
+// setup(): the guard first (why the chip reset, safe mode or not, the watchdog
+// armed), then the bus's pins (RESB low, the bus idle, PHI2 stopped), the PIT's
+// vector, and, unless in safe mode, the batches and the workload. loop(): the
+// watchdog fed, the workload watched, the second's figures, the agent.
+#include <Arduino.h>
+#include <string.h>
+
+#include "core.h"
+#include "guard.h"
+
+extern "C" {
+  extern const uint8_t coreKlausFunctional[65536];
+  extern const uint8_t coreKlausExtended[65536];
+  extern const uint8_t coreBios[32768];
+}
+
+Machine machine;
+BusRunner runner(machine);
+CoreStats stats;
+Anomaly anomalies[CORE_ANOMALIES];
+volatile bool coreHangInBatch = false;
+
+// Klaus's tests: where each traps when it has passed, its cycles to get there
+// (test/cpu), and where it keeps the number of the test case under way.
+static const uint16_t KLAUS_SUCCESS[2] = { 0x3469, 0x24F1 };
+static const uint32_t KLAUS_CYCLES[2] = { 96561324u, 66909164u };
+static const uint16_t KLAUS_CASE[2] = { 0x0200, 0x0202 };
+
+// One batch, and the PIT set to wake the next at the time it asks for, as in
+// the release (src/main.cpp). The PIT counts 24 MHz: 25 CPU clocks a tick.
+FASTRUN static void batchInterrupt() {
+  guardBatchSince = ARM_DWT_CYCCNT | 1u;
+  PIT_TFLG0 = 1;
+  if (coreHangInBatch) {
+    for (;;) __asm__ volatile("");   // `hang isr`: a batch that never ends
+  }
+  const uint32_t wake = runner.batch();
+  const int32_t clocks = (int32_t)(wake - ARM_DWT_CYCCNT);
+  const uint32_t ticks = clocks > 50 ? (uint32_t)clocks / 25u : 2u;
+  PIT_TCTRL0 = 0;
+  PIT_LDVAL0 = ticks - 1;
+  PIT_TCTRL0 = PIT_TCTRL_TIE | PIT_TCTRL_TEN;
+  guardBatchSince = 0;
+  __asm__ volatile("dsb");
+}
+
+static bool engineOn = false;
+
+static void startEngine() {
+  if (engineOn) return;
+  PIT_LDVAL0 = 24 * 100 - 1;   // the first batch in 100 us
+  PIT_TCTRL0 = PIT_TCTRL_TIE | PIT_TCTRL_TEN;
+  NVIC_ENABLE_IRQ(IRQ_PIT);
+  engineOn = true;
+}
+
+// A counter the batches write, read whole from loop().
+static uint64_t read64(const uint64_t &value) {
+  const volatile uint64_t *v = &value;
+  uint64_t a, b;
+  do {
+    a = *v;
+    b = *v;
+  } while (a != b);
+  return a;
+}
+
+//
+// The workload
+//
+
+static Workload workload = WORK_IDLE, wanted = WORK_IDLE;
+static bool loading = false;          // the runner stopping, for a (re)load
+static bool disturbed = true;         // this second isn't a steady one
+static uint8_t klausTest = 0, klausNext = 0;
+static uint64_t loadedAt = 0;         // cycles run when the workload was loaded
+static uint32_t frequency = 1000000, wantedFrequency = 1000000;
+
+const char *workloadName(Workload w) {
+  return w == WORK_KLAUS ? "klaus" : w == WORK_BIOS ? "bios" : "idle";
+}
+
+static void reload(Workload w) {
+  wanted = w;
+  loading = true;
+  disturbed = true;
+  runner.stop();
+}
+
+void coreStart(Workload w) {
+  if (!engineOn) {
+    guardLeaveSafe();
+    startEngine();
+  }
+  klausNext = 0;
+  reload(w);
+}
+
+Workload coreWorkload() { return workload; }
+bool coreLoading() { return loading; }
+uint8_t coreKlausTest() { return klausTest; }
+uint64_t coreCyclesSinceLoad() { return read64(runner.cyclesRun) - loadedAt; }
+uint32_t coreFrequency() { return frequency; }
+
+void coreSetFrequency(uint32_t hertz) {
+  wantedFrequency = hertz;
+  reload(loading ? wanted : workload);   // a start still loading goes on, at the new speed
+}
+
+static uint8_t peek(uint16_t address) {
+  if (address < MACHINE_RAM_SIZE) return machine.ram[address];
+  if (address >= MACHINE_ROM_SEEN) return machine.rom[address - MACHINE_ROM_BASE];
+  return 0xFF;
+}
+
+// Whether a branch is taken, with these flags.
+static bool branchTaken(uint8_t op, uint8_t p) {
+  switch (op) {
+    case 0x10: return !(p & W65C02_N);
+    case 0x30: return (p & W65C02_N) != 0;
+    case 0x50: return !(p & W65C02_V);
+    case 0x70: return (p & W65C02_V) != 0;
+    case 0x90: return !(p & W65C02_C);
+    case 0xB0: return (p & W65C02_C) != 0;
+    case 0xD0: return !(p & W65C02_Z);
+    case 0xF0: return (p & W65C02_Z) != 0;
+    case 0x80: return true;   // BRA
+    default: return false;
+  }
+}
+
+// The trap the 6502 sits in, if it is in one: the instruction under way (ir) is
+// a JMP to itself, or a branch to itself that the flags take. The PC is up to
+// two bytes past the instruction's start while it runs. -1 if not. The code
+// just after a trap that wasn't taken isn't one: its opcode is another, or its
+// flags don't take the branch.
+static int32_t trapAt(const w65c02_t &cpu) {
+  const uint16_t pc = cpu.pc;
+  const uint8_t ir = cpu.ir, p = cpu.p;
+  for (uint16_t back = 0; back <= 2; back++) {
+    const uint16_t a = (uint16_t)(pc - back);
+    const uint8_t op = peek(a);
+    if (op != ir) continue;
+    if (op == 0x4C && (uint16_t)(peek((uint16_t)(a + 1)) | (peek((uint16_t)(a + 2)) << 8)) == a) return a;
+    if (((op & 0x1F) == 0x10 || op == 0x80) && peek((uint16_t)(a + 1)) == 0xFE && branchTaken(op, p)) return a;
+  }
+  return -1;
+}
+
+static int32_t lastTrap = -1;
+static uint8_t trapSeen = 0;
+static uint32_t watchedAt = 0;
+
+static void load() {
+  machine.powerOn(rtc_get());
+  if (workload == WORK_KLAUS) {
+    klausTest = klausNext;
+    const uint8_t *image = klausTest ? coreKlausExtended : coreKlausFunctional;
+    memcpy(machine.ram, image, MACHINE_RAM_SIZE);
+    memcpy(machine.rom, image + MACHINE_ROM_BASE, MACHINE_ROM_SIZE);
+    machine.rom[0xFFFC - MACHINE_ROM_BASE] = 0x00;   // the reset vector: the test's start, $0400
+    machine.rom[0xFFFD - MACHINE_ROM_BASE] = 0x04;
+  } else if (workload == WORK_BIOS) {
+    memcpy(machine.rom, coreBios, MACHINE_ROM_SIZE);
+  }
+  loadedAt = read64(runner.cyclesRun);
+  lastTrap = -1;
+  trapSeen = 0;
+}
+
+static void watchKlaus() {
+  if (millis() - watchedAt < 50) return;
+  watchedAt = millis();
+  const int32_t at = trapAt(machine.cpu);
+  if (at < 0 || at != lastTrap) {
+    lastTrap = at;
+    trapSeen = at >= 0 ? 1 : 0;
+    if (at < 0 && coreCyclesSinceLoad() > (uint64_t)KLAUS_CYCLES[klausTest] * 11u / 10u) {
+      stats.lost++;
+      coreAnomaly("lost", machine.cpu.pc, klausTest);
+      klausNext = klausTest;
+      reload(WORK_KLAUS);
+    }
+    return;
+  }
+  if (++trapSeen < 3) return;   // the same trap for 100 ms: it stays
+  if (at == KLAUS_SUCCESS[klausTest]) {
+    stats.passes[klausTest]++;
+    klausNext = (uint8_t)(klausTest ^ 1);
+  } else {
+    stats.failures++;
+    stats.lastFailPc = (uint16_t)at;
+    stats.lastFailTest = klausTest;
+    stats.lastFailCase = machine.ram[KLAUS_CASE[klausTest]];
+    coreAnomaly("fail", (uint32_t)at, ((uint32_t)klausTest << 8) | stats.lastFailCase);
+    klausNext = klausTest;
+  }
+  reload(WORK_KLAUS);
+}
+
+static void serviceWorkload() {
+  if (loading) {
+    if (!runner.stopped()) return;
+    if (wantedFrequency != frequency) {
+      runner.setFrequency(wantedFrequency);
+      frequency = wantedFrequency;
+    }
+    workload = wanted;
+    loading = false;
+    if (workload != WORK_IDLE) {
+      load();
+      runner.run();
+    }
+    return;
+  }
+  if (workload == WORK_KLAUS) watchKlaus();
+}
+
+//
+// The figures
+//
+
+static uint32_t anomalyNext = 0;
+static uint32_t warningsSeen = 0;
+
+void coreAnomaly(const char *kind, uint32_t value, uint32_t extra) {
+  Anomaly &a = anomalies[anomalyNext++ % CORE_ANOMALIES];
+  strncpy(a.kind, kind, sizeof(a.kind) - 1);
+  a.kind[sizeof(a.kind) - 1] = 0;
+  a.uptimeMs = millis();
+  a.cyccnt = ARM_DWT_CYCCNT;
+  a.value = value;
+  a.extra = extra;
+  stats.anomalyCount++;
+}
+
+void coreClearStats() {
+  stats = CoreStats();
+  memset(anomalies, 0, sizeof(anomalies));
+  anomalyNext = 0;
+  runner.clearWorst();
+  warningsSeen = 0;   // guardClear() zeroes the boot's warnings too
+  disturbed = true;
+}
+
+static uint32_t secondFrom = 0;
+static uint64_t cyclesFrom = 0, busyFrom = 0;
+
+static void serviceSecond(uint32_t now) {
+  if ((uint32_t)(now - secondFrom) < BUS_CPU_HZ) return;
+  const uint32_t dt = now - secondFrom;
+  const uint64_t c = read64(runner.cyclesRun), b = read64(runner.busyClocks);
+  const bool running = workload != WORK_IDLE && !loading && !runner.stopped();
+  if (!disturbed && running) {
+    const uint32_t rate = (uint32_t)((c - cyclesFrom) * BUS_CPU_HZ / dt);
+    const uint32_t busy = (uint32_t)((b - busyFrom) * 1000u / dt);
+    stats.seconds++;
+    stats.lastRate = rate;
+    stats.lastBusyPermille = busy;
+    if (rate < stats.minRate) stats.minRate = rate;
+    if (busy > stats.maxBusyPermille) stats.maxBusyPermille = busy;
+    if ((uint64_t)rate * 1000u < (uint64_t)frequency * 999u) {
+      stats.slowSeconds++;
+      coreAnomaly("slow", rate, busy);
+    }
+  }
+  disturbed = loading || !running;
+  secondFrom = now;
+  cyclesFrom = c;
+  busyFrom = b;
+}
+
+static uint32_t lastPass = 0;
+static uint64_t batchesSeen = 0;
+static uint32_t batchesCheckedAt = 0;
+
+static void serviceChecks(uint32_t now) {
+  // The longest between two passes of loop(): anything that held the CPU.
+  if (lastPass) {
+    const uint32_t gap = now - lastPass;
+    const uint32_t gapUs = gap / (BUS_CPU_HZ / 1000000u);
+    if (gapUs > stats.maxGapUs) {
+      stats.maxGapUs = gapUs;
+      stats.maxGapAtCyccnt = now;
+      stats.maxGapAtMs = millis();
+    }
+    if (gapUs > 10000u) coreAnomaly("gap", gapUs);
+  }
+  lastPass = now;
+
+  // The batches run every millisecond at least, stopped or not; while running
+  // at a slow clock, up to a period apart.
+  const uint32_t limitMs = 50u + (runner.stopped() ? 0u : 2000u / frequency);
+  if (engineOn && millis() - batchesCheckedAt >= limitMs) {
+    const uint64_t b = read64(runner.batches);
+    if (b == batchesSeen) {
+      stats.noBatch++;
+      coreAnomaly("nobatch", (uint32_t)b);
+    }
+    batchesSeen = b;
+    batchesCheckedAt = millis();
+  }
+
+  // A watchdog warning this boot: the code it found, as an anomaly.
+  const GuardState &g = guard();
+  if (g.warningsThisBoot != warningsSeen) {
+    warningsSeen = g.warningsThisBoot;
+    coreAnomaly("warn", g.last.pc, g.last.xpsr & 0x1FF);
+  }
+}
+
+void setup() {
+  guardBegin();
+  ARM_DEMCR |= ARM_DEMCR_TRCENA;
+  ARM_DWT_CTRL |= ARM_DWT_CTRL_CYCCNTENA;
+
+  // Every stand-in off: RAM and ROM inside, the I/O windows on the bus.
+  MachineConfig config;
+  config.ramCard = config.rtc = config.storage = config.serial = config.gpio = false;
+  machine.configure(config);
+  runner.begin();   // RESB low first, the bus idle, PHI2 stopped low
+
+  // The PIT's vector, with the interrupt off until startEngine(). Priority 16:
+  // above everything but the watchdog's warning.
+  CCM_CCGR1 |= CCM_CCGR1_PIT(CCM_CCGR_ON);
+  PIT_MCR = 0;
+  PIT_TCTRL0 = 0;
+  PIT_TFLG0 = 1;
+  attachInterruptVector(IRQ_PIT, batchInterrupt);
+  NVIC_SET_PRIORITY(IRQ_PIT, 16);
+
+  coreAnomaly("boot", guard().srsr, guard().boots);
+  secondFrom = ARM_DWT_CYCCNT;
+  if (!guard().safe) coreStart(WORK_KLAUS);
+}
+
+void loop() {
+  guardFeed();
+  const uint32_t now = ARM_DWT_CYCCNT;
+  serviceChecks(now);
+  serviceWorkload();
+  serviceSecond(now);
+  agentPoll();
+}
