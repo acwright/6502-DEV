@@ -12,7 +12,7 @@
       "board": "Backplane",
       "rev": "1.0",
       "repo": "COB",
-      "note": "in the DEV Output Board's place"
+      "note": "on its ribbon from the DEV Board's J5, in the DEV Output Board's place; the PHI2 probe on its J7"
     },
     {
       "board": "GPIO Card",
@@ -33,7 +33,7 @@
       "note": "BIOS 1.8 on its EEPROM"
     }
   ],
-  "parts": "VCS Output Board U1 pico9918, U2 ARMSID; GPIO Card W65C22N",
+  "parts": "VCS Output Board U1 pico9918, U2 ARMSID; GPIO Card W65C22N. The scope (DS1054Z) on Ethernet, a 10x probe with its 15 cm ground clip",
   "supply": "the Teensy's USB from the Mac",
   "jumpers": "VCS Output Board: J7 shunts at $9800 and $9C00, J6 on IRQB, JP1 cut (to confirm at the bench)",
   "clock": "1 MHz, then 500 kHz to 1 Hz",

@@ -10,14 +10,16 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 ## 2026-12-07 · DB Controller sitting 1: the Teensy, then the bus with real cards
 <!-- bench session: logs/2026-12-07-dbc-sitting1/ -->
 
-- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, PSRAM on the larger footprint; DB Controller 1.0.0; SD card DBCONTROL; the Backplane Rev 1.0 (6502-COB), in the DEV Output Board's place; the GPIO Card Rev 1.0 (6502-COB), W65C22N, JP1 bridged as shipped; at IO 6 ($9400), the DEV's stand-in switched off for it; the Output Board Rev 1.0 (6502-VCS), in place of the VGA Card and the Sound Card: pico9918 at IO 8 ($9C00), ARMSID at IO 7 ($9800), both socketed; the Memory Card Rev 1.0 (6502-COB), BIOS 1.8 on its EEPROM
-- **Parts:** VCS Output Board U1 pico9918, U2 ARMSID; GPIO Card W65C22N
+- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, PSRAM on the larger footprint; DB Controller 1.0.0; SD card DBCONTROL; the Backplane Rev 1.0 (6502-COB), on its ribbon from the DEV Board's J5, in the DEV Output Board's place; the PHI2 probe on its J7; the GPIO Card Rev 1.0 (6502-COB), W65C22N, JP1 bridged as shipped; at IO 6 ($9400), the DEV's stand-in switched off for it; the Output Board Rev 1.0 (6502-VCS), in place of the VGA Card and the Sound Card: pico9918 at IO 8 ($9C00), ARMSID at IO 7 ($9800), both socketed; the Memory Card Rev 1.0 (6502-COB), BIOS 1.8 on its EEPROM
+- **Parts:** VCS Output Board U1 pico9918, U2 ARMSID; GPIO Card W65C22N. The scope (DS1054Z) on Ethernet, a 10x probe with its 15 cm ground clip
 - **Supply:** the Teensy's USB from the Mac
 - **Jumpers and switches:** VCS Output Board: J7 shunts at $9800 and $9C00, J6 on IRQB, JP1 cut (to confirm at the bench)
 - **Clock:** 1 MHz, then 500 kHz to 1 Hz
 - **ROM:** BIOS 1.8 (6502-BIOS v1.x) from the SD card's ROMs/BIOS.bin
-- **Program:** (none yet)
-- **Result:** (no run finished yet)
+- **Program:** `sitting1`, `via-elimination`
+- **Result**, run by run in order:
+  - `sitting1` ×1: fail
+  - `via-elimination` ×1: fail
 - **Log:** [`logs/2026-12-07-dbc-sitting1/`](logs/2026-12-07-dbc-sitting1/)
 - **Conclusion:** (to be written)
 

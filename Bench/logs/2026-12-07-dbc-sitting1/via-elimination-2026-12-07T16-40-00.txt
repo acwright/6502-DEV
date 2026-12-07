@@ -1,0 +1,20 @@
+Sitting 1, step 1.5's fault, by elimination (2026-12-07). The GPIO Card (W65C22N) at IO 6 on the Backplane, its
+stand-in switched off; DEV-VIA.PRG from the card, started at 1 MHz (SYS 2060 typed while stopped, then the clock set
+and run), by a runner on the agent and console ports (via.mjs beside this file). "during" is a selftest taken while
+the program ran.
+
+1 MHz, the clock set before the reset:  misses 671 in 80 passes; timer 7/256 not 8; IFR $40
+1 MHz, again:                           misses 641 in 80 passes; timer 10/256 not 8; IFR $40
+500 kHz, the clock set before the reset: BASIC never answered on the console in 60 s (not explained yet)
+1 MHz, started at 1 MHz:                misses 681; timer 7/256 not 8; IFR $40
+500 kHz, started at 1 MHz:              misses 0; timer 0/256 not 8; IFR $40
+100 kHz, started at 1 MHz:              misses 0; timer 0/256 not 8; IFR $40
+1 MHz, selftest during the program:     misses 1136; timer 8/256; during: 1,000,827 cycles, 163,532 externals,
+                                        moved 1,746,844, lead -779, CPU 271.3%, lateIdles 0, lateLatches 0
+500 kHz, selftest during the program:   misses 0; timer 0/256; during: 499,753 cycles, 79,086 externals,
+                                        moved 0, lead -782, CPU 56.4%, lateIdles 0, lateLatches 0
+
+PHI2's edges are the same at every clock, so the ringing at J7 is not the cause: the errors follow the clock, and
+only appear when cycles move. At 1 MHz with 16% of cycles external the DB Controller can't keep up (assumption 1
+fails under a real card's traffic), and moved cycles reach the 65C22 wrong on the board, though devsim passes the
+same program. Stopped for the owner (DEV.md: if assumption 1 is wrong, stop and tell the owner).

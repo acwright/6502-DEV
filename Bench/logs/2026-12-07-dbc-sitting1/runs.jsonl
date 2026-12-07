@@ -1,0 +1,2 @@
+{"name":"sitting1","label":"","started":"2026-12-07T16:24:47.000Z","finished":"2026-12-07T16:27:52.501Z","result":"fail","files":["sitting1-2026-12-07T16-24-47.txt","sitting1-2026-12-07T16-24-47.json"]}
+{"name":"via-elimination","label":"","started":"2026-12-07T16:40:00.000Z","finished":"2026-12-07T16:33:54.808Z","result":"fail","files":["via-elimination-2026-12-07T16-40-00.txt","via-elimination-2026-12-07T16-40-00.json","via-elimination-2026-12-07T16-40-00-via.mjs"]}

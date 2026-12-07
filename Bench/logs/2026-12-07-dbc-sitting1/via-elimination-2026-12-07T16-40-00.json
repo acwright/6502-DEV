@@ -1,0 +1,28 @@
+{
+  "clean": false,
+  "counts": {
+    "pass": 2,
+    "fail": 4,
+    "skip": 0
+  },
+  "steps": [
+    {
+      "id": "1.5a",
+      "title": "dev-via at 1 MHz, three runs",
+      "status": "fail",
+      "detail": "641-1,136 misses, 7-10 timer pairs off"
+    },
+    {
+      "id": "1.5b",
+      "title": "dev-via at 500 kHz and 100 kHz",
+      "status": "pass",
+      "detail": "0 misses, 0 timer pairs off"
+    },
+    {
+      "id": "1.5c",
+      "title": "selftest during dev-via at 1 MHz",
+      "status": "fail",
+      "detail": "163,532 externals/s, 1,746,844 moved, CPU 271%: assumption 1 fails under card traffic"
+    }
+  ]
+}
