@@ -158,3 +158,25 @@ runs that counted right (2026-12-07 21:30 with `d8b0baa`; this morning with d368
 (the 12-07 session's setup records the PHI2 probe on J7, and it was still there this morning); every run since the
 probes came off counts 9, on either build. That is a correlation, not a cause: a test with the PHI2 probe alone,
 on and off, would show whether it holds.
+
+## The PHI2 probe, on and off (18:13 to 18:19)
+
+One 10x probe, its tip on PHI2 at J7 pin 17 and its ground clip on pin 1, the scope on, no captures taken; the GPIO
+Card alone in the same Backplane slot; today's guarded release. Rule set before: the 9s vanish with the probe on and
+come back with it off, the probe changes what the 65C22 counts on this path; otherwise not the probe.
+
+| PHI2 probe | Timer pairs counted 9, of 256 | Reads wrong |
+|---|---|---|
+| off (test 2, 18:07) | 256, 256 | 0, 0 |
+| on (18:14) | 2, 5 | 0, 0 |
+| off (18:17) | 256, 256 | 0, 0 |
+
+**The 9s follow the probe:** with it on they fall from 256 to a few (not quite none: a few, as with the card in J4);
+off, all 256 again. So on the Backplane path PHI2 at the 65C22 is marginal: without the probe the 65C22 counts one
+period more for each bus access, and the probe's load on PHI2 at J7 (about 15 pF and 10 Mohm, and its ground clip
+joining the Backplane's ground to the scope's) brings it back. Which of those two does it, and the mechanism, are not
+shown. In a machine with no probe, the DEV Board, a Backplane and this GPIO Card run the 65C22's timers one count
+fast for every bus access.
+
+Also from the record, a correlation not tested: this morning's read misses (260-279 a run) came only with all four
+probes on (PHI2, A14, RWB, D0); with none, or the PHI2 probe alone, the reads were right in every run.
