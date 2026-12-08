@@ -1,0 +1,30 @@
+{
+  "clean": true,
+  "minutes": 30,
+  "workload": "storage",
+  "rung": "guarded release",
+  "totals": {
+    "resets": {},
+    "safe": 0,
+    "silent": 0,
+    "typed": 1
+  },
+  "resets": 0,
+  "soakCount": 19050,
+  "consoleTail": "00\r\nSOAK 14950\r\nSOAK 15000\r\nSOAK 15050\r\nSOAK 15100\r\nSOAK 15150\r\nSOAK 15200\r\nSOAK 15250\r\nSOAK 15300\r\nSOAK 15350\r\nSOAK 15400\r\nSOAK 15450\r\nSOAK 15500\r\nSOAK 15550\r\nSOAK 15600\r\nSOAK 15650\r\nSOAK 15700\r\nSOAK 15750\r\nSOAK 15800\r\nSOAK 15850\r\nSOAK 15900\r\nSOAK 15950\r\nSOAK 16000\r\nSOAK 16050\r\nSOAK 16100\r\nSOAK 16150\r\nSOAK 16200\r\nSOAK 16250\r\nSOAK 16300\r\nSOAK 16350\r\nSOAK 16400\r\nSOAK 16450\r\nSOAK 16500\r\nSOAK 16550\r\nSOAK 16600\r\nSOAK 16650\r\nSOAK 16700\r\nSOAK 16750\r\nSOAK 16800\r\nSOAK 16850\r\nSOAK 16900\r\nSOAK 16950\r\nSOAK 17000\r\nSOAK 17050\r\nSOAK 17100\r\nSOAK 17150\r\nSOAK 17200\r\nSOAK 17250\r\nSOAK 17300\r\nSOAK 17350\r\nSOAK 17400\r\nSOAK 17450\r\nSOAK 17500\r\nSOAK 17550\r\nSOAK 17600\r\nSOAK 17650\r\nSOAK 17700\r\nSOAK 17750\r\nSOAK 17800\r\nSOAK 17850\r\nSOAK 17900\r\nSOAK 17950\r\nSOAK 18000\r\nSOAK 18050\r\nSOAK 18100\r\nSOAK 18150\r\nSOAK 18200\r\nSOAK 18250\r\nSOAK 18300\r\nSOAK 18350\r\nSOAK 18400\r\nSOAK 18450\r\nSOAK 18500\r\nSOAK 18550\r\nSOAK 18600\r\nSOAK 18650\r\nSOAK 18700\r\nSOAK 18750\r\nSOAK 18800\r\nSOAK 18850\r\nSOAK 18900\r\nSOAK 18950\r\nSOAK 19000\r\nSOAK 19050\r\n",
+  "last": {
+    "seconds": 1798,
+    "slowSeconds": 0,
+    "minRate": 999799,
+    "maxGapUs": 217570,
+    "lates": 0,
+    "longestBatchUs": 101,
+    "moves": 65968,
+    "warnings": 0,
+    "worstWakeLate": 675,
+    "lowestLead": -13322,
+    "hz": 1000000,
+    "running": true
+  },
+  "events": []
+}

@@ -17,5 +17,6 @@
   ],
   "supply": "USB from the Mac",
   "clock": "1 MHz",
-  "rom": "BIOS 1.8 from the SD card"
+  "rom": "BIOS 1.8 from the SD card",
+  "conclusion": "The fix (bcb096c) on the Teensy that stalled: the guarded release, which died within seconds of each start here before, passed its recovery proof (both hangs back in about 3 s, an upload onto a hung board in 12.4 s), read back all 512 KB of the RAM Card in PSRAM (RAMCARD OK), and soaked clean for 30 minutes with the real cards (1,798 s at 999,799 cycles or more, 19,050 BASIC rounds, no reset, warning or late batch). The first prove-release ran against the DB Emulator left on the board by mistake (prove doesn't upload); it is not a result."
 }

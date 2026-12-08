@@ -14,11 +14,13 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 - **Supply:** USB from the Mac
 - **Clock:** 1 MHz
 - **ROM:** BIOS 1.8 from the SD card
-- **Program:** `prove-release`
+- **Program:** `prove-release`, `ramcard`, `soak-release-storage`
 - **Result**, run by run in order:
   - `prove-release` ×2: fail, clean
+  - `ramcard` ×1: clean
+  - `soak-release-storage` ×1: clean
 - **Log:** [`logs/2026-12-08-dbc-psram-fix/`](logs/2026-12-08-dbc-psram-fix/)
-- **Conclusion:** (to be written)
+- **Conclusion:** The fix (bcb096c) on the Teensy that stalled: the guarded release, which died within seconds of each start here before, passed its recovery proof (both hangs back in about 3 s, an upload onto a hung board in 12.4 s), read back all 512 KB of the RAM Card in PSRAM (RAMCARD OK), and soaked clean for 30 minutes with the real cards (1,798 s at 999,799 cycles or more, 19,050 BASIC rounds, no reset, warning or late batch). The first prove-release ran against the DB Emulator left on the board by mistake (prove doesn't upload); it is not a result.
 
 ## 2026-12-07 · DB Controller: the stall is the PSRAM remap's gap, not the chip (Q12)
 <!-- bench session: logs/2026-12-07-dbc-psram-code/ -->

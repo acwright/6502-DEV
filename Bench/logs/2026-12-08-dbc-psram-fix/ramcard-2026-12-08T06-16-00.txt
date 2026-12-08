@@ -1,0 +1,3 @@
+ramcard.mjs (sitting 3 step 3.4 alone): test/devsim/programs/ramcard.s uploaded as /Programs/RAMCARD.BIN, loaded, SYS 2048 typed at BASIC's prompt; every byte of both RAM Card windows' 256 banks, 512 KB in PSRAM, written and read back.
+psram 8388608 rom BIOS.bin running true
+result: RAMCARD OK in 25.1 s
