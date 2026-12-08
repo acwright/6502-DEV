@@ -5,7 +5,8 @@
 //   node bench/core.mjs flash [--env E]    images, build, upload; recovers a hung board by itself
 //                                          (E: devboard_core, the default, or any of core/core.h's rungs:
 //                                          devboard_core_sd, _cards, _usbhost, _net)
-//   node bench/core.mjs info               ...or any agent command (core/agent.cpp lists them)
+//   node bench/core.mjs info               ...or any agent command (core/agent.cpp lists them); the agent is the
+//                                          Teensy's one serial port, or the third of three (the ports rung)
 //   node bench/core.mjs soak --minutes N [--workload klaus|bios|storage]
 //                                          the workload watched; resets, safe mode and anomalies logged,
 //                                          safe mode left again so the soak goes on. storage (the cards
@@ -185,17 +186,22 @@ let silentAsks = 0
 async function askForBootloader() {
   const ports = oneTeensy()
   if (!ports.length) return 'no Teensy on USB'
-  if (ports.length === 1 || ports.length === 3) {
-    const agent = ports.length === 1 ? ports[0] : ports[2]
-    const answer = await withAgent((a) => a.command('bootloader', 3000), agent)
-    if (answer?.ok) { silentAsks = 0; return 'the agent' }
-    // The release answers, but has no bootloader command: Teensyduino's request at once.
-    if (answer && !answer.ok) return rebootRequest(ports[0]) ? 'the reboot request (134 baud)' : 'no answer'
-    if (++silentAsks < 3) return 'no answer from the agent (hung, or starting): asking again shortly'
-    silentAsks = 0
-    return rebootRequest(ports[0]) ? 'no answer three times: the reboot request (134 baud)' : 'no answer'
+  // One port, or three: the agent is the only port, or the third. Any other count is a board part-way
+  // through enumerating: ask again.
+  if (ports.length !== 1 && ports.length !== 3) return `${ports.length} ports (enumerating): asking again shortly`
+  const agent = ports.length === 1 ? ports[0] : ports[2]
+  const answer = await withAgent((a) => a.command('bootloader', 3000), agent)
+  if (answer?.ok && answer.bootloader === true) { silentAsks = 0; return 'the agent' }
+  // A firmware that answers but has no bootloader command (the release): Teensyduino's request at once,
+  // once its info confirms it isn't a core build (a stale line from an earlier command could say no).
+  if (answer && answer.error === 'unknown') {
+    const info = await withAgent((a) => a.command('info', 3000), agent)
+    if (info?.ok && info.fw !== 'dbc-core') return rebootRequest(ports[0]) ? 'the reboot request (134 baud)' : 'no answer'
+    return 'an unclear answer: asking again shortly'
   }
-  return rebootRequest(ports[0]) ? 'the reboot request (134 baud)' : 'no answer'
+  if (++silentAsks < 3) return 'no answer from the agent (hung, or starting): asking again shortly'
+  silentAsks = 0
+  return rebootRequest(ports[0]) ? 'no answer three times: the reboot request (134 baud)' : 'no answer'
 }
 
 // teensy_loader_cli now and then fails partway through writing ("error writing to Teensy"), the board
@@ -292,6 +298,15 @@ function drainConsole(reopen = false) {
 }
 
 async function soak(minutes, workload = 'klaus') {
+  try {
+    return await soakRun(minutes, workload)
+  } finally {
+    try { consolePort?.close() } catch {}
+    consolePort = null
+  }
+}
+
+async function soakRun(minutes, workload) {
   const until = Date.now() + minutes * 60000
   const samples = []
   const events = []

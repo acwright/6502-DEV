@@ -222,6 +222,7 @@ const char *coreNetState() { return netNoHardware ? "no hardware" : netListening
 #endif
 
 void coreSdPolling(bool on) { sdPolling = on; }
+bool coreRungStarted() { return rungStarted; }
 bool coreSdPolling() { return sdPolling && rungStarted; }
 
 void coreStart(Workload w) {

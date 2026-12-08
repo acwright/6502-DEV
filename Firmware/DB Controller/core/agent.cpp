@@ -62,7 +62,14 @@ static void drain() {
     pendingFrom += (uint32_t)took;
   }
   if (pendingFrom == pendingTo) {
+    // The ports rung leaves the part-filled packet to the release's own sending
+    // (QuadTimer 1's interrupt, or hal_poll()'s flushAgentPort() 250 us on), as
+    // the release does; in safe mode hal_poll() doesn't run, so it is sent now.
+#ifdef DBC_CORE_PORTS
+    if (pendingTo && !coreRungStarted()) agentFlush();
+#else
     if (pendingTo) agentFlush();
+#endif
     pendingFrom = pendingTo = 0;
   }
 }
@@ -187,6 +194,7 @@ static void info() {
       (unsigned long)SRC_SCR, (unsigned long)millis(), (unsigned long)ARM_DWT_CYCCNT, workloadName(coreWorkload()),
       coreLoading() ? "true" : "false", runner.stopped() ? "false" : "true", (unsigned long)coreFrequency());
 #if defined(DBC_CORE_PORTS)
+  add("\"psram\":%lu,", (unsigned long)hal_psram_size());
   add("\"rung\":\"ports\",\"sd\":%s,\"console\":%lu,\"serviceMaxUs\":%lu,\"net\":\"%s\",\"netAddress\":%lu,",
       hal_sd_present() ? "true" : "false", (unsigned long)coreConsoleTotal(), (unsigned long)coreServiceMaxUs, coreNetState(),
       (unsigned long)coreNetAddress());

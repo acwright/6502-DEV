@@ -46,13 +46,32 @@ int32_t hal_port_write(int port, const uint8_t *buffer, uint32_t length) {
   }
   if (room <= 0) return 0;
   if ((uint32_t)room < length) length = (uint32_t)room;
+  // The second and third ports' writes, unlike the first's, don't hold off
+  // their own flush timer (usb_serial_write sets tx_noautoflush; the others
+  // never do). If it fires between a write's copy and its count, which it can
+  // from USB's interrupt (port 2) or QuadTimer 1's (port 3), the count wraps
+  // and the next write lands about 62 KB below the port's buffer, in RAM2.
+  // So each write holds that interrupt off; the room was checked, so the write
+  // never waits inside.
+  int32_t took;
   switch (port) {
     case HAL_PORT_MENU: return usb_serial_write(buffer, length);
-    case HAL_PORT_CONSOLE: return usb_serial2_write(buffer, length);
-    default:
+    case HAL_PORT_CONSOLE: {
+      const bool on = NVIC_IS_ENABLED(IRQ_USB1);
+      NVIC_DISABLE_IRQ(IRQ_USB1);
+      took = usb_serial2_write(buffer, length);
+      if (on) NVIC_ENABLE_IRQ(IRQ_USB1);
+      return took;
+    }
+    default: {
       agentWrittenAt = micros();
       agentUnflushed = true;
-      return usb_serial3_write(buffer, length);
+      const bool on = NVIC_IS_ENABLED(IRQ_QTIMER1);
+      NVIC_DISABLE_IRQ(IRQ_QTIMER1);
+      took = usb_serial3_write(buffer, length);
+      if (on) NVIC_ENABLE_IRQ(IRQ_QTIMER1);
+      return took;
+    }
   }
 }
 

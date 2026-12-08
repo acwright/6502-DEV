@@ -134,6 +134,7 @@ bool coreRomIsBuiltInBios();     // the ROM is byte for byte the BIOS 1.8 in fla
 // The SD rung's control: the card left alone (not asked, the BIOS from flash), the same build.
 void coreSdPolling(bool on);
 bool coreSdPolling();
+bool coreRungStarted();          // the rung's own parts begun (never in safe mode)
 void coreAnomaly(const char *kind, uint32_t value, uint32_t extra = 0);
 void coreClearStats();
 #ifdef DBC_CORE_CARDS
