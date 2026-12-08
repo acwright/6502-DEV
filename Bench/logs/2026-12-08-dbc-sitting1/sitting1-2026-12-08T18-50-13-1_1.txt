@@ -1,0 +1,7 @@
+Steps 1.1 only (--from, --to)
+Sitting 1: the Teensy, then the bus with real cards
+
+1.1. selftest's report
+  FAIL   999,509 cycles/s, CPU 75.4%, 0 moved, lead ≥ 3132, PHI2 23 clocks off; The core and the bus took more than three quarters of the CPU; guard: nothing
+
+Sitting 1, steps 1.1: 0 passed, 1 failed, 0 skipped

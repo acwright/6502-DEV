@@ -1,0 +1,341 @@
+{
+  "clean": true,
+  "misses": 0,
+  "timing": 0,
+  "offs": [],
+  "frozen": false,
+  "written": 485,
+  "t1Moved": false,
+  "last": {
+    "period": 16898524,
+    "address": 37894,
+    "reason": 0,
+    "skip": 1,
+    "past": 141,
+    "batchLate": 480,
+    "sinceEntry": 208,
+    "pc": 184156
+  },
+  "entries": [
+    {
+      "period": 16853067,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 487,
+      "sinceEntry": 201,
+      "pc": 181278
+    },
+    {
+      "period": 16853848,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 499,
+      "sinceEntry": 189,
+      "pc": 181278
+    },
+    {
+      "period": 16854629,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 494,
+      "sinceEntry": 194,
+      "pc": 181278
+    },
+    {
+      "period": 16855050,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 499,
+      "sinceEntry": 189,
+      "pc": 181278
+    },
+    {
+      "period": 16855831,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 488,
+      "sinceEntry": 200,
+      "pc": 184164
+    },
+    {
+      "period": 16855892,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 499,
+      "sinceEntry": 189,
+      "pc": 181278
+    },
+    {
+      "period": 16857352,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 488,
+      "sinceEntry": 200,
+      "pc": 184164
+    },
+    {
+      "period": 16858493,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 480,
+      "sinceEntry": 208,
+      "pc": 184156
+    },
+    {
+      "period": 16859874,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 492,
+      "sinceEntry": 196,
+      "pc": 184156
+    },
+    {
+      "period": 16859935,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 499,
+      "sinceEntry": 189,
+      "pc": 181278
+    },
+    {
+      "period": 16860116,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 480,
+      "sinceEntry": 208,
+      "pc": 184164
+    },
+    {
+      "period": 16860357,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 480,
+      "sinceEntry": 208,
+      "pc": 184164
+    },
+    {
+      "period": 16864078,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 480,
+      "sinceEntry": 208,
+      "pc": 184166
+    },
+    {
+      "period": 16869359,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 488,
+      "sinceEntry": 200,
+      "pc": 184158
+    },
+    {
+      "period": 16871580,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 490,
+      "sinceEntry": 198,
+      "pc": 193262
+    },
+    {
+      "period": 16875560,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 499,
+      "sinceEntry": 189,
+      "pc": 181278
+    },
+    {
+      "period": 16876341,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 480,
+      "sinceEntry": 208,
+      "pc": 181278
+    },
+    {
+      "period": 16876762,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 499,
+      "sinceEntry": 189,
+      "pc": 181278
+    },
+    {
+      "period": 16879283,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 487,
+      "sinceEntry": 201,
+      "pc": 193262
+    },
+    {
+      "period": 16881804,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 486,
+      "sinceEntry": 202,
+      "pc": 193262
+    },
+    {
+      "period": 16882765,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 492,
+      "sinceEntry": 196,
+      "pc": 184164
+    },
+    {
+      "period": 16884026,
+      "address": 37890,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 489,
+      "sinceEntry": 199,
+      "pc": 181278
+    },
+    {
+      "period": 16888115,
+      "address": 37894,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 482,
+      "sinceEntry": 206,
+      "pc": 181278
+    },
+    {
+      "period": 16888516,
+      "address": 37894,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 492,
+      "sinceEntry": 196,
+      "pc": 184158
+    },
+    {
+      "period": 16888817,
+      "address": 37894,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 484,
+      "sinceEntry": 204,
+      "pc": 184166
+    },
+    {
+      "period": 16889018,
+      "address": 37894,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 484,
+      "sinceEntry": 204,
+      "pc": 184158
+    },
+    {
+      "period": 16889419,
+      "address": 37894,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 496,
+      "sinceEntry": 192,
+      "pc": 184156
+    },
+    {
+      "period": 16890270,
+      "address": 37894,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 492,
+      "sinceEntry": 196,
+      "pc": 184156
+    },
+    {
+      "period": 16890571,
+      "address": 37894,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 492,
+      "sinceEntry": 196,
+      "pc": 184166
+    },
+    {
+      "period": 16892472,
+      "address": 37894,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 496,
+      "sinceEntry": 192,
+      "pc": 184164
+    },
+    {
+      "period": 16895073,
+      "address": 37894,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 490,
+      "sinceEntry": 198,
+      "pc": 181278
+    },
+    {
+      "period": 16898524,
+      "address": 37894,
+      "reason": 0,
+      "skip": 1,
+      "past": 141,
+      "batchLate": 480,
+      "sinceEntry": 208,
+      "pc": 184156
+    }
+  ]
+}

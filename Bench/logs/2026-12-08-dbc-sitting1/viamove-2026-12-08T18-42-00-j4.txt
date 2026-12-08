@@ -1,0 +1,36 @@
+firmware: dbc-guard, build 5ae9b16b
+dev-via's results: 0 read back wrong; timer 0 of 256 not 8 (-)
+the move record: 485 moves recorded in the run, NOT stopped (no pair off 8); its last 32:
+  period 16853067  address late  $9402  moved 1  141 clocks past the period's start  batch 487 late, 201 in  interrupted EventResponder::triggerEventNotImmediate()
+  period 16853848  address late  $9402  moved 1  141 clocks past the period's start  batch 499 late, 189 in  interrupted EventResponder::triggerEventNotImmediate()
+  period 16854629  address late  $9402  moved 1  141 clocks past the period's start  batch 494 late, 194 in  interrupted EventResponder::triggerEventNotImmediate()
+  period 16855050  address late  $9402  moved 1  141 clocks past the period's start  batch 499 late, 189 in  interrupted EventResponder::triggerEventNotImmediate()
+  period 16855831  address late  $9402  moved 1  141 clocks past the period's start  batch 488 late, 200 in  interrupted rtc_get
+  period 16855892  address late  $9402  moved 1  141 clocks past the period's start  batch 499 late, 189 in  interrupted EventResponder::triggerEventNotImmediate()
+  period 16857352  address late  $9402  moved 1  141 clocks past the period's start  batch 488 late, 200 in  interrupted rtc_get
+  period 16858493  address late  $9402  moved 1  141 clocks past the period's start  batch 480 late, 208 in  interrupted rtc_get
+  period 16859874  address late  $9402  moved 1  141 clocks past the period's start  batch 492 late, 196 in  interrupted rtc_get
+  period 16859935  address late  $9402  moved 1  141 clocks past the period's start  batch 499 late, 189 in  interrupted EventResponder::triggerEventNotImmediate()
+  period 16860116  address late  $9402  moved 1  141 clocks past the period's start  batch 480 late, 208 in  interrupted rtc_get
+  period 16860357  address late  $9402  moved 1  141 clocks past the period's start  batch 480 late, 208 in  interrupted rtc_get
+  period 16864078  address late  $9402  moved 1  141 clocks past the period's start  batch 480 late, 208 in  interrupted rtc_get
+  period 16869359  address late  $9402  moved 1  141 clocks past the period's start  batch 488 late, 200 in  interrupted rtc_get
+  period 16871580  address late  $9402  moved 1  141 clocks past the period's start  batch 490 late, 198 in  interrupted yield
+  period 16875560  address late  $9402  moved 1  141 clocks past the period's start  batch 499 late, 189 in  interrupted EventResponder::triggerEventNotImmediate()
+  period 16876341  address late  $9402  moved 1  141 clocks past the period's start  batch 480 late, 208 in  interrupted EventResponder::triggerEventNotImmediate()
+  period 16876762  address late  $9402  moved 1  141 clocks past the period's start  batch 499 late, 189 in  interrupted EventResponder::triggerEventNotImmediate()
+  period 16879283  address late  $9402  moved 1  141 clocks past the period's start  batch 487 late, 201 in  interrupted yield
+  period 16881804  address late  $9402  moved 1  141 clocks past the period's start  batch 486 late, 202 in  interrupted yield
+  period 16882765  address late  $9402  moved 1  141 clocks past the period's start  batch 492 late, 196 in  interrupted rtc_get
+  period 16884026  address late  $9402  moved 1  141 clocks past the period's start  batch 489 late, 199 in  interrupted EventResponder::triggerEventNotImmediate()
+  period 16888115  address late  $9406  moved 1  141 clocks past the period's start  batch 482 late, 206 in  interrupted EventResponder::triggerEventNotImmediate()
+  period 16888516  address late  $9406  moved 1  141 clocks past the period's start  batch 492 late, 196 in  interrupted rtc_get
+  period 16888817  address late  $9406  moved 1  141 clocks past the period's start  batch 484 late, 204 in  interrupted rtc_get
+  period 16889018  address late  $9406  moved 1  141 clocks past the period's start  batch 484 late, 204 in  interrupted rtc_get
+  period 16889419  address late  $9406  moved 1  141 clocks past the period's start  batch 496 late, 192 in  interrupted rtc_get
+  period 16890270  address late  $9406  moved 1  141 clocks past the period's start  batch 492 late, 196 in  interrupted rtc_get
+  period 16890571  address late  $9406  moved 1  141 clocks past the period's start  batch 492 late, 196 in  interrupted rtc_get
+  period 16892472  address late  $9406  moved 1  141 clocks past the period's start  batch 496 late, 192 in  interrupted rtc_get
+  period 16895073  address late  $9406  moved 1  141 clocks past the period's start  batch 490 late, 198 in  interrupted EventResponder::triggerEventNotImmediate()
+  period 16898524  address late  $9406  moved 1  141 clocks past the period's start  batch 480 late, 208 in  interrupted rtc_get
+No pair off 8 in this run: nothing to tell.

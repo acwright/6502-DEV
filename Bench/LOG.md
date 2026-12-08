@@ -16,9 +16,9 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 - **Jumpers and switches:** GPIO Card JP1 bridged as shipped, its J2 at IO 6. Cards are fitted as the steps ask, one at a time, with the power off
 - **Clock:** 1 MHz, then 500 kHz to 1 Hz
 - **ROM:** BIOS 1.8 (6502-BIOS v1.x) from the SD card's ROMs/BIOS.bin
-- **Program:** `sitting1`, `phi2phase`, `heldread`, `viacatch`, `hwcheck`, `viapresent`, `timerpair`, `t1count`
+- **Program:** `sitting1`, `phi2phase`, `heldread`, `viacatch`, `hwcheck`, `viapresent`, `timerpair`, `t1count`, `viamove`
 - **Result**, run by run in order:
-  - `sitting1` ×52: fail (1.1), fail (1.1), fail (1.2-1.3), fail (1.2-1.3), fail (1.5), fail (1.5), clean (1.2), fail (1.10), fail (1.10), clean (1.4), fail (1.9), clean (1.9), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.1), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), clean (1.5), clean (1.5), clean (1.5), clean (1.5), fail (1.5), fail (1.5), clean (1.5), fail (1.5), clean (1.8), fail (1.6-1.7), fail (1.6-1.7), clean (1.7), clean (1.11), clean (1.8), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5)
+  - `sitting1` ×59: fail (1.1), fail (1.1), fail (1.2-1.3), fail (1.2-1.3), fail (1.5), fail (1.5), clean (1.2), fail (1.10), fail (1.10), clean (1.4), fail (1.9), clean (1.9), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.1), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), clean (1.5), clean (1.5), clean (1.5), clean (1.5), fail (1.5), fail (1.5), clean (1.5), fail (1.5), clean (1.8), fail (1.6-1.7), fail (1.6-1.7), clean (1.7), clean (1.11), clean (1.8), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), clean (1.5), clean (1.5), fail (1.5), fail (1.5), fail (1.1)
   - `phi2phase` ×1: clean
   - `heldread` ×1: fail (neither chip answers; the run's own verdict was wrong, see its txt)
   - `viacatch` ×9: fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard)
@@ -26,6 +26,7 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
   - `viapresent` ×1: clean
   - `timerpair` ×5: fail (buslog), clean (j4), clean (j4-1), clean (j4-2), clean (j4-3)
   - `t1count` ×2: fail, clean
+  - `viamove` ×3: clean (j4), clean (j4-fixed-1), clean (j4-fixed-2)
 - **Log:** [`logs/2026-12-08-dbc-sitting1/`](logs/2026-12-08-dbc-sitting1/)
 - **Conclusion:** Sitting 1 run to its end on the guarded release. Passed: 1.2 (PHI2 999.7-1,000.3 ns), 1.4 (holds 272 ns or more; RESB low from power-on), 1.6 and 1.7 on the VCS Output Board on J5 (16 KB of VRAM right, the screen clean, the scale clean), 1.8 with the Memory Card in the DEV Board's J4, 1.9 (RDY held the core, PHI2 ran), 1.11 (5 minutes, the owner's change). Done, their records failing only on what wasn't there to measure: 1.3 (the address 93 ns or more before PHI2 rises, the 65C22's byte 7-11 ns after the rise; the video and sound chips weren't fitted then) and 1.10 (every speed kept; the scope gave no reading at four of the seven). 1.1 over selftest's 75% CPU line alone (75.2-75.6%). 1.5 open: with the card in J4, 0 reads wrong in ten runs and one timer pair in 256 counted 9 in four; on the Backplane, reads wrong in the morning and one extra timer count per bus access in the afternoon, not explained, the tooling not ruled out (the owner). Tooling faults found and fixed on the way are in NOTES.md. Only the GPIO Card was on the Backplane until the owner moved it to J4; the brief that said otherwise was wrong. Left: the Output Board on J5, J4 empty, the guarded release.
 

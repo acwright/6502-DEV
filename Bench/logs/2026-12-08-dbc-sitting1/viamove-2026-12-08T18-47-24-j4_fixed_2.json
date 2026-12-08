@@ -1,0 +1,31 @@
+{
+  "clean": true,
+  "misses": 0,
+  "timing": 0,
+  "offs": [],
+  "frozen": false,
+  "written": 1,
+  "t1Moved": false,
+  "last": {
+    "period": 30314371,
+    "address": 37901,
+    "reason": 0,
+    "skip": 255,
+    "past": 664358,
+    "batchLate": 266,
+    "sinceEntry": 11859,
+    "pc": 184204
+  },
+  "entries": [
+    {
+      "period": 30314371,
+      "address": 37901,
+      "reason": 0,
+      "skip": 255,
+      "past": 664358,
+      "batchLate": 266,
+      "sinceEntry": 11859,
+      "pc": 184204
+    }
+  ]
+}

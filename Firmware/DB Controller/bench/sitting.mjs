@@ -33,6 +33,8 @@
 // or s, then a note), for a sitting run in the background while someone else
 // relays what the person at the bench says; --say speaks every question and
 // instruction aloud, for the person at the bench.
+// --quiet MS: a program run by a step is left alone for MS before the script asks the board whether it has
+// finished, so the polling over USB isn't part of the test.
 // --scope HOST: the DS1054Z on the network, its CH1 on PHI2. 1.10 measures PHI2
 // at each slow clock with it (bench/scope.py), rather than asking.
 //
@@ -88,6 +90,7 @@ const FITTED = flag('--fitted')
 const ANSWERS = option('--answers')
 const SAY = flag('--say')
 const SCOPE = option('--scope')
+const QUIET_MS = Number(option('--quiet', '0'))
 
 // Each sitting's steps, in order: --from and --to name one of them.
 const STEPS = {
@@ -373,6 +376,9 @@ async function runProgram(name, { timeoutMs = 120000, onStarted } = {}) {
   }
   await agent.must(`load program ${file}`)
   await ace.type('SYS 2060\r')
+  // --quiet MS: nothing sent to the board for MS after the program starts, so the test's own polling over USB
+  // isn't part of what it measures (2026-12-08, 1.5's timer)
+  if (QUIET_MS) await sleep(QUIET_MS)
   const until = Date.now() + timeoutMs
   let startedAt = null, startedWall = null
   for (;;) {

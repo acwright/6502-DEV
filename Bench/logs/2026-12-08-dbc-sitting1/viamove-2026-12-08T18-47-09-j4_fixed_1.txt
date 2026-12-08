@@ -1,0 +1,6 @@
+firmware: dbc-guard, build 34376ff6
+dev-via's results: 0 read back wrong; timer 0 of 256 not 8 (-)
+the move record: 2 moves recorded in the run, NOT stopped (no pair off 8); its last 2:
+  period 15653146  address late  $940D  moved 255  739815 clocks past the period's start  batch 227 late, 10139 in  interrupted Firmware::pass()
+  period 15654379  address late  $940D  moved 1  139 clocks past the period's start  batch 227 late, 10255 in  interrupted Firmware::pass()
+No pair off 8 in this run: nothing to tell.

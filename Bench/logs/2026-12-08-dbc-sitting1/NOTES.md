@@ -205,3 +205,23 @@ So the Backplane hanging on the bus doesn't add the 9s at J4. In J4 a few pairs 
 (earlier today, at 17:24-17:35 in J4, six runs of ten had none). The few 9s are a separate thing from the Backplane
 path's 256: whether the DEV moved those reads a period late (its design, rule 5) or the card counted an extra
 edge is not shown.
+
+## The few 9s in J4: the firmware (the owner: tests or firmware first; the card works in the COB)
+
+- **The runner silent during dev-via (`--quiet 8000`, 18:35):** 5 and 5 pairs counted 9 (polling: 9 and 9 just before).
+  Rule set first: gone when silent, the polling; still there, not the polling. Not the polling.
+- **The move record (`devboard_guard_moves`, a new diagnostic build: each moved cycle, why, how late the core and its
+  batch were, the code the batch interrupted), viamove (18:42, dev-via with a marker at the first pair off 8):** that
+  run had no pair off 8, but recorded **485 accesses moved** in the one run, every one late for its address (141 clocks
+  past its period's start against the 130 allowed), every one in a batch that woke **480-499 clocks late**, its access
+  decided 189-208 clocks in.
+- **Why every batch was ~490 late:** each batch vector worked out its wait from the moment the batch ended, then
+  stopped the PIT, cleared its flag, waited on a barrier and cleared the pending interrupt before loading it (the
+  guard's progClocks: 383-423 clocks). So every wake came that much late, plus the vector's entry: nearly all of
+  BUS_MARGIN (500). Fixed (6502-DEV `a5ed8fe`): the wait counted just before the timer is loaded.
+- **The fix, on the move-log build (18:47, twice):** 2 and 1 moves in a dev-via run (485 before); no pair off 8.
+- **A/B/A on the guarded release, J4 (rule set first: the fix gives no 9s in two runs and the unfixed build gives 9s
+  again, the wake's count caused them):** unfixed 5, 5, 9, 9 (earlier); **fixed (71f4d567) 0 and 0, 1.5 passes
+  twice**; unfixed (d36844df, built from the committed code) 7 and 17. **So the few 9s were the firmware's.** 0 reads
+  wrong throughout. selftest on the fixed build as before: 999,509 cycles a second, nothing moved, CPU 75.4%.
+- Left on the board: the fixed guarded release (71f4d567).
