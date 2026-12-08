@@ -564,7 +564,7 @@ async function proveRelease() {
   else {
     const t0 = Date.now()
     try {
-      await upload(HEX, 90000)
+      await upload(join(project, '.pio/build/devboard_guard/firmware.hex'), 90000)   // the guarded release's own, whatever --env says
       let back = null
       for (const until = Date.now() + 40000; !back && Date.now() < until; ) { back = await guardOf(3000); if (!back) await sleep(1000) }
       step('upload onto a hung board', back?.mode === 'normal', `took ${((Date.now() - t0) / 1000).toFixed(1)} s with no hand on the board; ${back ? `${back.mode} mode, reason ${back.reason}` : 'never answered'}`)

@@ -1,0 +1,4 @@
+02:59:58 PASS  hang loop: back in 3.4 s, watchdog, safe mode; warning in loop() at PC 0x310a (LR 0x3103), cycle counter 3074748255, 5124 ms after boot 1
+03:00:06 FAIL  started again after hang loop: safe mode, running false
+03:00:15 FAIL  hang isr: not running normally first (safe)
+03:00:15 FAIL  upload onto a hung board: hang isr not taken: {"ok":false,"error":"safe","message":"Safe mode: guard, bootloader, start or reboot."}

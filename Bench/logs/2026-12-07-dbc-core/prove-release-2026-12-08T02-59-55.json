@@ -1,0 +1,25 @@
+{
+  "clean": false,
+  "steps": [
+    {
+      "name": "hang loop",
+      "ok": true,
+      "detail": "back in 3.4 s, watchdog, safe mode; warning in loop() at PC 0x310a (LR 0x3103), cycle counter 3074748255, 5124 ms after boot 1"
+    },
+    {
+      "name": "started again after hang loop",
+      "ok": false,
+      "detail": "safe mode, running false"
+    },
+    {
+      "name": "hang isr",
+      "ok": false,
+      "detail": "not running normally first (safe)"
+    },
+    {
+      "name": "upload onto a hung board",
+      "ok": false,
+      "detail": "hang isr not taken: {\"ok\":false,\"error\":\"safe\",\"message\":\"Safe mode: guard, bootloader, start or reboot.\"}"
+    }
+  ]
+}
