@@ -180,3 +180,17 @@ fast for every bus access.
 
 Also from the record, a correlation not tested: this morning's read misses (260-279 a run) came only with all four
 probes on (PHI2, A14, RWB, D0); with none, or the PHI2 probe alone, the reads were right in every run.
+
+## Contacts cleaned, then another slot (18:25 to 18:33), no probes
+
+The owner cleaned the GPIO Card's edge and the Backplane's card connectors with DeoxIT. Rule set before: the 9s gone
+(none, or a few as in J4) in the same slot, the cleaning changed it; 256 of 256 again, it didn't. Then the card in
+another slot, the Backplane's J4 (slot two), to tell the slot from the Backplane.
+
+- **Same slot, cleaned (18:25):** 256 of 256 off, twice (one reading 10, the rest 9); 0 reads wrong. Not the contacts.
+- **Slot two, J4 (18:31):** 256 of 256 off (all 9), twice; 0 reads wrong. Not the slot.
+
+So far, on the path through J5's ribbon and the Backplane: not the firmware (two builds), not the contacts, not the
+slot; a probe on PHI2 at J7 brings the count right; the card in the DEV Board's own J4 counts right. The ribbon
+carried the Output Board's reads and writes, but nothing on that board counts PHI2 checkably, so for PHI2 the ribbon
+and the Backplane are not told apart.
