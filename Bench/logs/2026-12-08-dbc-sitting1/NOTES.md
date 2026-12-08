@@ -136,3 +136,25 @@ The owner: a few minutes, not the hour (at an idle prompt the bus is all but sil
 clean for 30 minutes twice with real cards fitted). An hour's run started at 18:05 was stopped after two minutes,
 before it logged anything. The 5-minute run passes: BASIC answered 5 of 5, the BIOS prompt clean on the monitor (the
 owner), then selftest 999,320 cycles a second, nothing moved, CPU 75.2%; no reset or warning.
+
+## The Backplane again, three tests (the owner, 18:00): the suspect narrowed to the Backplane board and its slot
+
+The Output Board used the same ribbon (the owner), so the ribbon is shown good. Rules set before the runs:
+test 1, a good card passes on the Backplane: the Backplane carries reads and writes; fails: it is bad. Test 2, today's
+release fails again: reproduced; passes twice: it doesn't repeat. Test 3, yesterday's `d8b0baa` build passes twice
+where today's fails: the firmware changes since are part of it; both fail: they aren't.
+
+- **Test 1 (18:04), the Memory Card alone on the Backplane, in the slot the GPIO Card used this morning:** 1.8
+  passes (RAM off, 0 wrong twice over $2000-$7EFF; the boot from its EEPROM; ROM off alone the prompt). The Backplane
+  and that slot carry a good card's reads and writes.
+- **Test 2 (18:07), the GPIO Card alone in the same slot, today's guarded release:** 1.5 twice: 0 reads wrong, all
+  256 timer readings 9, both runs. Reproduced.
+- **Test 3 (18:09), yesterday's build `d8b0baa` (the plain release that read 0 wrong, timer exact, on the Backplane
+  on 2026-12-07 at 21:30), built from a separate checkout:** 1.5 twice: 0 wrong, all 256 readings 9, both runs. **The
+  firmware changes since yesterday are not the cause.** Today's guarded release put back at 18:11.
+
+What differs between the Backplane runs that counted right and those that count 9 is no longer the firmware. The
+runs that counted right (2026-12-07 21:30 with `d8b0baa`; this morning with d36844df) had a 10x probe on PHI2 at J7
+(the 12-07 session's setup records the PHI2 probe on J7, and it was still there this morning); every run since the
+probes came off counts 9, on either build. That is a correlation, not a cause: a test with the PHI2 probe alone,
+on and off, would show whether it holds.

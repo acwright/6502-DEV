@@ -1,0 +1,8 @@
+Steps 1.8 only (--from, --to)
+Sitting 1: the Teensy, then the bus with real cards
+
+1.8. COB Memory Card: RAM off, ROM off, both
+  Already on the Backplane (--fitted): Fit the COB Memory Card, with the BIOS on its EEPROM.
+  PASS   RAM off: the BIOS ran from the card's RAM; $2000-$7EFF written and read back twice (a pattern, then inverted), 0 wrong; ROM and RAM off: the BIOS from the card's EEPROM, reset vector $b32c; ROM off alone: the prompt; guard: 20 late batch(es), up to 77 us, 60 slow second(s), 24,661,466 moved cycles
+
+Sitting 1, steps 1.8: 1 passed, 0 failed, 0 skipped

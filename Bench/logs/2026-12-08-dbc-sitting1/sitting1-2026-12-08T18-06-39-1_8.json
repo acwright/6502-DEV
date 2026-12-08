@@ -1,0 +1,20 @@
+{
+  "sitting": 1,
+  "devsim": false,
+  "from": "1.8",
+  "to": "1.8",
+  "clean": true,
+  "steps": [
+    {
+      "id": "1.8",
+      "title": "COB Memory Card: RAM off, ROM off, both",
+      "status": "pass",
+      "detail": "RAM off: the BIOS ran from the card's RAM; $2000-$7EFF written and read back twice (a pattern, then inverted), 0 wrong; ROM and RAM off: the BIOS from the card's EEPROM, reset vector $b32c; ROM off alone: the prompt; guard: 20 late batch(es), up to 77 us, 60 slow second(s), 24,661,466 moved cycles"
+    }
+  ],
+  "counts": {
+    "pass": 1,
+    "fail": 0,
+    "skip": 0
+  }
+}
