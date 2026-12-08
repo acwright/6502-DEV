@@ -68,8 +68,11 @@ int32_t     hal_port_write(int port, const uint8_t *buffer, uint32_t length);  /
 uint32_t    hal_clock_get(void);
 void        hal_clock_set(uint32_t unix_seconds);
 
-/* PSRAM: its size in bytes, 0 with no chip, and memory from it. */
+/* PSRAM: its size in bytes, 0 with no chip, and memory from it. hal_psram_pads
+ * gives the MB on each of the Teensy's footprints: [0] the smaller pads, [1]
+ * the larger. */
 uint32_t    hal_psram_size(void);
+void        hal_psram_pads(uint8_t mb[2]);
 void       *hal_psram_alloc(uint32_t size);   /* NULL with no chip or no room */
 void        hal_psram_free(void *memory);
 

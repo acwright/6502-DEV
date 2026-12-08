@@ -8,6 +8,8 @@
 #include <QNEthernet.h>
 #include <AsyncWebServer_Teensy41.h>
 #include <6502.h>
+#include "psram.h"
+#include "psram_plan.h"
 
 using namespace qindesign::network;
 
@@ -575,8 +577,7 @@ void onJoystick() {
 //
 
 // The PSRAM line of the Info banner, the build's check that the chip is found.
-extern "C" uint8_t external_psram_size;  // the Teensy core
-extern bool psramOnSecondFootprint;      // psram.cpp
+extern "C" uint8_t external_psram_size;  // the Teensy core, or psram.cpp
 String psramStatusLine() {
   if (external_psram_size == 0) {
 #ifdef MEM_EXTMEM
@@ -585,9 +586,7 @@ String psramStatusLine() {
     return "None";
 #endif
   }
-  String line = String(external_psram_size) + " MB";
-  if (psramOnSecondFootprint) line += ", on the larger pads";
-  return line;
+  return String(external_psram_size) + " MB" + psramWhere(psramMb);
 }
 
 void info() {

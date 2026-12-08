@@ -112,8 +112,10 @@ void Agent::info() {
   else out.print("null");
   out.print(",\"program\":");
   string(cmd.programName());
-  out.printf(",\"psram\":%u,\"sd\":%s,\"time\":%u,\"network\":", (unsigned)hal_psram_size(),
-             hal_sd_present() ? "true" : "false", (unsigned)hal_clock_get());
+  uint8_t pads[2];
+  hal_psram_pads(pads);
+  out.printf(",\"psram\":%u,\"psramPads\":[%u,%u],\"sd\":%s,\"time\":%u,\"network\":", (unsigned)hal_psram_size(),
+             (unsigned)pads[0], (unsigned)pads[1], hal_sd_present() ? "true" : "false", (unsigned)hal_clock_get());
   network();
 #ifdef DBC_PSRAM_DIAG
   psramDiag();
@@ -131,7 +133,7 @@ extern const char *dbcPsramMode;
 uint32_t dbcPsramDiag(uint32_t w[16]);
 uint32_t dbcCrashRecord(uint32_t w[16]);
 void Agent::psramDiag() {
-  static const char *const NAMES[16] = { "mb", "second", "first", "a1", "a2", "b1", "b2", "mcr0", "mcr1", "ahbcr",
+  static const char *const NAMES[16] = { "mb", "pads", "first", "a1", "a2", "b1", "b2", "mcr0", "mcr1", "ahbcr",
                                          "sts0", "sts1", "sts2", "intr", "mpuBase", "mpuAttr" };
   uint32_t w[16];
   const uint32_t n = dbcPsramDiag(w);

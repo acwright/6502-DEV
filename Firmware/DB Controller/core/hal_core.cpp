@@ -27,6 +27,7 @@ uint32_t hal_clock_get(void) { return (uint32_t)rtc_get(); }
 void hal_clock_set(uint32_t unix_seconds) { rtc_set(unix_seconds); }
 
 uint32_t hal_psram_size(void) { return 0; }
+void hal_psram_pads(uint8_t mb[2]) { mb[0] = mb[1] = 0; }
 void *hal_psram_alloc(uint32_t) { return nullptr; }
 void hal_psram_free(void *) {}
 

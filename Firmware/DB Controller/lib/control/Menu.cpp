@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "../hal/hal.h"
+#include "../hal/teensy/psram_plan.h"   // psramWhere(): no hardware in it
 
 #define FILES_PER_PAGE 8
 
@@ -208,7 +209,9 @@ void Menu::info() {
   out.printf("Cart: %s\r\n", cmd.cartLine(text, sizeof(text)));
   out.printf("Program: %s\r\n", cmd.programName());
   const uint32_t psram = hal_psram_size();
-  if (psram) out.printf("PSRAM: %u MB\r\n", (unsigned)(psram >> 20));
+  uint8_t pads[2];
+  hal_psram_pads(pads);
+  if (psram) out.printf("PSRAM: %u MB%s\r\n", (unsigned)(psram >> 20), psramWhere(pads));
   else out.line("PSRAM: None. The RAM Card has 32 KB");
   out.printf("Frequency: %s\r\n", frequencyLabel(cmd.frequency(), text, sizeof(text)));
   out.printf("State: %s\r\n", cmd.running() ? "Running" : "Stopped");

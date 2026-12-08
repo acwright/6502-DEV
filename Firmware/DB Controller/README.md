@@ -40,12 +40,17 @@ Emulator's cards, changed only in what they touch outside the machine:
 **The hardware layer,** in [`lib/hal/hal.h`](lib/hal/hal.h): the one place the firmware touches the Teensy. Its
 Mac version, in `lib/hal/mac/`, puts the SD card in a folder, so the machine is tested on a desktop computer as
 it is. The Teensy's, in `lib/hal/teensy/`, is the SD card (SdFat, through Teensy's SD), the three USB serial ports,
-the clock chip, PSRAM on either footprint, the USB keyboard and joysticks (USBHost_t36), the DEV Board's four
+the clock chip, PSRAM on either footprint or both (`psram.cpp`), the USB keyboard and joysticks (USBHost_t36), the DEV Board's four
 buttons, and the network (QNEthernet, with mDNS: the board answers as `6502.local`). Its `startup.cpp` drives
 `RESB` and `PHI2` low within milliseconds of power-on, before the Teensy's start-up waits for USB.
 
-The RAM Card's size is found at start-up, with no build setting: 512 KB in the PSRAM chip when there is one,
-on either of the Teensy's two footprints, and 32 KB in the Teensy's own RAM when there isn't.
+The RAM Card's size is found at start-up, with no build setting: 512 KB in PSRAM when the Teensy has any, and 32
+KB in the Teensy's own RAM when it hasn't. The Teensy's own start-up code finds only AP Memory's 8 MB chip, and only
+on the smaller of its two footprints; `psram.cpp`, from `startup.cpp`, finds the rest of what Teensys are sold with:
+one or two chips, 8 or 16 MB each (ISSI's too), on either footprint or both, with a flash chip on the larger one left
+alone. It maps the chips and nothing past them, since a speculative read past them stalls the bus for 1.78 s. Its
+decisions are tested on the Mac for every way the two footprints can be filled (`test/psram/`), and the DB
+Emulator has the same file. Only one 8 MB chip, on the larger footprint, has been tried on the board.
 
 **The bus,** in [`lib/bus/`](lib/bus/BusRunner.h): the code that drives the DEV Board's pins. `PHI2` comes from
 one of the Teensy's hardware timers and never waits for the code. The core runs a few cycles ahead of it, in

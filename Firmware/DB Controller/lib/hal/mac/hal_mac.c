@@ -231,6 +231,7 @@ void hal_clock_set(uint32_t unix_seconds) {
 }
 
 uint32_t hal_psram_size(void) { return psram_bytes; }
+void hal_psram_pads(uint8_t mb[2]) { mb[0] = (uint8_t)(psram_bytes >> 20); mb[1] = 0; }
 
 /* Each allocation carries its size in front, so a free gives it back. */
 void *hal_psram_alloc(uint32_t size) {

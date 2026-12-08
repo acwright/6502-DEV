@@ -130,7 +130,7 @@ depends on them is meant to be caught.
 - **Optional**:
   - USB keyboard
   - USB joystick (Xbox 360/One)
-  - PSRAM chip, 8 MB, on the Teensy's underside (for the RAM Card's full 512KB, and 512 KB and 1 MB cartridge images). Without one, take out `MEM_EXTMEM`: see [Build Flags](#build-flags). The chip belongs on the smaller of the two sets of pads; the firmware finds it on the larger pads too, which the Teensy's own start-up code does not. Info (`F`) shows what it found: `PSRAM: 8 MB`, or `None`
+  - PSRAM chip, 8 MB, on the Teensy's underside (for the RAM Card's full 512KB, and 512 KB and 1 MB cartridge images). Without one, take out `MEM_EXTMEM`: see [Build Flags](#build-flags). The chip belongs on the smaller of the two sets of pads; the firmware finds it on the larger pads too, which the Teensy's own start-up code does not. A Teensy sold with memory already fitted works as it comes: the firmware finds one or two chips, 8 or 16 MB each (AP Memory's APS6404L and its equivalents, or ISSI's IS66WVS16M8FBLL), on either set of pads, and leaves a flash chip on the larger pads unused. Only a single 8 MB chip has been tried. Info (`F`) shows what it found: `PSRAM: 8 MB`, the total for more than one chip, with where they are when it isn't the smaller pads alone, or `None`
 
 ### Software Requirements
 

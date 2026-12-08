@@ -8,9 +8,10 @@
 
 #include "../hal.h"
 #include "hal_teensy.h"
+#include "psram.h"
 
 extern "C" {
-  extern uint8_t external_psram_size;   // MB, set by the core or startup.cpp
+  extern uint8_t external_psram_size;   // MB, set by the core or psram.cpp
   void *extmem_malloc(size_t size);
   void extmem_free(void *ptr);
 }
@@ -94,6 +95,7 @@ uint32_t hal_clock_get(void) { return (uint32_t)rtc_get(); }
 void hal_clock_set(uint32_t unix_seconds) { rtc_set(unix_seconds); }
 
 uint32_t hal_psram_size(void) { return (uint32_t)external_psram_size << 20; }
+void hal_psram_pads(uint8_t mb[2]) { mb[0] = psramMb[0]; mb[1] = psramMb[1]; }
 #ifdef DBC_PSRAM_DIAG
 uint32_t dbcPsramFirstAlloc = 0;   // where the first PSRAM allocation landed
 void *hal_psram_alloc(uint32_t size) {
@@ -108,12 +110,11 @@ void hal_psram_free(void *memory) { if (memory) extmem_free(memory); }
 
 #ifdef DBC_PSRAM_DIAG
 // Diagnostic (Q12): what Agent::psramDiag() prints.
-#ifdef DBC_PSRAM_UNSEALED
+#ifdef PSRAM_UNSEALED
 const char *dbcPsramMode = "unsealed";
 #else
 const char *dbcPsramMode = "sealed";
 #endif
-extern bool psramOnSecondFootprint;
 uint32_t dbcPsramDiag(uint32_t w[16]) {
   __disable_irq();
   SCB_MPU_RNR = 9;
@@ -121,7 +122,7 @@ uint32_t dbcPsramDiag(uint32_t w[16]) {
   w[15] = SCB_MPU_RASR;
   __enable_irq();
   w[0] = external_psram_size;
-  w[1] = psramOnSecondFootprint;
+  w[1] = psramMb[0] | (uint32_t)psramMb[1] << 8;   // MB on the smaller pads, the larger
   w[2] = dbcPsramFirstAlloc;
   w[3] = FLEXSPI2_FLSHA1CR0;
   w[4] = FLEXSPI2_FLSHA2CR0;
