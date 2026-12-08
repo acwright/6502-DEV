@@ -167,10 +167,12 @@ static void crashClear() {
 }
 
 static void addSnapshot(const char *name, const GuardSnapshot &s) {
-  add("\"%s\":{\"pc\":%lu,\"lr\":%lu,\"xpsr\":%lu,\"exc\":%lu,\"cyccnt\":%lu,\"uptimeMs\":%lu,\"boot\":%lu,\"batchUs\":%lu}",
+  add("\"%s\":{\"pc\":%lu,\"lr\":%lu,\"xpsr\":%lu,\"exc\":%lu,\"cyccnt\":%lu,\"uptimeMs\":%lu,\"boot\":%lu,\"batchUs\":%lu,"
+      "\"loopPc\":%lu,\"loopLr\":%lu,\"bootMs\":%lu,\"stage\":%lu}",
       name, (unsigned long)s.pc, (unsigned long)s.lr, (unsigned long)s.xpsr, (unsigned long)(s.xpsr & 0x1FF),
       (unsigned long)s.cyccnt, (unsigned long)s.uptimeMs, (unsigned long)s.boot,
-      (unsigned long)(s.batchClocks / (BUS_CPU_HZ / 1000000u)));
+      (unsigned long)(s.batchClocks / (BUS_CPU_HZ / 1000000u)), (unsigned long)s.loopPc, (unsigned long)s.loopLr,
+      (unsigned long)s.bootMs, (unsigned long)s.stage);
 }
 
 static void info() {

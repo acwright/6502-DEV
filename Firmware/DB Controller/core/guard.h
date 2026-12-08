@@ -38,12 +38,31 @@ struct GuardSnapshot {
   uint32_t boot;           // which boot it was in
   uint32_t batchClocks;    // how long the batch under way had run (0: none). A batch caught by
                            // chance while loop() hangs has run microseconds; a hung one, 0.5 s
+  uint32_t loopPc, loopLr; // where loop() was: the code the batch interrupted, from its frame,
+                           // when the warning caught a batch; the same as pc and lr when it caught loop()
+  uint32_t bootMs;         // the real time since guardBegin(), by the cycle counter: unlike uptimeMs
+                           // (millis(), SysTick's, priority 32), no interrupt can hold it back
+  uint32_t stage;          // guardStage then: how far set-up had got (the firmware numbers its steps)
+  uint32_t stack[4];       // loop()'s stack just above its frame: return addresses name its callers
+  uint32_t busyClocks;     // the batches' clocks since boot, from guardBusyClocks (0 if none kept)
+  uint32_t extra[5];       // the firmware's own, from guardExtra[] (the guarded release: the batch
+                           // engine's period, externals, yields, last wake ahead in clocks, batches)
 };
+
+// The firmware's running total of clocks spent in batches, and its own words,
+// for the warning.
+extern volatile uint32_t guardBusyClocks;
+extern volatile uint32_t guardExtra[5];
+
+// The firmware's own steps, for the warning's record (0 before any).
+extern volatile uint32_t guardStage;
 
 // The batches' vector sets this to the cycle counter (with bit 0 set) as it
 // starts and to 0 as it ends, so the warning can tell a hung batch from one
 // it merely caught.
 extern volatile uint32_t guardBatchSince;
+// And the frame of the code it interrupted, for the same time.
+extern const uint32_t *volatile guardBatchFrame;
 
 struct GuardState {
   bool safe = false;            // this boot is in safe mode

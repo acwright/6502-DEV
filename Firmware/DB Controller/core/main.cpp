@@ -49,6 +49,7 @@ static bool lastWakeValid = false;
 // Entered through batchVector() below, with the frame of what it interrupted.
 extern "C" FASTRUN void batchInterrupt(const uint32_t *frame) {
   const uint32_t entered = ARM_DWT_CYCCNT;
+  guardBatchFrame = frame;
   guardBatchSince = entered | 1u;
   PIT_TFLG0 = 1;
   if (coreHangInBatch) {
@@ -76,6 +77,16 @@ extern "C" FASTRUN void batchInterrupt(const uint32_t *frame) {
   const int32_t clocks = (int32_t)(wake - ended);
   const uint32_t ticks = clocks > 50 ? (uint32_t)clocks / 25u : 2u;
   PIT_TCTRL0 = 0;
+  // The flag again, with the timer stopped, and the interrupt's pending state
+  // in the NVIC with it: a batch longer than the last wait (BUS_BATCH_MAX's
+  // 100 us against a 20 us yield) let the timer, still counting, fire again,
+  // and the NVIC keeps that pending even once the flag is down. Left, it brings
+  // the next batch at once: the yield never happens, batches run back to back,
+  // and SysTick, USB and loop() starve (the board seems hung; found with the
+  // guarded release, 2026-12-07). The new wait starts clean.
+  PIT_TFLG0 = 1;
+  __asm__ volatile("dsb");
+  NVIC_CLEAR_PENDING(IRQ_PIT);
   PIT_LDVAL0 = ticks - 1;
   PIT_TCTRL0 = PIT_TCTRL_TIE | PIT_TCTRL_TEN;
   lastWake = clocks > 50 ? wake : ended + 50u;   // when the next batch is due (the PIT's least is 2 ticks)
@@ -556,17 +567,7 @@ void setup() {
   config.ramCard = config.rtc = config.storage = config.serial = config.gpio = false;
 #endif
   machine.configure(config);
-  runner.begin();   // RESB low first, the bus idle, PHI2 stopped low
-
-  // IRQB, NMIB, RDY and BE with the pad's 22k pull-up, so a Teensy with
-  // nothing on its pins (the loose one) reads them high, as the DEV Board's
-  // bus pull-ups hold them; on the DEV the transceiver drives them anyway.
-  static const uint8_t INPUT_PINS[] = { 33, 34, 36, 35 };
-  for (uint8_t pin : INPUT_PINS) {
-    *digital_pin_to_info_PGM[pin].pad = IOMUXC_PAD_DSE(7) | IOMUXC_PAD_HYS | IOMUXC_PAD_PKE | IOMUXC_PAD_PUE | IOMUXC_PAD_PUS(3);
-  }
-  delayMicroseconds(50);
-  GPIO7_ISR = DEV_NMIB_MASK;   // any NMIB edge latched while it floated, forgotten
+  runner.begin();   // RESB low first, the bus idle, PHI2 stopped low (the inputs pulled up: bus_hw_teensy.cpp)
 
   // The PIT's vector, with the interrupt off until startEngine(). Priority 16:
   // above everything but the watchdog's warning.

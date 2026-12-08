@@ -25,14 +25,19 @@ static const uint8_t OUTPUT_PINS[] = { 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 24
 static const uint8_t INPUT_PINS[] = { 33, 34, 36, 35 };                                         // IRQB NMIB RDY BE
 
 // GPIO, fast port (the core's start-up chose GPIO6-9), the strongest drive;
-// inputs with hysteresis. Directions are left as they are.
+// inputs with hysteresis and the pad's 22k pull-up. On the DEV Board U6 drives
+// the inputs and the bus side has its own 10k pull-ups, so the pad's changes
+// nothing there; on a Teensy with nothing on its pins they would float, and a
+// floating RDY reads low and holds every external cycle, a floating IRQB or
+// NMIB makes interrupts that aren't there (found on the loose Teensy,
+// 2026-12-07). Directions are left as they are.
 void busPadsInit() {
   for (uint8_t pin : OUTPUT_PINS) {
     *digital_pin_to_info_PGM[pin].pad = IOMUXC_PAD_DSE(7) | IOMUXC_PAD_SPEED(2);
     *digital_pin_to_info_PGM[pin].mux = 5 | 0x10;
   }
   for (uint8_t pin : INPUT_PINS) {
-    *digital_pin_to_info_PGM[pin].pad = IOMUXC_PAD_DSE(7) | IOMUXC_PAD_HYS;
+    *digital_pin_to_info_PGM[pin].pad = IOMUXC_PAD_DSE(7) | IOMUXC_PAD_HYS | IOMUXC_PAD_PKE | IOMUXC_PAD_PUE | IOMUXC_PAD_PUS(3);
     *digital_pin_to_info_PGM[pin].mux = 5 | 0x10;
   }
 }

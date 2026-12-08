@@ -490,9 +490,11 @@ void Agent::execute(char *text) {
                g.safe ? "safe" : "normal", g.reason, (unsigned long)g.srsr, (unsigned long)g.boots, (unsigned long)g.watchdogResets,
                (unsigned long)g.faultResets, (unsigned long)g.warnings, (unsigned long)g.warningsThisBoot);
     if (g.haveLast) {
-      out.printf("\"lastWarning\":{\"pc\":%lu,\"lr\":%lu,\"exc\":%lu,\"cyccnt\":%lu,\"uptimeMs\":%lu,\"boot\":%lu,\"batchUs\":%lu},",
+      out.printf("\"lastWarning\":{\"pc\":%lu,\"lr\":%lu,\"exc\":%lu,\"cyccnt\":%lu,\"uptimeMs\":%lu,\"boot\":%lu,\"batchUs\":%lu,"
+                 "\"loopPc\":%lu,\"loopLr\":%lu,\"bootMs\":%lu,\"stage\":%lu},",
                  (unsigned long)g.last.pc, (unsigned long)g.last.lr, (unsigned long)(g.last.xpsr & 0x1FF), (unsigned long)g.last.cyccnt,
-                 (unsigned long)g.last.uptimeMs, (unsigned long)g.last.boot, (unsigned long)(g.last.batchClocks / 600u));
+                 (unsigned long)g.last.uptimeMs, (unsigned long)g.last.boot, (unsigned long)(g.last.batchClocks / 600u),
+                 (unsigned long)g.last.loopPc, (unsigned long)g.last.loopLr, (unsigned long)g.last.bootMs, (unsigned long)g.last.stage);
     } else {
       out.print("\"lastWarning\":null,");
     }

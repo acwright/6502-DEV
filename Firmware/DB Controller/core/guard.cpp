@@ -36,6 +36,11 @@ static_assert(sizeof(GuardRecord) <= 128, "the guard's record has 128 bytes");
 static GuardRecord &record = *(GuardRecord *)0x2027FF00u;
 static GuardState state;
 volatile uint32_t guardBatchSince = 0;
+const uint32_t *volatile guardBatchFrame = nullptr;
+volatile uint32_t guardStage = 0;
+volatile uint32_t guardBusyClocks = 0;
+volatile uint32_t guardExtra[5] = {};
+static uint32_t bootCyccnt = 0;
 
 static uint32_t checkOf(const GuardRecord &r) {
   const uint32_t *w = (const uint32_t *)&r;
@@ -139,6 +144,23 @@ extern "C" void guardWarn(const uint32_t *frame) {
   s.boot = record.boots;
   const uint32_t since = guardBatchSince;
   s.batchClocks = since ? s.cyccnt - since : 0;
+  const uint32_t *batchFrame = guardBatchFrame;
+  if ((s.xpsr & 0x1FF) == 0) {
+    s.loopPc = s.pc;
+    s.loopLr = s.lr;
+  } else if (since && batchFrame && (batchFrame[7] & 0x1FF) == 0) {
+    s.loopPc = batchFrame[6];
+    s.loopLr = batchFrame[5];
+  } else {
+    s.loopPc = s.loopLr = 0;
+  }
+  s.bootMs = (s.cyccnt - bootCyccnt) / (F_CPU_ACTUAL / 1000u);
+  s.stage = guardStage;
+  s.busyClocks = guardBusyClocks;
+  // loop()'s stack, just above its 8-word frame (the batch's copy of it, or the warning's own).
+  const uint32_t *loopFrame = (s.xpsr & 0x1FF) == 0 ? frame : (since && batchFrame && (batchFrame[7] & 0x1FF) == 0 ? batchFrame : nullptr);
+  for (int i = 0; i < 4; i++) s.stack[i] = loopFrame ? loopFrame[8 + i] : 0;
+  for (int i = 0; i < 5; i++) s.extra[i] = guardExtra[i];
   record.haveLast = 1;
   record.warnings++;
   keep();
@@ -159,6 +181,7 @@ extern "C" __attribute__((naked)) void guardWarnVector() {
 }
 
 void guardBegin() {
+  bootCyccnt = ARM_DWT_CYCCNT;
   state.srsr = SRC_SRSR;
   state.gpr5 = SRC_GPR5;
   SRC_SRSR = state.srsr;   // the reset's flags are sticky: clear them, so the next boot sees only its own
