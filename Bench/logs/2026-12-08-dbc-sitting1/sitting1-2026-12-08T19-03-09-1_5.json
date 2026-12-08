@@ -1,0 +1,20 @@
+{
+  "sitting": 1,
+  "devsim": false,
+  "from": "1.5",
+  "to": "1.5",
+  "clean": true,
+  "steps": [
+    {
+      "id": "1.5",
+      "title": "GPIO Card (65C22) at IO 6, its stand-in off: every register 100,000 times, timer 1's count",
+      "status": "pass",
+      "detail": "80 passes of 5 registers x 256 values, 0 read back wrong; timer 1 read 8 cycles apart 256 times, 0 not 8, the last 8; IFR $40; guard: 11 late batch(es), up to 1614 us, 2 slow second(s), 146,062 moved cycles"
+    }
+  ],
+  "counts": {
+    "pass": 1,
+    "fail": 0,
+    "skip": 0
+  }
+}

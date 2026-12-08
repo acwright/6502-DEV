@@ -250,3 +250,10 @@ cannot tell one slot from the other. No mechanism is named.
   runs had no 9s either. What the fix is shown to do: moves in a dev-via run 485 before, 1-2 after (twice each), every
   recorded move from the same ~490-clock late wake it removes. Not shown yet: that a J4 9 is one of those moves (no 9
   has been caught in the record), and enough fixed runs to rule out chance.
+
+## Ten fixed runs in J4 (19:03 to 19:15; the owner)
+
+The card back in the DEV Board's J4, no ribbon. Rule set first: all ten with no pair counted 9, the fix holds (the
+unfixed build's last eight runs in J4 all had 5-17); any 9, it hasn't removed them all. **All ten pass: 0 reads
+wrong, 0 pairs off, every run** (12 of 12 with the two before). The fix holds. The Backplane difference (256 of 256
+there with the same build, the DEV's timing and inputs the same by its records) is open, with no cause named.
