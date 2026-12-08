@@ -251,12 +251,12 @@ async function uploadOnce(hex, limitMs) {
 }
 
 async function flash() {
-  const needsImages = ENV !== 'devboard_guard'   // the guarded release carries none
+  const needsImages = !ENV.startsWith('devboard_guard')   // the guarded release (and its diagnostic builds) carries none
   if (needsImages && !['6502_functional_test.bin', '65C02_extended_opcodes_test.bin', 'bios-1.8.bin'].every((f) => existsSync(join(IMAGES, f)))) images()
   say('building')
   execFileSync(PIO, ['run', '-e', ENV], { cwd: project, stdio: 'pipe', maxBuffer: 64 << 20 })
   await upload()
-  if (ENV === 'devboard_guard') {
+  if (ENV.startsWith('devboard_guard')) {   // the guarded release, or a diagnostic build of it
     let g = null
     for (const until = Date.now() + 40000; !g && Date.now() < until; ) { g = await guardOf(3000); if (!g) await sleep(1000) }
     if (!g) throw new Error('the guarded release never answered after the upload')

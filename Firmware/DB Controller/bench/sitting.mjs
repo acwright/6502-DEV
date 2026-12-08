@@ -364,7 +364,13 @@ function memTest() {
 async function runProgram(name, { timeoutMs = 120000, onStarted } = {}) {
   const { data, labels } = buildProgram(name)
   const file = `${name.toUpperCase()}.PRG`
-  await agent.upload(data, `/Programs/${file}`)
+  try {
+    await agent.upload(data, `/Programs/${file}`)
+  } catch (error) {   // once, on 2026-12-08, uploads broke on the agent port: a second try, noted
+    say(`  the upload of ${file} broke (${error.message}): again`)
+    await sleep(1000)
+    await agent.upload(data, `/Programs/${file}`)
+  }
   await agent.must(`load program ${file}`)
   await ace.type('SYS 2060\r')
   const until = Date.now() + timeoutMs

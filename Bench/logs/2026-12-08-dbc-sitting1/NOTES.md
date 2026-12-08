@@ -55,3 +55,18 @@ J7, and the USB unplugged and plugged in again), so neither can be named.
 - **viapresent (16:49):** a 65C22 answers at IO 6: DDRB read back right four times of four with another byte written
   to DDRA between.
 - **1.1 (16:50):** selftest as this morning: 75.2%, nothing moved, PHI2 6 clocks off.
+
+## Chasing the procedure (the owner: tests or procedure first, before any ghost)
+
+- **1.5 three times (17:00 to 17:05), the guarded release up since 16:44, an upload retried once if it breaks:** 0
+  wrong, every timer reading 9, each time. Steady, and steadily unlike the morning's.
+- **The build:** d36844df, the morning's; the firmware's sources unchanged since `710d6e2`.
+- **timerpair (17:11), on `devboard_guard_buslog`** (the guarded release with the record of external cycles; new env,
+  same firmware otherwise): the DEV put the pair's two T1CL reads out **8 periods apart**, on time (address out 40-160
+  clocks into the period, byte taken 577-602), and the 65C22 counted **9** ($FA, then $F1). By the rule set first:
+  the DEV's schedule and the program are right; the extra count is on the bus side.
+- **t1count (17:13), quiet, busy, quiet, busy:** the 65C22 counted 85 in the DEV's 85 periods with the bus quiet,
+  and 146 in 126 with 20 writes to $9C00 (IO 8, nothing there) among them: **one extra count for each bus access**,
+  to a window the 65C22 isn't even in. Its timer counts only PHI2, so at the GPIO Card PHI2 has an extra edge each
+  time the bus switches for an access. Not the DEV's PHI2 timer (the record and selftest see it steady): the signal
+  on the way, or at the card.

@@ -28,3 +28,8 @@
 {"name":"hwcheck","label":"","started":"2026-12-08T16:46:05.776Z","finished":"2026-12-08T16:46:23.721Z","result":"clean","files":["hwcheck-2026-12-08T16-46-05.txt","hwcheck-2026-12-08T16-46-05.json"]}
 {"name":"viapresent","label":"","started":"2026-12-08T16:46:53.585Z","finished":"2026-12-08T16:47:05.455Z","result":"clean","files":["viapresent-2026-12-08T16-46-53.txt","viapresent-2026-12-08T16-46-53.json"]}
 {"name":"sitting1","label":"1.1","started":"2026-12-08T16:47:15.772Z","finished":"2026-12-08T16:47:16.802Z","result":"fail","files":["sitting1-2026-12-08T16-47-15-1_1.txt","sitting1-2026-12-08T16-47-15-1_1.json"]}
+{"name":"sitting1","label":"1.5","started":"2026-12-08T17:07:25.052Z","finished":"2026-12-08T17:07:43.039Z","result":"fail","files":["sitting1-2026-12-08T17-07-25-1_5.txt","sitting1-2026-12-08T17-07-25-1_5.json"]}
+{"name":"sitting1","label":"1.5","started":"2026-12-08T17:07:43.123Z","finished":"2026-12-08T17:08:01.123Z","result":"fail","files":["sitting1-2026-12-08T17-07-43-1_5.txt","sitting1-2026-12-08T17-07-43-1_5.json"]}
+{"name":"sitting1","label":"1.5","started":"2026-12-08T17:08:01.220Z","finished":"2026-12-08T17:08:19.168Z","result":"fail","files":["sitting1-2026-12-08T17-08-01-1_5.txt","sitting1-2026-12-08T17-08-01-1_5.json"]}
+{"name":"timerpair","label":"buslog","started":"2026-12-08T17:10:50.739Z","finished":"2026-12-08T17:10:57.217Z","result":"fail","files":["timerpair-2026-12-08T17-10-50-buslog.txt","timerpair-2026-12-08T17-10-50-buslog.json"]}
+{"name":"t1count","label":"","started":"2026-12-08T17:12:23.693Z","finished":"2026-12-08T17:12:32.657Z","result":"fail","files":["t1count-2026-12-08T17-12-23.txt","t1count-2026-12-08T17-12-23.json"]}

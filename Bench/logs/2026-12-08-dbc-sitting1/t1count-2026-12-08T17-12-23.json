@@ -1,0 +1,39 @@
+{
+  "clean": false,
+  "runs": [
+    {
+      "busy": 0,
+      "count": 85,
+      "periods": 85,
+      "excess": 0,
+      "accesses": 8,
+      "frozen": true
+    },
+    {
+      "busy": 1,
+      "count": 146,
+      "periods": 126,
+      "excess": 20,
+      "accesses": 28,
+      "frozen": true
+    },
+    {
+      "busy": 0,
+      "count": 85,
+      "periods": 85,
+      "excess": 0,
+      "accesses": 8,
+      "frozen": true
+    },
+    {
+      "busy": 1,
+      "count": 146,
+      "periods": 126,
+      "excess": 20,
+      "accesses": 28,
+      "frozen": true
+    }
+  ],
+  "quiet": 0,
+  "busy": 20
+}
