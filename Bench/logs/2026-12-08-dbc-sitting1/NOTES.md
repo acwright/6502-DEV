@@ -98,3 +98,15 @@ No ribbon, no Backplane: the card and the DEV Board only.
   wire 17, between A11 (16) and A10 (18).
 - The data so far: the extra count comes with that path and not without it, once per access, and it came with IO 8
   writes, which leave A10 and A11 (the wires either side of PHI2) unchanged. It does not yet show the mechanism.
+
+## The morning's captures, checked for PHI2 (the owner: if the scope doesn't show it, it isn't so)
+
+Every saved capture (`scope.py`'s edge finder over the raw samples; all taken this morning, the four probes on J7
+with 15 cm ground clips): at each bus switch during PHI2's low half, PHI2 at J7 rings to about -2.3 and +2.4 V
+(median peak 2.8 V), over 2.0 V for 4 ns typically and 32 ns at most, all within about 30 ns of the switch; away
+from bus switches PHI2's low half stays under 1 V. At the same moments RWB, on reads when it doesn't switch, moves
+2.2-2.7 V, and D0 the same: every probed line rings, switching or not, as the ground clips pick up the switching.
+These captures can't tell that from a disturbance on the lines themselves, and with that ringing on the screen the
+65C22's timer counted right (1 or 2 pairs in 256 off). **So the scope does not confirm an extra PHI2 edge, and the
+electrical explanation is withdrawn.** What stands, measured, with no mechanism named: on the Backplane path this
+afternoon, without the probes, one extra count per bus access; in J4, none.
