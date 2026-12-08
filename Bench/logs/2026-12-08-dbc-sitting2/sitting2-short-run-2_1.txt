@@ -1,0 +1,12 @@
+Sitting 2: Ethernet, and the page
+
+2.1. The CPU at every clock speed: the cable out, in, and commands as fast as they go
+
+  Pull the Ethernet cable out of the DEV Board, and keep it out until the script asks for it back. The script goes on when the board sees it.
+
+  Put the Ethernet cable back into the DEV Board. The script goes on when the board sees it.
+  PASS   3 cases at 19 speeds: every one on time; PHI2 0 to 26 clocks from its schedule; the CPU at 1 MHz: out 93.8%, in 93.7%, flooded 93.8%; out by the cable; 8,698 commands answered while flooded; guard: 6 late batch(es), up to 1704 us, 12 slow second(s), 144,139 moved cycles
+
+2.2. 3,000 commands over the network, each checked, the cable pulled and put back
+
+  Pull the Ethernet cable out of the DEV Board, and keep it out until the script asks for it back. The script goes on when the board sees it.

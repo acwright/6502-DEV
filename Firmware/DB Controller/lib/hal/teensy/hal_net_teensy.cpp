@@ -65,8 +65,12 @@ uint32_t hal_net_address(void) {
   return ((uint32_t)ip[0] << 24) | ((uint32_t)ip[1] << 16) | ((uint32_t)ip[2] << 8) | ip[3];
 }
 
+// With SO_REUSEADDR, as the Mac's sockets have it: without it lwIP refuses the
+// port while the last connections on it are in TIME_WAIT (2 x TCP_MSL, 120 s),
+// so `network on` after `network off` went unanswered for up to two minutes
+// (phase 9, 2026-12-08).
 uint16_t hal_net_listen(uint16_t port) {
-  if (!listening) listening = server.begin(port);
+  if (!listening) listening = server.beginWithReuse(port);
   return listening ? port : 0;
 }
 

@@ -62,8 +62,10 @@ node bench/sitting.mjs 1 --session dbc-sitting1 --from 1.5 --fitted --scope 192.
 
 ## Sitting 2: Ethernet, and the page
 
-The Ethernet cable in; no card is needed. The script asks for the cable to be pulled and put back, five times, and
-goes on when the board sees it (the agent port's `network`), so there is nothing to answer.
+The Ethernet cable in; no card is needed. The person at the bench is needed twice, both near the start (the
+owner, 2026-12-08: hand actions few and short, never halfway through a long run): the cable out for 2.1's first
+pass of speeds, and one pull of ten seconds a few seconds into 2.2. The script sees each on the agent port
+(`network`), so there is nothing to answer.
 
 1. **The CPU check:** `dev-scope` running (its video and sound reads go out on the bus, a card there or not), and a
    second at every clock speed, with the cable out, in, and with four clients sending commands as fast as the board
@@ -71,14 +73,15 @@ goes on when the board sees it (the agent port's `network`), so there is nothing
    among them, but read at once, as `selftest` holds every port while it measures and the commands would wait out
    the very second measured. The same at every speed in all three: the cycles, nothing moved or late, PHI2 on its
    schedule. The CPU's share at 1 MHz is reported for each.
-2. **The stability check:** 100,000 `read` commands (`--commands`), each answer checked against the ROM, the cable
-   pulled for ten seconds a third of the way through; a command not answered is sent again until it is.
-3. A command a second for a few minutes (`--hours`, 0.1; there is no day's soak), the cable pulled halfway; then a
-   DHCP renewal forced (`network renew`), sent and answered, and the board at the same address after it. Both
-   stability checks end with the machine running and the heap (`info`'s `heap`) no more than 4 KB up.
+2. **The stability check:** 100,000 `read` commands (`--commands`), each answer checked against the ROM, with the
+   page open in two headless browsers and loaded again a second after each load; the cable pulled once, 3,000
+   commands in. A command not answered is sent again until it is.
+3. A command a second for a few minutes (`--hours`, 0.1; there is no day's soak), the page open, the network
+   switched off and on halfway by the script; then a DHCP renewal forced (`network renew`), sent and answered, and
+   the board at the same address after it. Both stability checks end with the machine running and the heap
+   (`info`'s `heap`) no more than 4 KB up.
 4. `6502.local` answers, at the board's address, with `_http._tcp` on port 80 (`dns-sd`).
-5. to 7. **The page:** the CPU check, the 100,000 commands and the command a second again, with the page open in two
-   headless browsers and loaded again a second after each load.
+5. **The page's CPU check:** 1 again, cable in, with and without the page loading over and over in two browsers.
 
 The commands go to the address the board gives on its agent port (`--address` sets another), so the checks measure
 the board rather than name lookups.

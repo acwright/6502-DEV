@@ -10,12 +10,12 @@
 //      Card's 65C22, the video card, the sound card, the COB Memory Card; RDY;
 //      slow clocks; all of them for --minutes (60)
 //   2  Ethernet: dev-scope timed at every clock speed (`counts`: selftest's
-//      measures, read without holding the ports), the cable
-//      out, in, and flooded with commands; 100,000 commands, each checked
-//      (--commands), then a command a second for --hours (0.1), the cable pulled
-//      and put back in both, then a DHCP renewal forced; 6502.local and its
-//      _http._tcp; then the page loaded over and over in two browsers through
-//      the CPU check and both stability checks again
+//      measures, read without holding the ports), the cable out, in, and
+//      flooded with commands; 100,000 commands, each checked (--commands), with
+//      the cable pulled once; a command a second for --hours (0.1), the network
+//      switched off and on, then a DHCP renewal forced, both with the page
+//      loaded over and over in two browsers; 6502.local and its _http._tcp; the
+//      CPU check again with the page. Two pulls by hand, both near the start
 //   3  the bench test on the release build: the keyboard and joystick, a file
 //      kept across a power-off, the time kept across one, all 512 KB of the RAM
 //      Card, a flat cart and a banked one, a switch kept across a power-off, a
@@ -100,7 +100,7 @@ const QUIET_MS = Number(option('--quiet', '0'))
 // Each sitting's steps, in order: --from and --to name one of them.
 const STEPS = {
   1: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9', '1.10', '1.11'],
-  2: ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7'],
+  2: ['2.1', '2.2', '2.3', '2.4', '2.5'],
   3: ['3.1', '3.2', '3.3', '3.4', '3.5', '3.6', '3.7'],
 }[SITTING]
 const FROM = option('--from', STEPS[0])
@@ -761,12 +761,14 @@ async function target() {
   return boardAddress
 }
 
-// The cable out or back, then the board's own word for it on the agent port:
-// out when it has no address or isn't listening, back when it has both. The
-// person at the bench pulls it and puts it back; on devsim, and with --yes,
-// the network is turned off and on instead. Says which.
-async function cable(out) {
-  const byHand = !DEVSIM && !ASK_NOTHING
+// The network out or back, then the board's own word for it on the agent port:
+// out when it has no address or isn't listening, back when it has both. By
+// hand, the person at the bench pulls the cable and puts it back; on devsim
+// and with --yes, or by the switch, the network is turned off and on instead.
+// Says which. The owner's hands are asked for twice in the sitting, both near
+// its start: 2.1's cable out, and one pull in 2.2 (the owner, 2026-12-08).
+async function cable(out, how = 'hand') {
+  const byHand = how === 'hand' && !DEVSIM && !ASK_NOTHING
   if (byHand) say(`\n  ${out ? 'Pull the Ethernet cable out of the DEV Board, and keep it out until the script asks for it back.' : 'Put the Ethernet cable back into the DEV Board.'} The script goes on when the board sees it.`)
   else await agent.must(out ? 'network off' : 'network on')
   const until = Date.now() + 300000
@@ -775,7 +777,7 @@ async function cable(out) {
     const up = n.listening && n.address !== null
     if (out ? !up : up) {
       if (!out && boardAddress && n.address !== boardAddress && !DEVSIM) throw new Error(`the board came back at ${n.address}, not ${boardAddress}`)
-      return byHand ? 'the cable' : 'the network turned off and on (no one to pull the cable)'
+      return byHand ? 'the cable' : how === 'hand' ? 'the network turned off and on (no one to pull the cable)' : 'the network switched off and on'
     }
     if (Date.now() > until) throw new Error(out ? 'the board never lost its link: was the cable pulled?' : 'the board never got its address back')
     await sleep(500)
@@ -785,13 +787,13 @@ async function cable(out) {
 // left to run beside the traffic. It never rejects: a pull that went wrong
 // ends with `failed` and says why. `at` is when it was asked for, `backAt`
 // when it ended.
-function startPull() {
+function startPull(by = 'hand') {
   const pull = { at: Date.now(), backAt: null, done: false, result: null }
   pull.promise = (async () => {
-    const how = await cable(true)
+    const how = await cable(true, by)
     const t = Date.now()
     await sleep(10000)
-    await cable(false)
+    await cable(false, by)
     return { how, outMs: Date.now() - t }
   })()
     .catch((e) => ({ how: `the cable (${e.message})`, outMs: 0, failed: true }))
@@ -965,9 +967,11 @@ async function endedWell(where) {
 }
 
 // Phase 5's commands: `read` of the ROM at random, each answer checked against
-// the ROM file, from four clients, with the cable pulled and put back a third of
-// the way through. A command not answered is sent again until it is, the run
-// going on until the cable is back; one not answered in three minutes is lost.
+// the ROM file, from four clients, with the cable pulled and put back early in
+// the run (3,000 commands in, or a third of a shorter run), so the person at
+// the bench is done in a minute. A command not answered is sent again until it
+// is, the run going on until the cable is back; one not answered in three
+// minutes is lost.
 async function commandsChecked(total, withPages) {
   const where = await target()
   const romStart = Math.max(0x10000 - rom.length, 0xA000)
@@ -980,7 +984,7 @@ async function commandsChecked(total, withPages) {
     const n = DevNet.open(where)
     while (done < total || (pull && !pull.done)) {
       done++
-      if (!pull && done >= total / 3) pull = startPull()
+      if (!pull && done >= Math.min(3000, total / 3)) pull = startPull('hand')
       const at = romStart + Math.floor(Math.random() * (0x10000 - romStart - 64)), count = 1 + Math.floor(Math.random() * 64)
       const want = rom.subarray(at - (0x10000 - rom.length), at - (0x10000 - rom.length) + count).toString('hex').toUpperCase()
       const sent = Date.now()
@@ -1014,10 +1018,11 @@ async function commandsChecked(total, withPages) {
   }
 }
 
-// A command a second for --hours, the cable pulled and put back halfway; then a
-// DHCP renewal forced from the agent port, and the board answering at the same
-// address after it. A command unanswered outside the cable's time out, and up
-// to half a minute after, fails it.
+// A command a second for --hours, the network switched off and on halfway by
+// the script (no hands: the cable's pull is 2.2's); then a DHCP renewal forced
+// from the agent port, and the board answering at the same address after it. A
+// command unanswered outside the network's time off, and up to half a minute
+// after, fails it.
 async function steadyAndRenewed(withPages) {
   const where = await target()
   const heapBefore = await heapNow()
@@ -1028,7 +1033,7 @@ async function steadyAndRenewed(withPages) {
   const misses = []
   try {
     while (Date.now() < until || (pull && !pull.done)) {
-      if (!pull && Date.now() > until - HOURS * 1800000) pull = startPull()
+      if (!pull && Date.now() > until - HOURS * 1800000) pull = startPull('switch')
       const t = Date.now()
       const a = await n.command('registers', 5000).catch(() => null)
       sent++
@@ -1058,7 +1063,7 @@ async function steadyAndRenewed(withPages) {
   const pass = outside === 0 && pull && !pull.result.failed && renewed && kept && after && heap.ok && end.ok && (!paged || paged.ok)
   return {
     status: pass ? 'pass' : 'fail',
-    detail: `${sent - missed} of ${sent} answered, a second apart (${missed - outside} unanswered with the cable out, ${outside} not); ` +
+    detail: `${sent - missed} of ${sent} answered, a second apart (${missed - outside} unanswered while the network was out, ${outside} not); ` +
       `${pullSaid(pull)}; ` +
       `the DHCP renewal ${renewed ? 'sent and answered' : now.renewals > was.renewals ? 'sent, never answered' : 'never sent'}, ` +
       `the address ${kept ? `kept (${now.address})` : `${was.address} then ${now.address}`}, ${after ? 'answering after it' : 'not answering after it'}; ` +
@@ -1091,8 +1096,8 @@ async function sitting2() {
       await stopTimed()
     }
   })
-  await step('2.2', `${COMMANDS.toLocaleString()} commands over the network, each checked, the cable pulled and put back`, async () => commandsChecked(COMMANDS, false))
-  await step('2.3', `A command a second for ${HOURS} hours, the cable pulled and put back; then a DHCP renewal forced`, async () => steadyAndRenewed(false))
+  await step('2.2', `${COMMANDS.toLocaleString()} commands over the network, each checked, the page open in two browsers, the cable pulled once`, async () => commandsChecked(COMMANDS, true))
+  await step('2.3', `A command a second for ${HOURS} hours, the page open, the network switched off and on; then a DHCP renewal forced`, async () => steadyAndRenewed(true))
   await step('2.4', '6502.local, with _http._tcp on port 80', async () => {
     if (DEVSIM) return { status: 'skip', detail: 'devsim: mDNS is the board\'s' }
     const { address: ip } = await lookup('6502.local', { family: 4 })
@@ -1126,8 +1131,6 @@ async function sitting2() {
       await stopTimed()
     }
   })
-  await step('2.6', `The page: ${COMMANDS.toLocaleString()} commands again, with it loaded over and over in two browsers`, async () => commandsChecked(COMMANDS, true))
-  await step('2.7', `The page: a command a second again, and a renewal, with it loaded over and over in two browsers`, async () => steadyAndRenewed(true))
 }
 
 async function sitting3() {

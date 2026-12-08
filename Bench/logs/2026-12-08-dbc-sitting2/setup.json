@@ -1,0 +1,24 @@
+{
+  "title": "DB Controller sitting 2: Ethernet, and the page",
+  "machine": "DEV",
+  "boards": [
+    {
+      "board": "DEV Board",
+      "rev": "1.0",
+      "repo": "DEV",
+      "note": "its own Teensy 4.1, one 8 MB PSRAM chip on the larger (second) footprint; the guarded release (devboard_guard, build 46bb9763, 6502-DEV a012401's firmware); the SD card DBCONTROL; coin cell BT1 out; Ethernet to the router, DHCP address 192.168.0.125"
+    },
+    {
+      "board": "Backplane",
+      "rev": "1.0",
+      "repo": "COB",
+      "note": "on its ribbon from the DEV Board's J5, no cards on it (the owner, 2026-12-08); dev-scope's reads of IO 7 and IO 8 go out to it with nothing there"
+    }
+  ],
+  "parts": "The Ethernet cable from the DEV Board to the router, pulled and put back by the owner when the script asks. Two headless Chrome browsers on the Mac for the page",
+  "supply": "the Teensy's USB from the Mac",
+  "jumpers": "none changed; every stand-in inside the DEV",
+  "clock": "1 MHz, and every speed down to 1 Hz in 2.1 and 2.5",
+  "rom": "BIOS 1.8 (6502-BIOS v1.x) from the SD card's ROMs/BIOS.bin",
+  "conclusion": "Every check of phase 9 passed on the board. 2.1 with the cable: 19 speeds on time out, in and flooded (CPU 93.8/93.7/93.8% at 1 MHz). 171,974 and 100,000 commands right, none lost, the heap +0 to +56 bytes; one real pull (14 s) with the page open: all answered. The DHCP renewal answered with the address kept, twice; 6502.local with _http._tcp on 80; the page in two browsers fine throughout and costing the bus nothing. Found and fixed: network on after network off took 121 s (lwIP TIME_WAIT on port 80); beginWithReuse, 0.0 s after (relisten.mjs). The owner ruled one pull, not five. Not chased: ~144,100 moved cycles and 6 late batches up to 1.7 ms with each load and reset of the timed program, outside the measured seconds. NOTES.md has the runs."
+}

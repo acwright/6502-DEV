@@ -1,0 +1,20 @@
+{
+  "sitting": 2,
+  "devsim": false,
+  "from": "2.6",
+  "to": "2.6",
+  "clean": true,
+  "steps": [
+    {
+      "id": "2.6",
+      "title": "The page: 3,000 commands again, with it loaded over and over in two browsers",
+      "status": "pass",
+      "detail": "3,000 commands: 3,000 right, 0 wrong, 0 lost, 4 sent again; the cable out for 14 s; the heap 3,248 bytes before, 3,248 after (+0); the machine running, the board answering at 192.168.0.125; the page loaded 15 times in two browsers, both fine at the end; guard: nothing"
+    }
+  ],
+  "counts": {
+    "pass": 1,
+    "fail": 0,
+    "skip": 0
+  }
+}

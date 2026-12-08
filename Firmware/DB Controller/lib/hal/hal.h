@@ -113,7 +113,7 @@ uint8_t     hal_buttons(void);
  *   hal_net_begin      Ethernet.begin(): DHCP started, not waited for
  *   hal_net_poll       Ethernet.loop()
  *   hal_net_address    Ethernet.localIP(), 0 without a link
- *   hal_net_listen     EthernetServer::begin(port)
+ *   hal_net_listen     EthernetServer::beginWithReuse(port): SO_REUSEADDR, as on the Mac
  *   hal_net_unlisten   EthernetServer::end()
  *   hal_net_accept     EthernetServer::accept(), kept in a free slot
  *   hal_net_read       available(), then read(); -1 once !connected() and empty

@@ -1,0 +1,13 @@
+Sitting 2: Ethernet, and the page
+
+2.1. The CPU at every clock speed: the cable out, in, and commands as fast as they go
+
+  Pull the Ethernet cable out of the DEV Board, and keep it out until the script asks for it back. The script goes on when the board sees it.
+  FAIL   the board never lost its link: was the cable pulled?; guard: 6 late batch(es), up to 1579 us, 1 slow second(s), 144,118 moved cycles
+
+2.2. 100,000 commands over the network, each checked, the cable pulled and put back
+
+  Pull the Ethernet cable out of the DEV Board, and keep it out until the script asks for it back. The script goes on when the board sees it.
+  FAIL   171,974 commands: 171,974 right, 0 wrong, 0 lost, 0 sent again; the cable (the board never lost its link: was the cable pulled?); the heap 3,192 bytes before, 3,248 after (+56); the machine running, the board answering at 192.168.0.125; guard: nothing
+
+2.3. A command a second for 0.1 hours, the cable pulled and put back; then a DHCP renewal forced

@@ -1,0 +1,19 @@
+Steps 2.3 to 2.7 only (--from, --to)
+Sitting 2: Ethernet, and the page
+
+2.3. A command a second for 0.1 hours, the cable pulled and put back; then a DHCP renewal forced
+  PASS   240 of 355 answered, a second apart (115 unanswered with the cable out, 0 not); the network turned off and on (no one to pull the cable) out for 120 s; the DHCP renewal sent and answered, the address kept (192.168.0.125), answering after it; the heap 3,248 bytes before, 3,248 after (+0); the machine running, the board answering at 192.168.0.125; guard: nothing
+
+2.4. 6502.local, with _http._tcp on port 80
+  PASS   6502.local is 192.168.0.125; it answers; _http._tcp on port 80; guard: nothing
+
+2.5. The page: the CPU at every clock speed, with it loaded over and over in two browsers
+  PASS   2 cases at 19 speeds: every one on time; PHI2 0 to 30 clocks from its schedule; the CPU at 1 MHz: no page 93.7%, the page 93.7%; the page loaded 38 times in two browsers, both fine at the end; guard: 6 late batch(es), up to 1704 us, 9 slow second(s), 144,149 moved cycles
+
+2.6. The page: 100,000 commands again, with it loaded over and over in two browsers
+  PASS   100,000 commands: 100,000 right, 0 wrong, 0 lost, 371 sent again; the network turned off and on (no one to pull the cable) out for 121 s; the heap 3,248 bytes before, 3,248 after (+0); the machine running, the board answering at 192.168.0.125; the page loaded 475 times in two browsers, both fine at the end; guard: nothing
+
+2.7. The page: a command a second again, and a renewal, with it loaded over and over in two browsers
+  PASS   240 of 356 answered, a second apart (116 unanswered with the cable out, 0 not); the network turned off and on (no one to pull the cable) out for 121 s; the DHCP renewal sent and answered, the address kept (192.168.0.125), answering after it; the heap 3,248 bytes before, 3,248 after (+0); the machine running, the board answering at 192.168.0.125; the page loaded 426 times in two browsers, both fine at the end; guard: nothing
+
+Sitting 2, steps 2.3-2.7: 5 passed, 0 failed, 0 skipped

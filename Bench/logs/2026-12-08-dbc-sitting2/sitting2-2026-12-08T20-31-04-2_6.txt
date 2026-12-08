@@ -1,0 +1,11 @@
+Steps 2.6 only (--from, --to)
+Sitting 2: Ethernet, and the page
+
+2.6. The page: 3,000 commands again, with it loaded over and over in two browsers
+
+  Pull the Ethernet cable out of the DEV Board, and keep it out until the script asks for it back. The script goes on when the board sees it.
+
+  Put the Ethernet cable back into the DEV Board. The script goes on when the board sees it.
+  PASS   3,000 commands: 3,000 right, 0 wrong, 0 lost, 4 sent again; the cable out for 14 s; the heap 3,248 bytes before, 3,248 after (+0); the machine running, the board answering at 192.168.0.125; the page loaded 15 times in two browsers, both fine at the end; guard: nothing
+
+Sitting 2, steps 2.6: 1 passed, 0 failed, 0 skipped

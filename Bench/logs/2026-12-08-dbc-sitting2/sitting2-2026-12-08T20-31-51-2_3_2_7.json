@@ -1,0 +1,508 @@
+{
+  "sitting": 2,
+  "devsim": false,
+  "from": "2.3",
+  "to": "2.7",
+  "clean": true,
+  "steps": [
+    {
+      "id": "2.3",
+      "title": "A command a second for 0.1 hours, the cable pulled and put back; then a DHCP renewal forced",
+      "status": "pass",
+      "detail": "240 of 355 answered, a second apart (115 unanswered with the cable out, 0 not); the network turned off and on (no one to pull the cable) out for 120 s; the DHCP renewal sent and answered, the address kept (192.168.0.125), answering after it; the heap 3,248 bytes before, 3,248 after (+0); the machine running, the board answering at 192.168.0.125; guard: nothing"
+    },
+    {
+      "id": "2.4",
+      "title": "6502.local, with _http._tcp on port 80",
+      "status": "pass",
+      "detail": "6502.local is 192.168.0.125; it answers; _http._tcp on port 80; guard: nothing"
+    },
+    {
+      "id": "2.5",
+      "title": "The page: the CPU at every clock speed, with it loaded over and over in two browsers",
+      "status": "pass",
+      "detail": "2 cases at 19 speeds: every one on time; PHI2 0 to 30 clocks from its schedule; the CPU at 1 MHz: no page 93.7%, the page 93.7%; the page loaded 38 times in two browsers, both fine at the end; guard: 6 late batch(es), up to 1704 us, 9 slow second(s), 144,149 moved cycles",
+      "data": {
+        "runs": {
+          "no page": [
+            {
+              "running": true,
+              "frequency": 1000000,
+              "millis": 1002,
+              "cycles": 1002150,
+              "externals": 78600,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.9370013206919494,
+              "phi2Phase": 17
+            },
+            {
+              "running": true,
+              "frequency": 500000,
+              "millis": 1002,
+              "cycles": 500346,
+              "externals": 39244,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.5242845143047239,
+              "phi2Phase": 18
+            },
+            {
+              "running": true,
+              "frequency": 200000,
+              "millis": 1001,
+              "cycles": 200190,
+              "externals": 15702,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.21534748917748917,
+              "phi2Phase": 11
+            },
+            {
+              "running": true,
+              "frequency": 100000,
+              "millis": 1001,
+              "cycles": 100139,
+              "externals": 7855,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.12576629703629705,
+              "phi2Phase": 0
+            },
+            {
+              "running": true,
+              "frequency": 50000,
+              "millis": 1002,
+              "cycles": 50065,
+              "externals": 3926,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.06560543413173653,
+              "phi2Phase": 20
+            },
+            {
+              "running": true,
+              "frequency": 20000,
+              "millis": 1002,
+              "cycles": 20019,
+              "externals": 1571,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.02850227378576181,
+              "phi2Phase": 5
+            },
+            {
+              "running": true,
+              "frequency": 10000,
+              "millis": 1001,
+              "cycles": 10009,
+              "externals": 786,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.014305517815517815,
+              "phi2Phase": 13
+            },
+            {
+              "running": true,
+              "frequency": 5000,
+              "millis": 1001,
+              "cycles": 5004,
+              "externals": 392,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.007170271395271395,
+              "phi2Phase": 23
+            },
+            {
+              "running": true,
+              "frequency": 2000,
+              "millis": 1001,
+              "cycles": 2003,
+              "externals": 157,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.0028643140193140193,
+              "phi2Phase": 3
+            },
+            {
+              "running": true,
+              "frequency": 1000,
+              "millis": 1002,
+              "cycles": 1002,
+              "externals": 79,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.0014296440452428475,
+              "phi2Phase": 28
+            },
+            {
+              "running": true,
+              "frequency": 500,
+              "millis": 1000,
+              "cycles": 500,
+              "externals": 39,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.0007183466666666667,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 200,
+              "millis": 1002,
+              "cycles": 201,
+              "externals": 15,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.0002889670658682635,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 100,
+              "millis": 1002,
+              "cycles": 101,
+              "externals": 7,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.00014633233532934133,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 50,
+              "millis": 1001,
+              "cycles": 50,
+              "externals": 4,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.00007475524475524476,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 20,
+              "millis": 1002,
+              "cycles": 21,
+              "externals": 0,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.000031724883566200934,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 10,
+              "millis": 1002,
+              "cycles": 11,
+              "externals": 1,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.0000193812375249501,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 5,
+              "millis": 1001,
+              "cycles": 6,
+              "externals": 1,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.000013378288378288378,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 2,
+              "millis": 1002,
+              "cycles": 3,
+              "externals": 0,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.0000141833000665336,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 1,
+              "millis": 1002,
+              "cycles": 1,
+              "externals": 1,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.00002091317365269461,
+              "phi2Phase": null
+            }
+          ],
+          "the page": [
+            {
+              "running": true,
+              "frequency": 1000000,
+              "millis": 1002,
+              "cycles": 1002354,
+              "externals": 78616,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.9372267065868264,
+              "phi2Phase": 13
+            },
+            {
+              "running": true,
+              "frequency": 500000,
+              "millis": 1002,
+              "cycles": 500385,
+              "externals": 39247,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.5244594211576846,
+              "phi2Phase": 3
+            },
+            {
+              "running": true,
+              "frequency": 200000,
+              "millis": 1002,
+              "cycles": 200290,
+              "externals": 15710,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.2156628376580173,
+              "phi2Phase": 13
+            },
+            {
+              "running": true,
+              "frequency": 100000,
+              "millis": 1001,
+              "cycles": 100030,
+              "externals": 7847,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.12517917415917415,
+              "phi2Phase": 12
+            },
+            {
+              "running": true,
+              "frequency": 50000,
+              "millis": 1001,
+              "cycles": 50022,
+              "externals": 3923,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.06562686813186813,
+              "phi2Phase": 13
+            },
+            {
+              "running": true,
+              "frequency": 20000,
+              "millis": 1002,
+              "cycles": 20023,
+              "externals": 1570,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.028560575515635397,
+              "phi2Phase": 6
+            },
+            {
+              "running": true,
+              "frequency": 10000,
+              "millis": 1001,
+              "cycles": 10004,
+              "externals": 785,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.01428986013986014,
+              "phi2Phase": 15
+            },
+            {
+              "running": true,
+              "frequency": 5000,
+              "millis": 1001,
+              "cycles": 5002,
+              "externals": 392,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.007129572094572095,
+              "phi2Phase": 4
+            },
+            {
+              "running": true,
+              "frequency": 2000,
+              "millis": 1002,
+              "cycles": 2001,
+              "externals": 157,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.002851628409846973,
+              "phi2Phase": 13
+            },
+            {
+              "running": true,
+              "frequency": 1000,
+              "millis": 1001,
+              "cycles": 1001,
+              "externals": 79,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.0014314502164502164,
+              "phi2Phase": 30
+            },
+            {
+              "running": true,
+              "frequency": 500,
+              "millis": 1000,
+              "cycles": 501,
+              "externals": 40,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.000719975,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 200,
+              "millis": 1001,
+              "cycles": 201,
+              "externals": 16,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.00029103396603396604,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 100,
+              "millis": 1000,
+              "cycles": 101,
+              "externals": 8,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.00014743666666666667,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 50,
+              "millis": 1001,
+              "cycles": 51,
+              "externals": 4,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.00007605727605727606,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 20,
+              "millis": 1001,
+              "cycles": 21,
+              "externals": 2,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.00003382950382950383,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 10,
+              "millis": 1002,
+              "cycles": 11,
+              "externals": 2,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.000019825349301397205,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 5,
+              "millis": 1002,
+              "cycles": 6,
+              "externals": 0,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.000012421823020625416,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 2,
+              "millis": 1001,
+              "cycles": 3,
+              "externals": 0,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.000014254079254079254,
+              "phi2Phase": null
+            },
+            {
+              "running": true,
+              "frequency": 1,
+              "millis": 1001,
+              "cycles": 2,
+              "externals": 0,
+              "moves": 0,
+              "lateIdles": 0,
+              "lateLatches": 0,
+              "cpuShare": 0.000021358641358641358,
+              "phi2Phase": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2.6",
+      "title": "The page: 100,000 commands again, with it loaded over and over in two browsers",
+      "status": "pass",
+      "detail": "100,000 commands: 100,000 right, 0 wrong, 0 lost, 371 sent again; the network turned off and on (no one to pull the cable) out for 121 s; the heap 3,248 bytes before, 3,248 after (+0); the machine running, the board answering at 192.168.0.125; the page loaded 475 times in two browsers, both fine at the end; guard: nothing"
+    },
+    {
+      "id": "2.7",
+      "title": "The page: a command a second again, and a renewal, with it loaded over and over in two browsers",
+      "status": "pass",
+      "detail": "240 of 356 answered, a second apart (116 unanswered with the cable out, 0 not); the network turned off and on (no one to pull the cable) out for 121 s; the DHCP renewal sent and answered, the address kept (192.168.0.125), answering after it; the heap 3,248 bytes before, 3,248 after (+0); the machine running, the board answering at 192.168.0.125; the page loaded 426 times in two browsers, both fine at the end; guard: nothing"
+    }
+  ],
+  "counts": {
+    "pass": 5,
+    "fail": 0,
+    "skip": 0
+  }
+}
