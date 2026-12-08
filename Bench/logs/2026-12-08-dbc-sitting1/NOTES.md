@@ -129,3 +129,10 @@ afternoon, without the probes, one extra count per bus access; in J4, none.
   gate-off, all eight notes heard means that was the cause; notes still skipped means something else.
 - **1.7 (18:01):** passes: all eight notes, C to C, each clean (the owner), OSC3 moving on 256 reads of 256. So the
   skipped notes were the program's re-gating.
+
+## 1.11 (18:10)
+
+The owner: a few minutes, not the hour (at an idle prompt the bus is all but silent, and the guarded release has soaked
+clean for 30 minutes twice with real cards fitted). An hour's run started at 18:05 was stopped after two minutes,
+before it logged anything. The 5-minute run passes: BASIC answered 5 of 5, the BIOS prompt clean on the monitor (the
+owner), then selftest 999,320 cycles a second, nothing moved, CPU 75.2%; no reset or warning.

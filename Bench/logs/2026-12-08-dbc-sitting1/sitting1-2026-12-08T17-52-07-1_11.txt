@@ -1,0 +1,12 @@
+Steps 1.11 only (--from, --to)
+Sitting 1: the Teensy, then the bus with real cards
+
+1.11. All the cards on the Backplane, the BIOS at its prompt, for 5 minutes
+  Already on the Backplane (--fitted): Plug the VCS Output Board's ribbon into the DEV Board's J5, nothing in J4, no Backplane (the owner: the Backplane with its cards, or the Output Board, never both): its J7 shunts beside $9800 (IO 7) and $9C00 (IO 8), J6 on IRQB, JP1 cut. A VGA monitor on its video, an amplified speaker on its AUDIO jack.
+
+  The screen showed the prompt throughout, clean.
+  Passed? y / n / s(kip), then a note:
+  > y the BIOS at its OK prompt after the BASIC queries, clean (the owner)
+  PASS   BASIC answered 5 of 5 times; then 999,320 cycles/s, CPU 75.2%, 0 moved, lead ≥ 2901, PHI2 26 clocks off; The core and the bus took more than three quarters of the CPU; guard: 3,706 moved cycles
+
+Sitting 1, steps 1.11: 1 passed, 0 failed, 0 skipped
