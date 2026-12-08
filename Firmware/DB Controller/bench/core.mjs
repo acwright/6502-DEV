@@ -36,7 +36,7 @@ import { homedir } from 'node:os'
 const here = dirname(fileURLToPath(import.meta.url))
 const project = join(here, '..')
 const tools = join(project, '../../Tools/bench')
-const { DevAgent } = await import(join(tools, 'lib/dev.mjs'))
+const { DevAgent, DevPort } = await import(join(tools, 'lib/dev.mjs'))
 const { Session } = await import(join(tools, 'lib/benchlog.mjs'))
 
 const ENV = process.argv.includes('--env') ? process.argv[process.argv.indexOf('--env') + 1] : 'devboard_core'
@@ -117,10 +117,11 @@ function oneTeensy() {
   return ports.map((p) => p.port).sort()
 }
 
-/** The core build's port: the Teensy, with one serial port. */
+/** The core build's agent port: the Teensy's one serial port, or the third of three (the ports rung's, as the
+ *  release's). */
 function corePort() {
   const ports = oneTeensy()
-  return ports.length === 1 ? ports[0] : null
+  return ports.length === 1 ? ports[0] : ports.length === 3 ? ports[2] : null
 }
 
 async function withAgent(fn, port = corePort()) {
@@ -184,9 +185,12 @@ let silentAsks = 0
 async function askForBootloader() {
   const ports = oneTeensy()
   if (!ports.length) return 'no Teensy on USB'
-  if (ports.length === 1) {
-    const answer = await withAgent((a) => a.command('bootloader', 3000), ports[0])
+  if (ports.length === 1 || ports.length === 3) {
+    const agent = ports.length === 1 ? ports[0] : ports[2]
+    const answer = await withAgent((a) => a.command('bootloader', 3000), agent)
     if (answer?.ok) { silentAsks = 0; return 'the agent' }
+    // The release answers, but has no bootloader command: Teensyduino's request at once.
+    if (answer && !answer.ok) return rebootRequest(ports[0]) ? 'the reboot request (134 baud)' : 'no answer'
     if (++silentAsks < 3) return 'no answer from the agent (hung, or starting): asking again shortly'
     silentAsks = 0
     return rebootRequest(ports[0]) ? 'no answer three times: the reboot request (134 baud)' : 'no answer'
@@ -270,6 +274,23 @@ async function startWorkload(workload) {
   }
 }
 
+// The ports rung's console, on the second of three ports: read all the while, as a terminal would, so
+// the Serial Card isn't held up by a port nobody reads. Reopened after a reset.
+let consolePort = null, consoleRead = ''
+function drainConsole(reopen = false) {
+  let ports = []
+  try { ports = oneTeensy() } catch {}
+  if (reopen || ports.length !== 3) { try { consolePort?.close() } catch {} consolePort = null }
+  if (ports.length !== 3) return
+  if (!consolePort) {
+    try { consolePort = new DevPort(ports[1]) } catch { consolePort = null; return }
+  }
+  if (consolePort.rx.length) {
+    consoleRead = (consoleRead + consolePort.rx.toString('latin1')).slice(-4000)
+    consolePort.drain()
+  }
+}
+
 async function soak(minutes, workload = 'klaus') {
   const until = Date.now() + minutes * 60000
   const samples = []
@@ -284,6 +305,7 @@ async function soak(minutes, workload = 'klaus') {
   await command('clear', 4000)               // the counts are the soak's own, not an earlier run's
   await startWorkload(workload)              // from the beginning, and out of safe mode
   while (Date.now() < until) {
+    drainConsole()
     const info = await command('info', 4000)
     if (!info?.ok) {
       silentSince ??= Date.now()
@@ -297,6 +319,7 @@ async function soak(minutes, workload = 'klaus') {
       silentSince = null
     }
     if (last && info.boots !== last.boots) {
+      drainConsole(true)
       totals.resets[info.reason] = (totals.resets[info.reason] ?? 0) + 1
       for (let t = 0; t < 2; t++) totals.passes[t] += last.klaus.passes[t]
       totals.failures += last.klaus.failures
@@ -333,7 +356,10 @@ async function soak(minutes, workload = 'klaus') {
   const resets = Object.values(totals.resets).reduce((a, b) => a + b, 0)
   const clean = resets === 0 && totals.sdMissing === 0 && totals.failures === 0 && totals.lost === 0 && totals.silent === 0 && (last?.slowSeconds ?? 1) === 0 &&
     (last?.warnings ?? 1) === 0 && (last?.noBatch ?? 1) === 0
-  const console_ = ['cards', 'usbhost', 'net'].includes(last?.rung) ? (await command('console', 4000))?.text ?? null : null
+  drainConsole()
+  try { consolePort?.close() } catch {}
+  if (consoleRead) say(`read from the console port: ${consoleRead.length} characters, the last: ${JSON.stringify(consoleRead.slice(-200))}`)
+  const console_ = ['cards', 'usbhost', 'net', 'ports'].includes(last?.rung) ? (await command('console', 4000))?.text ?? null : null
   const lates = (await command('lates', 4000))?.lates ?? null   // the last 16 late batches, with the code each interrupted
   if (lates?.length) say(`late batches (the last ${lates.length} of ${last?.lates}): ${lates.map((l) => `${l.us} us at 0x${l.pc.toString(16)} (exc ${l.exc})`).join(', ')}`)
   if (console_) say(`the Serial Card's console, its last ${console_.length} characters: ${JSON.stringify(console_)}`)

@@ -30,7 +30,7 @@
 
 #include "core.h"
 #include "guard.h"
-#ifdef DBC_CORE_SD
+#if defined(DBC_CORE_SD) || defined(DBC_CORE_PORTS)
 #include "../lib/hal/hal.h"
 #endif
 
@@ -38,23 +38,32 @@ static char pending[8192];
 static uint32_t pendingFrom = 0, pendingTo = 0;
 static uint32_t dropped = 0;
 
+// The agent's port: the one USB serial port; in the ports rung, the third, through
+// the release's own hal_port_read/write (its part-filled packet sent by hal_poll()).
+#ifdef DBC_CORE_PORTS
+static int32_t agentRead(uint8_t *bytes, uint32_t size) { return hal_port_read(HAL_PORT_AGENT, bytes, size); }
+static int32_t agentWrite(const char *bytes, uint32_t size) { return hal_port_write(HAL_PORT_AGENT, (const uint8_t *)bytes, size); }
+static void agentFlush() { usb_serial3_flush_output(); }
+#else
+static int32_t agentRead(uint8_t *bytes, uint32_t size) { return usb_serial_read(bytes, size); }
+static int32_t agentWrite(const char *bytes, uint32_t size) {
+  if (!usb_configuration) return (int32_t)size;
+  const int room = usb_serial_write_buffer_free();
+  if (room <= 0) return 0;
+  return usb_serial_write(bytes, size < (uint32_t)room ? size : (uint32_t)room);
+}
+static void agentFlush() { usb_serial_flush_output(); }
+#endif
+
 static void drain() {
-  if (!usb_configuration) {
-    pendingFrom = pendingTo = 0;
-    return;
-  }
   while (pendingFrom < pendingTo) {
-    const int room = usb_serial_write_buffer_free();
-    if (room <= 0) break;
-    uint32_t n = pendingTo - pendingFrom;
-    if (n > (uint32_t)room) n = (uint32_t)room;
-    const int took = usb_serial_write(pending + pendingFrom, n);
+    const int32_t took = agentWrite(pending + pendingFrom, pendingTo - pendingFrom);
     if (took <= 0) break;
     pendingFrom += (uint32_t)took;
   }
   if (pendingFrom == pendingTo) {
+    if (pendingTo) agentFlush();
     pendingFrom = pendingTo = 0;
-    usb_serial_flush_output();
   }
 }
 
@@ -97,7 +106,7 @@ static void sendAndWait() {
     guardFeed();
     drain();
   }
-  usb_serial_flush_output();
+  agentFlush();
   const uint32_t settle = millis();
   while (millis() - settle < 50) guardFeed();
 }
@@ -177,7 +186,11 @@ static void info() {
   add(",\"srcScr\":%lu,\"uptimeMs\":%lu,\"cyccnt\":%lu,\"workload\":\"%s\",\"loading\":%s,\"running\":%s,\"hz\":%lu,",
       (unsigned long)SRC_SCR, (unsigned long)millis(), (unsigned long)ARM_DWT_CYCCNT, workloadName(coreWorkload()),
       coreLoading() ? "true" : "false", runner.stopped() ? "false" : "true", (unsigned long)coreFrequency());
-#if defined(DBC_CORE_NET)
+#if defined(DBC_CORE_PORTS)
+  add("\"rung\":\"ports\",\"sd\":%s,\"console\":%lu,\"serviceMaxUs\":%lu,\"net\":\"%s\",\"netAddress\":%lu,",
+      hal_sd_present() ? "true" : "false", (unsigned long)coreConsoleTotal(), (unsigned long)coreServiceMaxUs, coreNetState(),
+      (unsigned long)coreNetAddress());
+#elif defined(DBC_CORE_NET)
   add("\"rung\":\"net\",\"sd\":%s,\"console\":%lu,\"serviceMaxUs\":%lu,\"net\":\"%s\",\"netAddress\":%lu,",
       hal_sd_present() ? "true" : "false", (unsigned long)coreConsoleTotal(), (unsigned long)coreServiceMaxUs, coreNetState(),
       (unsigned long)coreNetAddress());
@@ -411,7 +424,7 @@ static bool lineTooLong = false;
 void agentPoll() {
   drain();
   uint8_t bytes[64];
-  const int n = usb_serial_read(bytes, sizeof(bytes));
+  const int32_t n = agentRead(bytes, sizeof(bytes));
   for (int i = 0; i < n; i++) {
     const char c = (char)bytes[i];
     if (c == '\n' || c == '\r') {

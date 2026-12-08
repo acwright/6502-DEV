@@ -21,6 +21,8 @@ bool hal_remove(const char *) { return false; }
 bool hal_make_zeroed(const char *, uint32_t) { return false; }
 #endif
 
+// The ports rung (DBC_CORE_PORTS) has the release's hal_teensy.cpp, these with it.
+#ifndef DBC_CORE_PORTS
 uint32_t hal_clock_get(void) { return (uint32_t)rtc_get(); }
 void hal_clock_set(uint32_t unix_seconds) { rtc_set(unix_seconds); }
 
@@ -30,3 +32,4 @@ void hal_psram_free(void *) {}
 
 uint32_t hal_millis(void) { return millis(); }
 uint32_t hal_micros(void) { return micros(); }
+#endif

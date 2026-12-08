@@ -53,6 +53,13 @@
  *                     memory grows from 4 blocks to 8 (the release has 9) and
  *                     the machine's address moves, so a stall first seen here
  *                     isn't the network's alone until that is ruled out
+ *   devboard_core_ports  rung 8, the release's three USB serial ports
+ *                     (DBC_CORE_PORTS, USB_TRIPLE_SERIAL, lib/hal/teensy/hal_teensy.cpp):
+ *                     the agent on the third, through the release's port
+ *                     calls; the Serial Card's console on the second, as the
+ *                     release's Firmware::pass() runs it, held up when nobody
+ *                     reads it; hal_poll() every pass; the first, the menu's,
+ *                     enumerated but unused
  */
 #ifndef _CORE_H
 #define _CORE_H

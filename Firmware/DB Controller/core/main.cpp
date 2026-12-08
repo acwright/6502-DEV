@@ -380,10 +380,44 @@ static void serviceWorkload() {
 static char consoleTail[2048];         // the last of what the 6502 printed, a ring
 static uint32_t consoleCount = 0;      // bytes printed in all
 
+#ifdef DBC_CORE_PORTS
+// The console on the second USB serial port, as the release's Firmware::pass()
+// runs it: typed bytes to the Serial Card as its ring has room; what it sent
+// to the port as the port takes it, a port that takes nothing holding the
+// Serial Card up. What it sent is kept for `console` too.
+static uint8_t portConsole[256];
+static uint16_t portHead = 0, portCount = 0;
+
+static void serviceConsole() {
+  uint8_t bytes[64];
+  uint32_t room = SC_RING_SIZE - machine.serialIn.count();
+  if (room > sizeof(bytes)) room = sizeof(bytes);
+  if (room) {
+    const int32_t got = hal_port_read(HAL_PORT_CONSOLE, bytes, room);
+    for (int32_t i = 0; i < got; i++) machine.serialIn.push(bytes[i]);
+  }
+  if (portCount == 0) {
+    portHead = 0;
+    uint8_t b;
+    while (portCount < sizeof(portConsole) && machine.serialOut.pop(b)) {
+      portConsole[portCount++] = b;
+      consoleTail[consoleCount++ % sizeof(consoleTail)] = (char)b;
+    }
+  }
+  if (portCount) {
+    const int32_t took = hal_port_write(HAL_PORT_CONSOLE, portConsole + portHead, portCount);
+    if (took > 0) {
+      portHead = (uint16_t)(portHead + took);
+      portCount = (uint16_t)(portCount - took);
+    }
+  }
+}
+#else
 static void serviceConsole() {
   uint8_t b;
   while (machine.serialOut.pop(b)) consoleTail[consoleCount++ % sizeof(consoleTail)] = (char)b;
 }
+#endif
 
 uint32_t coreConsole(char *out, uint32_t size) {
   const uint32_t n = consoleCount < sizeof(consoleTail) ? consoleCount : sizeof(consoleTail);
@@ -560,9 +594,14 @@ void loop() {
     serviceConsole();
 #ifdef DBC_CORE_USBHOST
     // USB host's work, and its keys and joystick moves to the GPIO Card, as
-    // the release's hal_poll() and Firmware::pass() do.
+    // the release's hal_poll() and Firmware::pass() do (the ports rung calls
+    // hal_poll() itself, which sends the agent's part-filled packet first).
+#ifdef DBC_CORE_PORTS
+    hal_poll();
+#else
     hal_teensy_usb_task();
     hal_teensy_usb_joystick();
+#endif
     uint8_t kind, value;
     while (!machine.events.full() && hal_input_next(&kind, &value)) machine.events.push({kind, value});
 #endif
