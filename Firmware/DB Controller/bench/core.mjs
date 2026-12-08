@@ -3,7 +3,8 @@
 //
 //   node bench/core.mjs images             BIOS 1.8 and Klaus Dormann's tests into bench/build/core/
 //   node bench/core.mjs flash [--env E]    images, build, upload; recovers a hung board by itself
-//                                          (E: devboard_core, the default; devboard_core_sd; devboard_core_cards)
+//                                          (E: devboard_core, the default, or any of core/core.h's rungs:
+//                                          devboard_core_sd, _cards, _usbhost, _net)
 //   node bench/core.mjs info               ...or any agent command (core/agent.cpp lists them)
 //   node bench/core.mjs soak --minutes N [--workload klaus|bios|storage]
 //                                          the workload watched; resets, safe mode and anomalies logged,
@@ -332,7 +333,7 @@ async function soak(minutes, workload = 'klaus') {
   const resets = Object.values(totals.resets).reduce((a, b) => a + b, 0)
   const clean = resets === 0 && totals.sdMissing === 0 && totals.failures === 0 && totals.lost === 0 && totals.silent === 0 && (last?.slowSeconds ?? 1) === 0 &&
     (last?.warnings ?? 1) === 0 && (last?.noBatch ?? 1) === 0
-  const console_ = last?.rung === 'cards' ? (await command('console', 4000))?.text ?? null : null
+  const console_ = ['cards', 'usbhost', 'net'].includes(last?.rung) ? (await command('console', 4000))?.text ?? null : null
   if (console_) say(`the Serial Card's console, its last ${console_.length} characters: ${JSON.stringify(console_)}`)
   const summary = {
     clean, minutes, workload, rung: last?.rung ?? null, romSource: last?.romSource ?? null, sd: last?.sd ?? null, console: console_, totals, resets,

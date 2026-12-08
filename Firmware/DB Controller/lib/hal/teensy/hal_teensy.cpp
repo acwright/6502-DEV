@@ -104,6 +104,7 @@ void hal_poll(void) {
   HAL_STAGE(2);
   hal_teensy_usb_task();
   HAL_STAGE(3);
+  hal_teensy_usb_joystick();
 }
 
 //

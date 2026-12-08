@@ -46,7 +46,13 @@
  *                     port 80 once it has an address, and connections taken, as
  *                     the release's NetServer does (lib/hal/teensy/hal_net_teensy.cpp),
  *                     last in the pass; but taken and closed, with no command
- *                     layer behind them yet
+ *                     layer behind them yet (keep browsers off it while it
+ *                     soaks). Without a cable it never gets an address, so it
+ *                     never listens: it tests the stack's start and idle work.
+ *                     QNEthernet also moves the build's memory: the fast code
+ *                     memory grows from 4 blocks to 8 (the release has 9) and
+ *                     the machine's address moves, so a stall first seen here
+ *                     isn't the network's alone until that is ruled out
  */
 #ifndef _CORE_H
 #define _CORE_H

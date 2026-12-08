@@ -70,8 +70,7 @@ bool hal_input_next(uint8_t *kind, uint8_t *value) {
   return true;
 }
 
-// loop()'s share: USB host's work, then the joystick read.
-void hal_teensy_usb_task() {
-  usb.Task();
-  readJoystick();
-}
+// loop()'s share, in two steps (the diagnostic build marks a stage between):
+// USB host's work, then the joystick read.
+void hal_teensy_usb_task() { usb.Task(); }
+void hal_teensy_usb_joystick() { readJoystick(); }

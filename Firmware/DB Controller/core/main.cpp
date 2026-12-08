@@ -140,6 +140,8 @@ static void startRung() {
 #endif
 }
 
+static uint32_t lastPass = 0;   // the cycle counter at the last pass of loop() (serviceChecks)
+
 #ifdef DBC_CORE_NET
 // The network, as the release's NetServer::pass() runs it, last in the pass.
 static bool netBegun = false, netListening = false, netNoHardware = false;
@@ -150,7 +152,11 @@ static void serviceNet() {
   netAddress = netBegun ? hal_net_address() : 0;
   if (!netBegun) {
     if (netNoHardware) return;
-    if (!hal_net_begin()) {
+    const uint32_t from = ARM_DWT_CYCCNT;
+    const bool begun = hal_net_begin();   // QNEthernet waits about 52 ms for the PHY: its own anomaly, not a gap
+    coreAnomaly("netbegin", (ARM_DWT_CYCCNT - from) / (BUS_CPU_HZ / 1000000u));
+    lastPass = ARM_DWT_CYCCNT;
+    if (!begun) {
       netNoHardware = true;
       return;
     }
@@ -409,7 +415,6 @@ static void serviceSecond(uint32_t now) {
   busyFrom = b;
 }
 
-static uint32_t lastPass = 0;
 
 static void serviceChecks(uint32_t now) {
   // The longest between two passes of loop(): anything that held the CPU.
@@ -498,6 +503,7 @@ void loop() {
     // USB host's work, and its keys and joystick moves to the GPIO Card, as
     // the release's hal_poll() and Firmware::pass() do.
     hal_teensy_usb_task();
+    hal_teensy_usb_joystick();
     uint8_t kind, value;
     while (!machine.events.full() && hal_input_next(&kind, &value)) machine.events.push({kind, value});
 #endif
