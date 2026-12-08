@@ -1,0 +1,70 @@
+{
+  "clean": false,
+  "hw": 63,
+  "mode": 2,
+  "result": {
+    "VDP status $9C01": {
+      "85": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "170": [
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    "VDP VRAM data $9C00": {
+      "85": [
+        0,
+        0,
+        4,
+        4
+      ],
+      "170": [
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    "SID OSC3 $981B": {
+      "85": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "170": [
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    "SID ENV3 $981C": {
+      "85": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "170": [
+        2,
+        2,
+        2,
+        2
+      ]
+    }
+  },
+  "driving": {
+    "VDP status $9C01": true,
+    "VDP VRAM data $9C00": true,
+    "SID OSC3 $981B": true,
+    "SID ENV3 $981C": true
+  },
+  "correction": "The rule assumed the bus holds a byte across BASIC's milliseconds; it doesn't. Every register read the same remnant of the held byte (2 over $AA, 4 over $55): a floating bus. With HW_PRESENT $3F (neither card found at boot) and step 1.3's capture: neither chip on the VCS Output Board answers a read."
+}

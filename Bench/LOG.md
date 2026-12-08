@@ -7,6 +7,23 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 
 ---
 
+## 2026-12-08 · DB Controller sitting 1, taken up again: the Teensy, then the bus with real cards
+<!-- bench session: logs/2026-12-08-dbc-sitting1/ -->
+
+- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, one 8 MB PSRAM chip on the larger (second) footprint; the guarded release (devboard_guard, build d36844df, 6502-DEV 710d6e2's firmware); the SD card DBCONTROL; coin cell BT1 out; the Backplane Rev 1.0 (6502-COB), on its ribbon from the DEV Board's J5; the scope's four probes on its J7; the GPIO Card Rev 1.0 (6502-COB), W65C22N, JP1 bridged as shipped; at IO 6 ($9400); the Output Board Rev 1.0 (6502-VCS), in place of the VGA Card and the Sound Card: pico9918 at IO 8 ($9C00), ARMSID at IO 7 ($9800), both socketed; the Memory Card Rev 1.0 (6502-COB), BIOS 1.8 on its EEPROM
+- **Parts:** GPIO Card W65C22N; VCS Output Board U1 pico9918, U2 ARMSID. The scope (DS1054Z) on Ethernet at 192.168.0.124, four 10x probes with their 15 cm ground clips on the Backplane's J7: CH1 PHI2 (pin 17), CH2 A14 (pin 10), CH3 RWB (pin 13), CH4 D0 (pin 37), grounds on pins 1 and 40
+- **Supply:** the Teensy's USB from the Mac
+- **Jumpers and switches:** VCS Output Board: J7 shunts at $9800 and $9C00, J6 on IRQB, JP1 cut. Every card stayed fitted through the sitting (--fitted): each step's card was tested with the others on the bus
+- **Clock:** 1 MHz, then 500 kHz to 1 Hz
+- **ROM:** BIOS 1.8 (6502-BIOS v1.x) from the SD card's ROMs/BIOS.bin
+- **Program:** `sitting1`, `phi2phase`, `heldread`
+- **Result**, run by run in order:
+  - `sitting1` ×4: fail (1.1), fail (1.1), fail (1.2-1.3), fail (1.2-1.3)
+  - `phi2phase` ×1: clean
+  - `heldread` ×1: fail (neither chip answers; the run's own verdict was wrong, see its txt)
+- **Log:** [`logs/2026-12-08-dbc-sitting1/`](logs/2026-12-08-dbc-sitting1/)
+- **Conclusion:** (to be written)
+
 ## 2026-12-08 · DB Controller and DB Emulator: PSRAM found however a Teensy 4.1 is sold with it
 <!-- bench session: logs/2026-12-08-dbc-psram-configs/ -->
 

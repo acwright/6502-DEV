@@ -1,0 +1,15 @@
+Steps 1.2 to 1.3 only (--from, --to)
+Sitting 1: the Teensy, then the bus with real cards
+
+1.2. PHI2 on the scope at 1 MHz: the period, the high time, the spread
+  PASS   at J7, 11,999 periods at 4 ns a sample: 999.8-1000.3 ns (median 1000); high 498.9-500 ns (median 499.8); -4.48 to 9.25 V; guard: 16 late batch(es), up to 1587 us, 2 slow second(s), 156,823 moved cycles
+
+1.3. The margins: where a read's byte is taken, the latest the address goes out
+  FAIL   2,322 external cycles in 387 passes of dev-scope (0 out of place); the address (A14) out 225.2-407.7 ns (median 250.6) after PHI2 fell, 93-275 ns (median 249.7) before it rose; the 65C22 no D0 rise to time (387 reads, 387 high); the pico9918 no D0 rise to time (387 reads, 387 high); the ARMSID no D0 rise to time (387 reads, 387 high); the 65C22's $55 read high 387/387, its $AA read low 387/387; selftest under the pattern: 193,392 externals, 198 moved, CPU 93.4%, late idles 0, late bytes 0; guard: nothing
+
+Sitting 1, steps 1.2-1.3: 1 passed, 1 failed, 0 skipped
+
+NOTE (written after the run): this run's dev-scope read each card over a bus already at the level the card would
+drive, so no read could show an edge, and 1.3's "no D0 rise to time" says nothing about the cards. Its raw D0
+showed the bus holding the last byte written through the idle cycles between accesses. dev-scope was rewritten to
+read each card over a held 0 and a held 1, and 1.2 and 1.3 run again at 15-25-37: that run is the result.

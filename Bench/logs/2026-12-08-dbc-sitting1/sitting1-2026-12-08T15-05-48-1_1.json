@@ -1,0 +1,20 @@
+{
+  "sitting": 1,
+  "devsim": false,
+  "from": "1.1",
+  "to": "1.1",
+  "clean": false,
+  "steps": [
+    {
+      "id": "1.1",
+      "title": "selftest's report",
+      "status": "fail",
+      "detail": "999,936 cycles/s, CPU 75.6%, 0 moved, lead ≥ 2928, PHI2 10 clocks off; The core and the bus took more than three quarters of the CPU; guard: nothing"
+    }
+  ],
+  "counts": {
+    "pass": 0,
+    "fail": 1,
+    "skip": 0
+  }
+}

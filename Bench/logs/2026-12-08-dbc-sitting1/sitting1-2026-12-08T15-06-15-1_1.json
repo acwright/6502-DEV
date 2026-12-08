@@ -1,0 +1,51 @@
+{
+  "sitting": 1,
+  "devsim": false,
+  "from": "1.1",
+  "to": "1.1",
+  "clean": false,
+  "steps": [
+    {
+      "id": "1.1",
+      "title": "selftest's report",
+      "status": "fail",
+      "detail": "999,932 cycles/s, CPU 75.6%, 0 moved, lead ≥ 2906, PHI2 34 clocks off; The core and the bus took more than three quarters of the CPU; PHI2 is off its schedule; guard: nothing",
+      "data": {
+        "selftest": {
+          "running": true,
+          "frequency": 1000000,
+          "millis": 1000,
+          "cycles": 999932,
+          "externals": 0,
+          "moves": 0,
+          "yields": 0,
+          "batches": 35622,
+          "lateIdles": 0,
+          "lateLatches": 0,
+          "cpuShare": 0.756,
+          "worstWakeLate": 509,
+          "lowestLead": 2906,
+          "worstEnd": 0,
+          "endMax": 200,
+          "phi2Phase": 34,
+          "cpuHz": 600000000,
+          "busHz": 150000000,
+          "psram": 8388608,
+          "sd": true,
+          "sdReadMicros": 1277,
+          "storageBytes": 268435456,
+          "longestPass": 46,
+          "problems": [
+            "The core and the bus took more than three quarters of the CPU",
+            "PHI2 is off its schedule"
+          ]
+        }
+      }
+    }
+  ],
+  "counts": {
+    "pass": 0,
+    "fail": 1,
+    "skip": 0
+  }
+}

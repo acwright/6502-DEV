@@ -1,0 +1,21 @@
+HW_PRESENT $3F (sound card not found, video card not found), IO_MODE 2
+VDP status $9C01, over $AA: 2 2 2 2
+VDP status $9C01, over $55: 4 4 4 4
+VDP VRAM data $9C00, over $AA: 2 2 2 2
+VDP VRAM data $9C00, over $55: 0 0 4 4
+SID OSC3 $981B, over $AA: 2 2 2 2
+SID OSC3 $981B, over $55: 4 4 4 4
+SID ENV3 $981C, over $AA: 2 2 2 2
+SID ENV3 $981C, over $55: 4 4 4 4
+VDP status $9C01: drives the bus
+VDP VRAM data $9C00: drives the bus
+SID OSC3 $981B: drives the bus
+SID ENV3 $981C: drives the bus
+
+CORRECTION (written after the run): the verdicts above are wrong, because the rule set before the run was wrong.
+It assumed the bus holds a written byte across BASIC's milliseconds between the POKE and the PEEK; it doesn't:
+most bits drained to 0. All four registers, the VDP's and the SID's alike, read 2 over $AA and 4 over $55 (VRAM
+0 or 4): the same remnant of the held byte from every chip, which is a floating bus, not four chips driving.
+With the BIOS's HW_PRESENT ($3F: neither the sound card nor the video card found at boot) and step 1.3's capture
+(D0 equal to the held level in 470 reads each, a microsecond after the hold), the finding is: neither chip on
+the VCS Output Board answers a read. The run's result is set to fail.
