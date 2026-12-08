@@ -194,3 +194,14 @@ So far, on the path through J5's ribbon and the Backplane: not the firmware (two
 slot; a probe on PHI2 at J7 brings the count right; the card in the DEV Board's own J4 counts right. The ribbon
 carried the Output Board's reads and writes, but nothing on that board counts PHI2 checkably, so for PHI2 the ribbon
 and the Backplane are not told apart.
+
+## The card back in the DEV Board's J4 (18:36 to 18:45); the owner hasn't touched the card
+
+- **The Backplane still on J5's ribbon, no card on it (18:37):** 6 and 8 pairs of 256 counted 9, the rest 8; 0 reads
+  wrong.
+- **No ribbon, no Backplane (18:43):** 9 and 9 of 256 counted 9; 0 reads wrong.
+
+So the Backplane hanging on the bus doesn't add the 9s at J4. In J4 a few pairs counted 9 in every run of these four
+(earlier today, at 17:24-17:35 in J4, six runs of ten had none). The few 9s are a separate thing from the Backplane
+path's 256: whether the DEV moved those reads a period late (its design, rule 5) or the card counted an extra
+edge is not shown.
