@@ -48,3 +48,4 @@
 {"name":"sitting1","label":"1.5","started":"2026-12-08T17:25:00.084Z","finished":"2026-12-08T17:25:18.069Z","result":"fail","files":["sitting1-2026-12-08T17-25-00-1_5.txt","sitting1-2026-12-08T17-25-00-1_5.json"]}
 {"name":"sitting1","label":"1.5","started":"2026-12-08T17:25:18.173Z","finished":"2026-12-08T17:25:36.151Z","result":"clean","files":["sitting1-2026-12-08T17-25-18-1_5.txt","sitting1-2026-12-08T17-25-18-1_5.json"]}
 {"name":"sitting1","label":"1.5","started":"2026-12-08T17:25:36.254Z","finished":"2026-12-08T17:25:54.261Z","result":"fail","files":["sitting1-2026-12-08T17-25-36-1_5.txt","sitting1-2026-12-08T17-25-36-1_5.json"]}
+{"name":"sitting1","label":"1.8","started":"2026-12-08T17:36:40.095Z","finished":"2026-12-08T17:37:51.820Z","result":"clean","files":["sitting1-2026-12-08T17-36-40-1_8.txt","sitting1-2026-12-08T17-36-40-1_8.json"]}

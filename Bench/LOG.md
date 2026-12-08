@@ -18,7 +18,7 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 - **ROM:** BIOS 1.8 (6502-BIOS v1.x) from the SD card's ROMs/BIOS.bin
 - **Program:** `sitting1`, `phi2phase`, `heldread`, `viacatch`, `hwcheck`, `viapresent`, `timerpair`, `t1count`
 - **Result**, run by run in order:
-  - `sitting1` ×30: fail (1.1), fail (1.1), fail (1.2-1.3), fail (1.2-1.3), fail (1.5), fail (1.5), clean (1.2), fail (1.10), fail (1.10), clean (1.4), fail (1.9), clean (1.9), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.1), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), clean (1.5), clean (1.5), clean (1.5), clean (1.5), fail (1.5), fail (1.5), clean (1.5), fail (1.5)
+  - `sitting1` ×31: fail (1.1), fail (1.1), fail (1.2-1.3), fail (1.2-1.3), fail (1.5), fail (1.5), clean (1.2), fail (1.10), fail (1.10), clean (1.4), fail (1.9), clean (1.9), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.1), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.5), clean (1.5), clean (1.5), clean (1.5), clean (1.5), fail (1.5), fail (1.5), clean (1.5), fail (1.5), clean (1.8)
   - `phi2phase` ×1: clean
   - `heldread` ×1: fail (neither chip answers; the run's own verdict was wrong, see its txt)
   - `viacatch` ×9: fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard)
