@@ -1,5 +1,5 @@
 {
-  "title": "DB Controller sitting 3, cut down: the bench test on the release build (taken up later)",
+  "title": "DB Controller sitting 3, cut down: the bench test on the release build",
   "machine": "DEV",
   "boards": [
     {
@@ -20,5 +20,5 @@
   "jumpers": "none changed; every stand-in inside the DEV",
   "clock": "1 MHz",
   "rom": "BIOS 1.8 (6502-BIOS v1.x) from the SD card's ROMs/BIOS.bin",
-  "conclusion": "Taken up later. So far: the USB keyboard and the Xbox controller work after two firmware fixes found here (no HID parsers, so no keyboard was ever claimed; the Xbox One's buttons, stick direction and dead zone wrong); WizardsLab from the SD card looks and sounds right, running at 84.7% of 1 MHz (each bus access costs about two PHI2 periods). Left: the banked cart, and one power-off for the clock, a file and a switch."
+  "conclusion": "Every check of the cut-down phase 10 passed on the release build: the USB keyboard and the Xbox controller (after two fixes found here), WizardsLab right by eye and ear at 84.7% of 1 MHz, BankedDemo-512K right with the stick changing banks, and one power-off keeping the clock (on a new cell; the old one was flat), a file and a switch. Found and fixed besides, the owner away: each BIOS start set the clock back (the RTC stand-in read EOSC upside down; the board 10/10/10 s across resets after), and every long upload failed part way (SD.mediaPresent's CMD13 between an open file's writes; A/B/A/B 4/4, 0/2, 2/2 whole). The clock now holds local time from one Teensy Loader app upload."
 }

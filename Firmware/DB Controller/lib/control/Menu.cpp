@@ -17,7 +17,8 @@ static const char *const BANNER[] = {
   "88eee8 88eeeee8   88eee 8eee8 88  8   88  88   8 8eee8 88eee 88eee 88eee 88   8",
 };
 
-// Seconds since 1970 as a date and time, UTC.
+// Seconds since 1970 as a date and time: the clock's own, local time as the
+// Teensy Loader app sets it (hal.h), so no zone is named.
 static void dateTime(uint32_t t, char *out, unsigned size) {
   int64_t days = t / 86400, rest = t % 86400;
   days += 719468;
@@ -25,7 +26,7 @@ static void dateTime(uint32_t t, char *out, unsigned size) {
   const int64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
   const int64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100), mp = (5 * doy + 2) / 153;
   const int64_t d = doy - (153 * mp + 2) / 5 + 1, m = mp + (mp < 10 ? 3 : -9), y = yoe + era * 400 + (m <= 2);
-  snprintf(out, size, "%04d-%02d-%02d %02d:%02d:%02d UTC", (int)y, (int)m, (int)d, (int)(rest / 3600),
+  snprintf(out, size, "%04d-%02d-%02d %02d:%02d:%02d", (int)y, (int)m, (int)d, (int)(rest / 3600),
            (int)(rest / 60 % 60), (int)(rest % 60));
 }
 

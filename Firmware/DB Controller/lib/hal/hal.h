@@ -63,8 +63,10 @@ enum { HAL_PORT_MENU = 0, HAL_PORT_CONSOLE = 1, HAL_PORT_AGENT = 2, HAL_PORTS = 
 int32_t     hal_port_read(int port, uint8_t *buffer, uint32_t length);         /* bytes read, 0 if none */
 int32_t     hal_port_write(int port, const uint8_t *buffer, uint32_t length);  /* bytes taken */
 
-/* The clock chip: seconds since 1970, UTC. On the Teensy it is set at each
- * upload and kept by the board's battery. */
+/* The clock chip: seconds since 1970 in the machine's own time, as a DS1511's
+ * is whatever it was set to. The Teensy Loader app sets it to the computer's
+ * local time at each upload (PJRC's command-line loader doesn't), the 6502
+ * sets it through the RTC Card, and the board's battery keeps it. */
 uint32_t    hal_clock_get(void);
 void        hal_clock_set(uint32_t unix_seconds);
 

@@ -58,23 +58,24 @@ int main() {
   pass(1);
   CHECK(rtc->read(0x00) == bcd(55), "at 1 Hz the card follows the chip: %02X", rtc->read(0));
 
-  // The oscillator stopped (bit 7 of the month register clear): the chip's
-  // seconds are lost, and starting again carries on from where it stopped.
-  rtc->write(0x05, bcd(12));
+  // The oscillator stopped (EOSC, bit 7 of the month register, set: it is
+  // active low): the chip's seconds are lost, and starting again carries on
+  // from where it stopped.
+  rtc->write(0x05, (uint8_t)(0x80 | bcd(12)));
   pass();
   hal_mac_advance_clock(20);
   pass();
   CHECK(rtc->read(0x00) == bcd(55), "stopped, the card kept counting: %02X", rtc->read(0));
-  rtc->write(0x05, (uint8_t)(0x80 | bcd(12)));
+  rtc->write(0x05, bcd(12));
   pass();
   hal_mac_advance_clock(1);
   pass();
   CHECK(rtc->read(0x00) == bcd(56), "started again, one second on: %02X", rtc->read(0));
-  rtc->write(0x05, bcd(12));
+  rtc->write(0x05, (uint8_t)(0x80 | bcd(12)));
   pass();
   hal_mac_advance_clock(7200);
   pass();
-  rtc->write(0x05, (uint8_t)(0x80 | bcd(12)));
+  rtc->write(0x05, bcd(12));
   pass();
   CHECK(rtc->read(0x00) == bcd(56) && rtc->read(0x02) == bcd(5), "stopped through a two-hour jump, it kept its own time: %02X:%02X", rtc->read(2), rtc->read(0));
 
@@ -82,7 +83,7 @@ int main() {
   rtc->write(0x0F, 0x00);  // TE off while the registers are written
   rtc->write(0x07, bcd(20));
   rtc->write(0x06, bcd(26));
-  rtc->write(0x05, (uint8_t)(0x80 | bcd(12)));
+  rtc->write(0x05, bcd(12));
   rtc->write(0x04, bcd(6));
   rtc->write(0x02, bcd(12));
   rtc->write(0x01, bcd(34));
@@ -115,6 +116,28 @@ int main() {
   rtc->write(0x10, 0x42);
   CHECK(rtc->read(0x13) == 0x77, "a jump keeps the RAM");
   CHECK(rtc->read(0x0F) == 0x80, "a jump keeps the control registers");
+
+  // A BIOS start, three times, as BIOS 1.8's ProbeRTC does at every reset:
+  // TE off, the month register written with E32K set and EOSC clear (the
+  // oscillator running), TE on, which commits the user registers. They hold
+  // the time now, so the chip keeps counting (phase 10, 2026-12-08: with EOSC
+  // read the other way round, each start set the chip back to one moment).
+  for (int start = 0; start < 3; start++) {
+    hal_mac_advance_clock(30);
+    pass();
+    const uint32_t before = hal_clock_get();
+    m->reset();
+    rtc->write(0x0F, (uint8_t)(rtc->read(0x0F) & ~0x80));
+    rtc->write(0x05, (uint8_t)((rtc->read(0x05) & 0x1F) | 0x40));
+    rtc->write(0x0F, (uint8_t)(rtc->read(0x0F) | 0x80));
+    pass();
+    pass();
+    CHECK(hal_clock_get() == before, "BIOS start %d: the chip went from %u to %u", start + 1, before, hal_clock_get());
+    hal_mac_advance_clock(5);
+    pass();
+    CHECK(rtc->read(0x00) == bcd((uint8_t)((before + 5) % 60)), "BIOS start %d: the card counts on: %02X, not %02X", start + 1,
+          rtc->read(0x00), bcd((uint8_t)((before + 5) % 60)));
+  }
 
   delete m;
   char rm[300];

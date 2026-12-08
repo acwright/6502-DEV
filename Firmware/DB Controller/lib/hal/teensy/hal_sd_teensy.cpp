@@ -33,9 +33,21 @@ void hal_teensy_sd_begin() {
 __attribute__((weak)) void halSdSlowBegin() {}
 __attribute__((weak)) void halSdSlowEnd() {}
 
-// Asking the card costs a command, so the answer is kept for half a second.
+// Asking the card costs a command, so the answer is kept for half a second,
+// and it isn't asked while a file is open: on the Teensy 4.1 mediaPresent() is
+// a SEND_STATUS (CMD13) with no sync before it, and SdFat streams a file's
+// sectors as one open multi-block write, which a status command in its middle
+// broke (phase 10, 2026-12-08: every long upload failed part way, at a
+// different place each time; the Storage Card, which closes Storage.bin after
+// each sector, never did). A card taken out meanwhile fails the file's next
+// read or write instead.
+static bool anyFileOpen() {
+  for (const auto &f : files) if (f.inUse) return true;
+  return false;
+}
+
 bool hal_sd_present(void) {
-  if (millis() - sdCheckedAt >= 500) {
+  if (millis() - sdCheckedAt >= 500 && !anyFileOpen()) {
     const bool wasAbsent = !sdPresent;
     if (wasAbsent) halSdSlowBegin();
     sdCheckedAt = millis();

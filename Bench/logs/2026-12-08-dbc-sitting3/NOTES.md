@@ -29,5 +29,37 @@ release build. Run by hand with the scripts here, the owner at the bench, the re
    can't run ahead past one, and each costs about 1.85 periods more on average. Ruling 24 allows the bus to slow
    on external cycles; the owner judged the result by eye and ear.
 
-Left for when the owner is back: the banked cart (BankedDemo-512K from 6502-ASM's current build), then one
-power-off with a file saved, a switch changed and the clock read before it.
+6. **The owner back.** Sending 6502-ASM's current BankedDemo-512K failed part way, three ways: a `data` line
+   refused as unparseable, then "the SD card wouldn't take it", also with the machine stopped, at 271,104, 197,888
+   and 200,448 bytes; a 3-byte upload and `selftest`'s SD read were fine. To keep the owner's time, the copy already
+   on the card was run instead.
+7. **BankedDemo-512K (the card's copy):** the owner: the picture right, and the stick changes banks. 100.0% of 1 MHz
+   while it waits for the stick, nothing on the bus or moved; the board shows bank $00 between moves (it switches
+   a bank in to draw, then back). PHI2 34 clocks once, over selftest's 30; 10 and 14 otherwise.
+8. **The power-off** (`power.mjs`): before it, `SAVE "DEVTEST"` (the console's first characters after a reset were
+   lost once, typed while BASIC was still starting: "KE 774, 2 ?SYNTAX ERROR" on the screen; a bare Return goes
+   first now), the RAM Card's stand-in switched to the bus, the clock read. The owner unplugged USB and put it
+   back: **the clock moved 43 s while the Mac's moved 44 (its whole-second reading); the switch kept; `LOAD` and
+   `RUN` printed KEPT ACROSS A POWER-OFF.** The switch put back.
+
+**Found, the owner away (the machine left running for it):**
+
+- **Each BIOS start set the clock back** to one moment. Across 2,262 s of the evening the board's clock moved 478.
+  A/B on the board: 10 s without a reset, 10 s; across a reset, -44 s, then the same moment again. devsim did the
+  same (-6 s, then 0). The RTC stand-in read EOSC (bit 7 of the month register) as 1 = running; the DS1511's
+  datasheet: "This bit when set to logic 0 starts the oscillator. When this bit is set to logic 1, the oscillator
+  is stopped", and 0 at power-up. BIOS 1.8's ProbeRTC writes EOSC 0 at every start (freeze, the month register,
+  thaw), so each start stopped the stand-in's clock, its user copy froze, and the next start's thaw committed the
+  frozen time to the Teensy's clock chip. Fixed (`RTCCard.cpp`), with a test replaying ProbeRTC three times after
+  time has passed (`test/machine/rtc.cpp`; on the old polarity it fails as the board did). After: devsim 8, 8, 8 s
+  and the board 10, 10, 10 s, across resets. 6502-EMULATOR's and the PicoCalc's models had it right; the DB
+  Emulator has it wrong (phase 11 deletes it).
+- **The clock's time:** `teensy_loader_cli` doesn't set it, so it counted from 2019 all evening; one upload through
+  PlatformIO's own (the Teensy Loader app) set it, **to the Mac's local time** (16:17 against 22:17 UTC). The menu's
+  Info and the page called it UTC; they name no zone now, and `hal.h` says what it is.
+- **Long uploads: every one failed part way** (seven of seven, at 37,120 to 271,104 bytes). On the Teensy 4.1
+  `SD.mediaPresent()` is a SEND_STATUS (CMD13) with no sync, and `Machine::service` asks it every 500 ms, between an
+  upload's writes, which SdFat streams as one open multi-block write. The Storage Card closes Storage.bin after
+  each sector, which is why its soak never failed. `hal_sd_present` no longer asks while a file is open.
+  `uploads.mjs`, A/B/A/B on the board: **the fix 4 of 4 whole, without it 0 of 2, the fix again 2 of 2** (2.8 s
+  for 512 KB). The card now has 6502-ASM's current BankedDemo-512K, which runs at 100% of 1 MHz.

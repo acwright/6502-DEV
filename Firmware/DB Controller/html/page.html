@@ -318,8 +318,9 @@ function frequencyLabel(hz) {
   return `${hz} Hz`
 }
 
-function utc(seconds) {
-  return new Date(seconds * 1000).toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC')
+// The clock's own time (local, as the Teensy Loader app sets it): no zone named.
+function clockText(seconds) {
+  return new Date(seconds * 1000).toISOString().replace('T', ' ').replace(/\.\d+Z$/, '')
 }
 
 function showInfo(a) {
@@ -340,7 +341,7 @@ function showInfo(a) {
   $('program').textContent = a.program
   $('psram').textContent = a.psram ? `${a.psram / 1048576} MB` : 'None: the RAM Card has 32 KB'
   $('sd').textContent = a.sd ? 'Present' : 'Not found'
-  $('time').textContent = utc(a.time)
+  $('time').textContent = clockText(a.time)
   const n = a.network
   $('network').textContent = !n ? 'None in this build' : !n.on ? 'Off' : n.address ? `${n.address}${n.port === 80 ? '' : ':' + n.port}` : 'Waiting for an address'
   $('network-off').hidden = !n || !n.on

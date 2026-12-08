@@ -244,7 +244,11 @@ uint8_t RTCCard::tickBy(uint32_t cpuFrequency, uint32_t cycles) {
   // believed. With the oscillator stopped they are noted and not counted, as
   // a stopped chip loses them. A jump of more than an hour with it running (the
   // chip set by an upload, or loop() held up that long) loads the chip's time.
-  bool running = (monthControl & 0x80) != 0;
+  // EOSC (bit 7 of the month register) is active low, as the DS1511's datasheet
+  // has it: 0 runs the oscillator, 1 stops it. BIOS 1.8 writes 0 at every start;
+  // read the other way round, each start stopped this card's clock and the next
+  // committed its frozen time to the chip (phase 10, 2026-12-08).
+  bool running = (monthControl & 0x80) == 0;
   uint32_t now = clockSeconds.load(std::memory_order_acquire);
   uint32_t elapsed = 0;
   if (!clockSetOutstanding() && now != lastSecond) {
@@ -321,7 +325,7 @@ void RTCCard::loadTime(uint32_t unixSeconds) {
 void RTCCard::initializeWithCurrentTime(uint32_t unixSeconds) {
   loadTime(unixSeconds);
 
-  monthControl = 0x80; // EOSC enabled by default (bit 7)
+  monthControl = 0x00; // EOSC = 0: the oscillator running, its power-up state
 
   copyInternalToUser();
   
