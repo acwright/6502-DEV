@@ -104,6 +104,30 @@ FASTRUN void BusRunner::endCycle(uint8_t data, uint8_t cycleLines, bool external
   if (budget != BUS_FOREVER) budget--;
 }
 
+#ifdef DBC_MOVELOG
+#ifdef DBC_GUARD
+#include "../../core/guard.h"
+#endif
+FASTRUN void BusRunner::moveLogAdd(uint8_t reason, uint32_t skip, uint16_t address, int32_t past) {
+  if (moveLogFrozen) return;
+  MoveLogEntry &e = moveLog[moveLogNext % MOVELOG_SIZE];
+  e.period = B;
+  e.address = address;
+  e.reason = reason;
+  e.skip = skip > 255 ? 255 : (uint8_t)skip;
+  e.past = past;
+  e.batchLate = moveBatchLate;
+  e.sinceEntry = busNow() - moveEntered;
+#ifdef DBC_GUARD
+  const uint32_t *frame = guardBatchFrame;
+  e.pc = frame ? frame[6] : 0;
+#else
+  e.pc = 0;
+#endif
+  moveLogNext++;
+}
+#endif
+
 FASTRUN uint32_t BusRunner::batch() {
   const uint32_t entered = busNow();
 #ifdef DBC_BUSLOG
@@ -113,6 +137,10 @@ FASTRUN uint32_t BusRunner::batch() {
 #endif
   const int32_t late = (int32_t)(entered - wantedAt);
   if (state == RUNNING && late > 0 && (uint32_t)late > worstWakeLate) worstWakeLate = (uint32_t)late;
+#ifdef DBC_MOVELOG
+  moveEntered = entered;
+  moveBatchLate = late > 0 ? (uint32_t)late : 0;
+#endif
 #ifdef DBC_BUSLOG
   batchLate = late > 0 ? (uint32_t)late : 0;
 #endif
@@ -298,6 +326,9 @@ FASTRUN uint32_t BusRunner::batchInner() {
         if (owed) idleNow();
         const uint32_t skip = ((uint32_t)-until(s + P / 2 - BUS_STOP_SETUP) + P - 1) / P;
         busTraceMove(B, B + skip, BUS_MOVE_STOP);
+#ifdef DBC_MOVELOG
+        moveLogAdd(BUS_MOVE_STOP, skip, 0, late);
+#endif
         B += skip;
         moves += skip;
         continue;
@@ -348,6 +379,9 @@ FASTRUN uint32_t BusRunner::batchInner() {
         if (late > 0) {
           const uint32_t skip = ((uint32_t)late + P - 1) / P;
           busTraceMove(B, B + skip, BUS_MOVE_HELD);
+#ifdef DBC_MOVELOG
+          moveLogAdd(BUS_MOVE_HELD, skip, address, late);
+#endif
           B += skip;
           moves += skip;
         }
@@ -372,6 +406,9 @@ FASTRUN uint32_t BusRunner::batchInner() {
         if (owed) idleNow();
         const uint32_t skip = ((uint32_t)(-until(s) - (int32_t)addrBy) + P - 1) / P;
         busTraceMove(B, B + skip, BUS_MOVE_ADDRESS);
+#ifdef DBC_MOVELOG
+        moveLogAdd(BUS_MOVE_ADDRESS, skip, address, -ahead);
+#endif
         B += skip;
         moves += skip;
         continue;
@@ -383,6 +420,9 @@ FASTRUN uint32_t BusRunner::batchInner() {
       busWaitUntil(s + BUS_ADDR_AT);
       pins.putAccess(address, ctrl, data);
       MARK(9);
+#ifdef DBC_MOVELOG
+      if (address == MOVELOG_MARKER && !(ctrl & W65C02_RWB)) moveLogFrozen = true;
+#endif
 #ifdef DBC_BUSLOG
       {
         const uint32_t logPutTo = busNow();
@@ -416,6 +456,9 @@ FASTRUN uint32_t BusRunner::batchInner() {
       if (owed) idleNow();
       const uint32_t skip = (uint32_t)(-lead) / P;
       busTraceMove(B, B + skip, BUS_MOVE_BEHIND);
+#ifdef DBC_MOVELOG
+      moveLogAdd(BUS_MOVE_BEHIND, skip, 0, -lead);
+#endif
       B += skip;
       moves += skip;
       continue;

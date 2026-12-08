@@ -26,6 +26,9 @@ static const char *const HELP[] = {
 #ifdef DBC_GUARD
   "guard", "guardclear", "lates", "bootloader", "reboot", "hang loop|isr",
 #endif
+#ifdef DBC_MOVELOG
+  "movelog [COUNT]", "movelog clear",
+#endif
 };
 
 bool Agent::ready() const { return waiting == W_NONE && cmd.settled(); }
@@ -357,6 +360,29 @@ void Agent::execute(char *text) {
       out.printf("%s{\"period\":%lu,\"address\":%u,\"rwb\":%d,\"data\":%u,\"early\":%u,\"late\":%u,\"flags\":%u,\"ahead\":%d,\"putFrom\":%d,\"put\":%d,\"latchFrom\":%d,\"latch\":%d,\"idleFrom\":%d,\"idle\":%d,\"wakeLate\":%u}",
                  i ? "," : "", (unsigned long)e.period, e.address, (e.ctrl & W65C02_RWB) ? 1 : 0, e.data, e.early, e.late, e.flags,
                  e.ahead, e.putFrom, e.put, e.latchFrom, e.latch, e.idleFrom, e.idle, e.wakeLate);
+    }
+    out.print("]}\n");
+#endif
+#ifdef DBC_MOVELOG
+  } else if (!strcasecmp(verb, "movelog")) {
+    // The diagnostic build's record of moved cycles, oldest first.
+    BusRunner &r = cmd.runner;
+    const char *n = word(&rest);
+    if (n && !strcasecmp(n, "clear")) {
+      r.moveLogClear();
+      out.print("{\"ok\":true}\n");
+      return;
+    }
+    uint32_t count = BusRunner::MOVELOG_SIZE;
+    if (n && (!number(n, count) || count < 1 || count > BusRunner::MOVELOG_SIZE)) return failWith("bad", "The count is 1 to 32.");
+    const uint32_t have = r.moveLogNext < BusRunner::MOVELOG_SIZE ? r.moveLogNext : BusRunner::MOVELOG_SIZE;
+    if (count > have) count = have;
+    out.printf("{\"ok\":true,\"frozen\":%s,\"written\":%lu,\"entries\":[", r.moveLogFrozen ? "true" : "false", (unsigned long)r.moveLogNext);
+    for (uint32_t i = 0; i < count; i++) {
+      const BusRunner::MoveLogEntry &e = r.moveLog[(r.moveLogNext - count + i) % BusRunner::MOVELOG_SIZE];
+      out.printf("%s{\"period\":%lu,\"address\":%u,\"reason\":%u,\"skip\":%u,\"past\":%ld,\"batchLate\":%lu,\"sinceEntry\":%lu,\"pc\":%lu}",
+                 i ? "," : "", (unsigned long)e.period, e.address, e.reason, e.skip, (long)e.past, (unsigned long)e.batchLate,
+                 (unsigned long)e.sinceEntry, (unsigned long)e.pc);
     }
     out.print("]}\n");
 #endif

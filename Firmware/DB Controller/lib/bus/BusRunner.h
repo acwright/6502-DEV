@@ -221,6 +221,31 @@ class BusRunner {
     uint8_t lines = 0;              // IRQB and NMIB as last read, for internal cycles
     uint8_t linesAge = 0;           // internal cycles since
     uint32_t latchedAt = 0;         // when the last external byte was taken
+#ifdef DBC_MOVELOG
+  public:
+    // A diagnostic build's record of moved cycles (DBC_MOVELOG; never in the
+    // release): each time a cycle goes to a later period, why, and how late
+    // the core and its batch were. A write to MOVELOG_MARKER stops the record.
+    struct MoveLogEntry {
+      uint32_t period;       // the period the cycle was due in
+      uint16_t address;      // the access's address (0 for an internal cycle)
+      uint8_t reason;        // BUS_MOVE_*
+      uint8_t skip;          // periods moved
+      int32_t past;          // clocks past the period's start when the move was decided
+      uint32_t batchLate;    // how late the batch began, after the time it asked for
+      uint32_t sinceEntry;   // clocks since the batch began
+      uint32_t pc;           // the code the batch interrupted (guarded builds; 0 otherwise)
+    };
+    static const uint32_t MOVELOG_SIZE = 32;
+    static const uint16_t MOVELOG_MARKER = 0x9FFF;
+    MoveLogEntry moveLog[MOVELOG_SIZE];
+    uint32_t moveLogNext = 0;         // entries written, ever
+    volatile bool moveLogFrozen = false;
+    void moveLogClear() { moveLogFrozen = false; moveLogNext = 0; }
+  private:
+    uint32_t moveEntered = 0, moveBatchLate = 0;
+    void moveLogAdd(uint8_t reason, uint32_t skip, uint16_t address, int32_t past);
+#endif
 #ifdef DBC_BUSLOG
     BusLogEntry logOpen;             // the external cycle under way
     int32_t logIdleSlot = -1;        // the entry whose access the next idle takes off
