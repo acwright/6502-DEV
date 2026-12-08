@@ -42,7 +42,7 @@ node bench/sitting.mjs 1 --session dbc-sitting1 --from 1.5 --fitted --scope 192.
 - The DEV Board, with its Teensy 4.1 (PSRAM fitted), the SD card and the coin cell. The SD card is FAT32, with
   BIOS 1.8 as `ROMs/BIOS.bin` and the folders `Carts`, `Programs` and `Snapshots`
 - A USB cable from the Teensy to this Mac: the board's power, and its three serial ports
-- A COB Backplane, in the DEV Output Board's place on the plate
+- A COB Backplane, beside the DEV Board on the plate
 - The GPIO Card, a VGA Card, a Sound Card (an amplified speaker on its `AUDIO` jack; it has no amplifier) and the COB Memory Card, with BIOS 1.8 on its EEPROM
 - A VGA monitor for the VGA Card
 - A USB keyboard and a joystick for the DEV's USB host port

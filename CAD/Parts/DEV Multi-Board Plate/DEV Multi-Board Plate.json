@@ -1,5 +1,5 @@
 {
- "_about": "The DEV's plate: the DEV Board and a Backplane, the COB's standard passive one (owner, 2026-12-01), in the place the DEV Output Board had. Where each board sits and which way round, and where the printed parts go, are here; the rest is the family's standards, in Tools/cad/standards.json. Tools/cad/README.md explains the keys. Positions are mm, looking down on the plate as the computer is used: x to the right, y towards the front, from the plate's back-left corner. A board's position is its own back-left corner as it sits on the plate; rot turns it from its PCB file, clockwise looking down. plate_drawing.approved is the date the owner approved the plate's dimensioned drawing.",
+ "_about": "The DEV's plate: the DEV Board and a Backplane, the COB's standard passive one (owner, 2026-12-01). Where each board sits and which way round, and where the printed parts go, are here; the rest is the family's standards, in Tools/cad/standards.json. Tools/cad/README.md explains the keys. Positions are mm, looking down on the plate as the computer is used: x to the right, y towards the front, from the plate's back-left corner. A board's position is its own back-left corner as it sits on the plate; rot turns it from its PCB file, clockwise looking down. plate_drawing.approved is the date the owner approved the plate's dimensioned drawing.",
  "kind": "plate",
  "drawing": {
   "subtitle": "Looking down on the plate, as the computer is used. All dimensions in mm.",
@@ -17,10 +17,6 @@
     {"board": "Backplane", "repo": "COB", "rev": "1.1", "at": [120, 10], "rot": 180, "hide_refs": true, "title": "Backplane (6502-COB)"}
    ]
   }
- ],
- "off_plate": [
-  {"board": "DEV Output Board", "rev": "1.1", "rot": 180},
-  {"board": "DEV LCD Board", "rev": "1.1", "rot": 180}
  ],
  "printed_parts": [
   {"name": "Corner", "holes": "corners", "builds": ["DEV"], "note": "Corners go on all four corners of the plate."}

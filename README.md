@@ -20,13 +20,10 @@ An **AC6502** retro-style 8-bit computer based on the **65C02** microprocessor.
 - [Software](#software)
 - [Hardware](#hardware)
   - [DEV Board](#dev-board)
-  - [DEV Output Board](#dev-output-board)
-  - [DEV LCD Board](#dev-lcd-board)
 - [Which revision to make](#which-revision-to-make)
 - [Works with the stock BIOS](#works-with-the-stock-bios)
 - [Firmware](#firmware)
-  - [DB Emulator](#db-emulator)
-  - [DOB Display](#dob-display)
+  - [DB Controller](#db-controller)
 - [CAD](#cad)
 - [Production](#production)
 - [Schematics](#schematics)
@@ -46,7 +43,7 @@ An **AC6502** retro-style 8-bit computer based on the **65C02** microprocessor.
 
 The AC6502 ecosystem is a family of open-source, 65C02-based computers sharing a common architecture, memory map, and [BIOS](https://github.com/acwright/6502-BIOS). Each computer in the family is purpose-built for a different use case but runs the same software and firmware.
 
-The **DEV** is an emulation-based development system. It replaces the physical 65C02 CPU with a [Teensy 4.1](https://www.pjrc.com/store/teensy41.html) running cycle-accurate 65C02 emulation via [vrEmu6502](https://github.com/visrealm/vrEmu6502).
+The **DEV** is one board that holds most of a computer. Its [Teensy 4.1](https://www.pjrc.com/store/teensy41.html) is the CPU: it runs a W65C02S core of its own, one clock cycle at a time, keeps the ROM, the RAM and most of the cards inside it, and drives the AC6502 bus, with a steady `PHI2`, for the cards that are real: the video card, the sound card, and any card the builder adds on a Backplane.
 ## Architecture
 
 All AC6502 computers share:
@@ -86,44 +83,21 @@ All AC6502 computers share:
 
 ## Hardware
 
-This repository contains KiCad 7.0+ PCB designs for the boards of the DEV system: the two that make it up, and an LCD board for its bus.
+This repository contains the KiCad design of the **DEV Board**. A DEV is the DEV Board with a standard passive Backplane from [6502-COB](https://github.com/acwright/6502-COB) on its bus connector (J5), and on the Backplane a VGA Card and a Sound Card, for picture and sound, with any other card the builder adds. The [VCS Output Board](https://github.com/acwright/6502-VCS), on J5's ribbon in the Backplane's place, gives picture and sound too, with its video and sound chips at IO 8 (`$9C00`) and IO 7 (`$9800`): a DEV was tested that way.
+
+The DEV Output Board and the DEV LCD Board, which this repository held before, are retired: [REVISIONS.md](REVISIONS.md) says what they were and where their files are.
 
 ### DEV Board
 `Hardware/DEV Board/`
 
-The main board hosting the Teensy 4.1. Provides 65C02 bus emulation, SD card storage, Ethernet, USB keyboard/joystick input, and hardware control buttons (Run/Stop, Step, Reset, Frequency). Includes a bus connector and card slot with level shifters for optional real hardware expansion.
+The board that holds the Teensy 4.1, the DEV's CPU. Level shifters join the Teensy to the AC6502 bus: a 40-pin bus connector (J5) for a Backplane's ribbon, and a card slot (J4) for one card on the board itself. It has a microSD socket on the Teensy, Ethernet, a USB host port for a keyboard or an Xbox controller, a battery for the clock, and four buttons: Run/Stop, Step, Clock and Reset.
 
 **Fitting the Teensy 4.1.** Use the version with the Ethernet chip, not the `NE` version. Its USB host, Ethernet and clock battery are on pads inside its edge rows, so the board's USB jack (J6), Ethernet jack (J8) and battery holder (BT1) work only once those pads are joined to the board. There are two ways:
 
 1. **Under the Teensy:** pins and sockets that meet the board's pads below, with the two boards about 11 mm apart. Ethernet needs PJRC's [Pins & Socket for Teensy 4.1 Ethernet](https://www.pjrc.com/store/header_socket_3x2.html). Choose this for a board with its top on, or in a case. **Tested:** the tested Rev 1.0 is built this way.
 2. **Jumper wires:** headers on top of the Teensy, wired to the board's `USB HOST` (J7), `ETHERNET` (J9) and `VBAT` (J1) headers. This has no test on record.
 
-An 8 MB PSRAM chip on the Teensy's underside is optional, and the tested Rev 1.0 has one. The RAM Card's full 512 KB and the 512 KB and 1 MB cartridge images need it, and the firmware is built differently without it. A Teensy sold with memory already fitted works as it comes: the firmware finds one or two PSRAM chips, 8 or 16 MB each, on either set of pads, and leaves a flash chip on the larger pads unused. Only a single 8 MB chip has been tried on a DEV Board. The steps, the wiring and the checks are in *Fitting the Teensy 4.1* in the build guides ([Rev 1.0](Docs/Build%20Guide/Rev%201.0/DEV%20Build%20Guide.pdf), [Rev 1.1](Docs/Build%20Guide/Rev%201.1/DEV%20Build%20Guide.pdf)), and the parts are in [BOM.md](BOM.md).
-
-### DEV Output Board
-`Hardware/DEV Output Board/`
-
-The AV output board hosting a Teensy 4.0 and a 2.4" ILI9341 TFT LCD. Emulates a TMS9918A Video Display Processor and a MOS 6581 SID audio synthesizer, driven in real time via high-speed serial from the DEV Board. The DEV Board sends the same AV packets over USB at the same time, so a browser can render the output in parallel with this board — the two paths are simultaneous, not alternatives.
-
-**Joining it to the DEV Board:** four female-to-female jumper wires, the kind made for 2.54 mm pin headers, from the DEV Board's J2 (`SPI`) to this board's J2 (`SERIAL`). The link crosses over, and this board takes its 3.3 V power over the first wire:
-
-| DEV Board J2 | DEV Output Board J2 | Carries |
-|---|---|---|
-| 1, `3V3` | 1, `3V3` | This board's power |
-| 5, `CS1` (Teensy 4.1 pin 29, TX7) | 2, `RX` (Teensy 4.0 pin 0) | The video and sound packets, at 6 Mbps |
-| 3, `CS0` (Teensy 4.1 pin 28, RX7) | 3, `TX` (Teensy 4.0 pin 1) | Nothing yet: the DOB Display firmware doesn't send |
-| 8, `GND` | 4, `GND` | Ground |
-
-The DB Emulator uses the DEV Board's `CS0` and `CS1` pins as this serial link, so an SPI device on J2 can use `CS2` only.
-
-This board's Teensy can be programmed over USB with the wires connected; that has caused no problems. Its USB then also powers the DEV Board's Teensy, back through the 3V3 wire, but not the DEV Board's 5 V, so the DEV Board needs its own USB to run.
-
-**On the base plate,** it goes in the Backplane's place, on the same four holes. Its LCD sits in a standard socket, with a pin header, on four female-female M2 × 10 nylon standoffs, each with an M2 nylon washer to make up the height. An M2 × 6 nylon pan head goes in each end of each standoff (eight in all), above the LCD and under the board.
-
-### DEV LCD Board
-`Hardware/DEV LCD Board/`
-
-A 320×240 TFT LCD (an Adafruit 2.8" ILI9341 breakout) driven through a 65C22 VIA, on the AC6502 bus. Rev 1.0 was made as the COB LCD Board, and its silkscreen says `6502 LCD BOARD`; it moved here on 2026-11-14.
+An 8 MB PSRAM chip on the Teensy's underside is optional, and the tested Rev 1.0 has one. The RAM Card's full 512 KB and the 512 KB and 1 MB cartridge images need it: without it the RAM Card has 32 KB. The firmware finds out at start-up, with no build setting. A Teensy sold with memory already fitted works as it comes: the firmware finds one or two PSRAM chips, 8 or 16 MB each, on either set of pads, and leaves a flash chip on the larger pads unused. Only a single 8 MB chip has been tried on a DEV Board. The steps, the wiring and the checks are in *Fitting the Teensy 4.1* in the build guides ([Rev 1.0](Docs/Build%20Guide/Rev%201.0/DEV%20Build%20Guide.pdf), [Rev 1.1](Docs/Build%20Guide/Rev%201.1/DEV%20Build%20Guide.pdf)), and the parts are in [BOM.md](BOM.md).
 
 <!-- Which revision to make: generated by Tools/revision-audit/register.py from Tools/data/orders.json. Edit that file, not this section. -->
 ## Which revision to make
@@ -141,14 +115,12 @@ Each revision carries one of three labels:
 | Board | Newest revision | Label | Why |
 |---|---|---|---|
 | DEV Board | 1.1 | **Proven design** | Rev 1.0's circuit, except that J6's CC resistors pull up to `5V_HOST` (56 kΩ), as a USB-C host's should, where Rev 1.0 pulls them down. Nothing Rev 1.0 was tested with changes. Two designators moved. |
-| DEV LCD Board | 1.1 | **Proven design** | The DEV's name in the logo, JLCPCB's marker removed; silkscreen only. |
-| DEV Output Board | 1.1 | **Proven design** | Silkscreen text only. |
 <!-- End of which revision to make -->
 
 <!-- Stock BIOS: generated by Tools/bios/gen.py from Tools/data/bios.json. Edit that file, not this section. -->
 ## Works with the stock BIOS
 
-Whether each board works with the stock BIOS, and what it takes if not. The stock BIOS for the DEV is **BIOS 1.x**, from the `v1.x` branch of [6502-BIOS](https://github.com/acwright/6502-BIOS). The ACE runs BIOS 2.x, for a 6502-PICOVDP. The DEV can't run BIOS 2.x yet: its DB Emulator firmware is written for BIOS 1.x. The BIOS looks for each card in its own 1 KB window at boot, and uses only what it finds.
+Whether each board works with the stock BIOS, and what it takes if not. The stock BIOS for the DEV is **BIOS 1.x**, from the `v1.x` branch of [6502-BIOS](https://github.com/acwright/6502-BIOS). The ACE runs BIOS 2.x, for a 6502-PICOVDP. The DEV runs the `BIOS.bin` on its SD card, and is tested with BIOS 1.x; BIOS 2.x hasn't been tried on it. The BIOS looks for each card in its own 1 KB window at boot, and uses only what it finds.
 
 - **Compatible:** the BIOS finds the board and uses it, built from its parts list with the jumpers the [Jumpers](#jumpers) table gives. A card counts only on the window the BIOS expects; on another window it's the builder's experiment.
 - **After a step:** it works once the builder does what the entry names, beyond the parts list and the jumpers.
@@ -157,42 +129,26 @@ Whether each board works with the stock BIOS, and what it takes if not. The stoc
 
 | Board | Rev | Stock BIOS | Why | Source |
 |---|---|---|---|---|
-| DEV Board | 1.0, 1.1 | **Compatible** | Its Teensy 4.1 runs `BIOS.bin` from its SD card on an emulated 65C02, with every card the BIOS looks for emulated in its window, IO 1 to IO 8. | [DB Emulator](Firmware/DB%20Emulator/README.md) |
-| DEV LCD Board | 1.0, 1.1 | **Not used by the BIOS** | Your own software drives the LCD: the BIOS has no LCD support. In IO 6 the BIOS finds the board's 65C22 VIA at start-up and takes it for a GPIO Card, setting both its ports to inputs for a keyboard, but it never drives the LCD. The VIA goes in IO 6 (`$9400`), the GPIO window, or in a window no other card uses in a machine with a GPIO Card. | README [Jumpers](#jumpers); BIOS 1.x and 2.x `Kernal.asm` `ProbeGPIO`, `InitKBImpl` |
-| DEV Output Board | 1.0, 1.1 | **Nothing to support** | No registers on the bus: it shows the DEV Board's emulated video and plays its emulated SID, sent over serial. | [DB Emulator](Firmware/DB%20Emulator/README.md) |
+| DEV Board | 1.0, 1.1 | **Compatible** | Its Teensy 4.1 runs `BIOS.bin` from its SD card on its own 65C02 core. The RAM, the ROM and every card the BIOS looks for but the video and sound cards are stand-ins inside the Teensy, in their windows; the video and sound cards are real, on a COB Backplane or the VCS Output Board. Tested with BIOS 1.8. | [DB Controller](Firmware/DB%20Controller/README.md) |
 
 <!-- End of stock BIOS -->
 
 ## Firmware
 
-This repository contains [PlatformIO](https://platformio.org/)-based firmware for both boards.
+This repository contains the [PlatformIO](https://platformio.org/) firmware for the DEV Board's Teensy 4.1.
 
-### DB Emulator
-`Firmware/DB Emulator/`
+### DB Controller
+`Firmware/DB Controller/`
 
-Firmware for the Teensy 4.1 on the DEV Board. Provides:
+The DEV's firmware, which makes the Teensy 4.1 the CPU of an AC6502:
 
-- Cycle-accurate 65C02 emulation
-- SD card ROM/cartridge/program loading and memory snapshots
-- Ethernet with mDNS (`6502.local`) and an embedded web control interface
-- USB keyboard and joystick support (Xbox 360/One)
-- AV packet output to both destinations at once — over USB to the browser (Web Serial API) and over hardware UART at 6 Mbps to the DOB Display
-- Serial terminal interface (115200 baud)
-- Hardware button control (Run/Stop, Step, Reset, Frequency)
-- Variable CPU clock speed
+- A W65C02S core of its own, run one clock cycle at a time, with `PHI2` from one of the Teensy's hardware timers at any speed from 1 Hz to 1 MHz.
+- The ROM, the RAM and most of the cards inside the Teensy: the RAM Card (512 KB with a PSRAM chip), the Storage Card (an image on the SD card), the RTC Card (the Teensy's clock chip, kept by the board's battery), the Serial Card (a USB serial port) and the GPIO Card (a USB keyboard, or an Xbox One or Xbox 360 controller as the joystick). Each can be switched off, so that a real card takes its window.
+- Every bus cycle to a real card goes out at its proper time. Each costs the Teensy nearly two `PHI2` periods, so a program busy on the video or sound card runs below 1 MHz: WizardsLab runs at about 85%.
+- ROMs, carts and programs from the SD card, and files uploaded to it.
+- A menu, a console and a port for scripts, on three USB serial ports; the four buttons; and the same commands over Ethernet, with a control page at `http://6502.local/`.
 
-See [Firmware/DB Emulator/README.md](./Firmware/DB%20Emulator/README.md) for setup and usage instructions.
-
-### DOB Display
-`Firmware/DOB Display/`
-
-Firmware for the Teensy 4.0 on the DEV Output Board. Provides:
-
-- TMS9918A VDP emulation (all four display modes, 256×192 active area)
-- MOS 6581 SID audio emulation (3 voices, ADSR envelopes, PWM audio output)
-- AV packet stream input at 6 Mbps over hardware UART from the DB Emulator (which also streams the same packets over USB to the browser)
-
-See [Firmware/DOB Display/README.md](./Firmware/DOB%20Display/README.md) for setup and usage instructions.
+See [Firmware/DB Controller/README.md](./Firmware/DB%20Controller/README.md) for how to build it, flash it and use it.
 
 ## CAD
 `CAD/`
@@ -203,7 +159,7 @@ See [Firmware/DOB Display/README.md](./Firmware/DOB%20Display/README.md) for set
 
 **Top panels are versioned by board revision**, like `Hardware/`: `CAD/Tops/<Board>/Rev X/`. Each revision has its own complete folder, even when two revisions share the same files. `Parts/` holds the parts for a whole computer, not for one board, each in its own folder (`Parts/DEV Multi-Board Plate/`, `Parts/Corner/`), so it isn't versioned; a part kept in more than one repository, such as the Corner, is the same file in each. `Drawings/` holds the drawings: the plate's mounting drawing and the parts' dimensioned drawings.
 
-The base plate is the **DEV Multi-Board Plate**, in [`CAD/Parts/DEV Multi-Board Plate/`](CAD/Parts/DEV%20Multi-Board%20Plate/). Its [mounting drawing](CAD/Drawings/DEV%20Multi-Board%20Plate%20Mounting%20Drawing.png) ([SVG](CAD/Drawings/DEV%20Multi-Board%20Plate%20Mounting%20Drawing.svg)) shows where the DEV Board and a Backplane mount on the base plate, with every hole's position and the hardware the build needs. The Backplane is the standard passive one from [6502-COB](https://github.com/acwright/6502-COB). The DEV Output Board mounts on the same four holes, in its place. The plate is a stack of three 3 mm acrylic layers.
+The base plate is the **DEV Multi-Board Plate**, in [`CAD/Parts/DEV Multi-Board Plate/`](CAD/Parts/DEV%20Multi-Board%20Plate/). Its [mounting drawing](CAD/Drawings/DEV%20Multi-Board%20Plate%20Mounting%20Drawing.png) ([SVG](CAD/Drawings/DEV%20Multi-Board%20Plate%20Mounting%20Drawing.svg)) shows where the DEV Board and a Backplane mount on the base plate, with every hole's position and the hardware the build needs. The Backplane is the standard passive one from [6502-COB](https://github.com/acwright/6502-COB). The plate is a stack of three 3 mm acrylic layers.
 
 Its [dimensioned drawing](CAD/Drawings/DEV%20Multi-Board%20Plate%20Drawing.png) ([SVG](CAD/Drawings/DEV%20Multi-Board%20Plate%20Drawing.svg)) is the plate as it is cut: its outline, every hole's position and size, and the material.
 
@@ -271,20 +227,7 @@ How the boards treat pins 4 and 6:
 <!-- Jumpers: generated by Tools/jumpers/gen.py from Tools/data/jumpers.json. Edit that file, not this section. -->
 ## Jumpers
 
-Some boards have solder jumpers, and pin headers that take a shunt. The tables below give every one: what it's for, how the board is shipped, and what to do with it. The **Needed** column marks the ones that matter:
-
-- **To run**: the board doesn't work until this is set. Set it before the first power-up.
-- **For serial**, **For interrupts**, **For cartridges**: the board runs without it, but that feature doesn't.
-- Blank: leave it as shipped unless you want what it offers.
-
-Where a header needs a shunt, the board's BOM lists it.
-
-**DEV LCD Board**
-
-| Rev | Jumper | What it's for | As shipped | What to do | Needed |
-|---|---|---|---|---|---|
-| 1.0, 1.1 | J2 | I/O window: one shunt picks the 1 KB window the board answers in. | No shunt. | Fit the shunt beside `$9400`: IO 6, the GPIO window, as the board's VIA is a 65C22, the GPIO Card's chip. The BIOS has no LCD support, so your own software drives the LCD. Two boards can't share a window: in a machine with a GPIO Card, which the BIOS needs in IO 6, fit the shunt beside a window no other card uses. | To run |
-| 1.0, 1.1 | JP1 | Across D2, the diode in the W65C22N's interrupt line. | Bridged. | Leave it. The W65C22N's interrupt output is open-drain: it only pulls the line low, so the board works as shipped and D2 isn't needed. To fit a part that drives its interrupt high as well as low, such as a W65C22S, cut JP1 so the interrupt goes through D2. |  |
+None of this repository's boards has a jumper.
 
 <!-- End of jumpers -->
 
@@ -313,8 +256,8 @@ The table lists every off-board header on each board's newest revision, read fro
 `Docs/`
 
 **Build guides** (PDF, for printing), one for each revision of the DEV, for the computer you are assembling:
-- **[DEV Rev 1.0 Build Guide](Docs/Build%20Guide/Rev%201.0/DEV%20Build%20Guide.pdf)**: the DEV Board, the DEV Output Board and the DEV LCD Board at Rev 1.0, which need nothing beyond their parts lists: a check of the DEV Board's pull-ups, and an optional, untried change to its USB-C port. Then the jumpers, the programmed parts, fitting the Teensy 4.1 and the first power-on.
-- **[DEV Rev 1.1 Build Guide](Docs/Build%20Guide/Rev%201.1/DEV%20Build%20Guide.pdf)**: the same boards at Rev 1.1. Rev 1.1 needs no hand work, and the guide says so: it gives the boards, the programmed parts, how to fit the Teensy 4.1, the meter check and the first power-on.
+- **[DEV Rev 1.0 Build Guide](Docs/Build%20Guide/Rev%201.0/DEV%20Build%20Guide.pdf)**: the DEV Board at Rev 1.0, which needs nothing beyond its parts list: a check of its pull-ups, and an optional, untried change to its USB-C port. Then the programmed parts, fitting the Teensy 4.1, the Backplane and its cards, and the first power-on.
+- **[DEV Rev 1.1 Build Guide](Docs/Build%20Guide/Rev%201.1/DEV%20Build%20Guide.pdf)**: the DEV Board at Rev 1.1. Rev 1.1 needs no hand work, and the guide says so: it gives the programmed parts, how to fit the Teensy 4.1, the meter check, the Backplane and its cards, and the first power-on.
 
 `Tools/forge/forge make guides` builds both (with `Tools/build-notes/`) from the boards' PCB files and the guides' sources in `Tools/data/build-notes/`.
 
@@ -334,4 +277,4 @@ Every part for every board, by revision, is in **[BOM.md](BOM.md)**, with suppli
 ## License
 
 Hardware designs are released under the [CERN Open Hardware Licence Version 2 – Permissive](https://ohwr.org/cern_ohl_p_v2.txt).  
-Firmware is released under the MIT License — [DB Emulator](./Firmware/DB%20Emulator/LICENSE), [DOB Display](./Firmware/DOB%20Display/LICENSE).
+Firmware is released under the MIT License — [DB Controller](./Firmware/DB%20Controller/LICENSE). The built firmware includes QNEthernet, under the AGPL: the firmware's README says what that means.

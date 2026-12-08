@@ -1,38 +1,34 @@
-"""What both DEV build guides print: the boards, the jumpers, the programmed parts, the rules for the bus, fitting the
-Teensy 4.1 and the first power-on."""
+"""What both DEV build guides print: the board, the programmed parts, the rules for the bus, fitting the Teensy 4.1,
+the Backplane and its cards, and the first power-on."""
 from guide import *  # noqa: F401,F403
 from figs import marked
 
 NEEDS = {
     ('DEV Board', '1.0'): 'Nothing as built. Check R1–R4 are 10 kΩ (change 1); change 2 is optional. <i>Fitting the Teensy 4.1</i> says how to join its USB host, Ethernet and battery',
     ('DEV Board', '1.1'): 'Nothing by hand. <i>Fitting the Teensy 4.1</i> says how to join its USB host, Ethernet and battery',
-    ('DEV Output Board', '1.0'): 'Nothing: build it from its parts list',
-    ('DEV Output Board', '1.1'): 'Nothing by hand',
-    ('DEV LCD Board', '1.0'): 'Nothing: build it from its parts list. Its silkscreen says 6502 LCD BOARD',
-    ('DEV LCD Board', '1.1'): 'Nothing by hand',
 }
 
 
 def boards_page(G):
     rev = G['rev']
     other = ('A Rev 1.1 board is in the DEV Rev 1.1 guide.' if rev == '1.0' else
-             'A Rev 1.0 board is in the DEV Rev 1.0 guide. The DEV Board Rev 1.0 and Rev 1.1 differ only in the USB-C port\'s CC resistors, so either works with either Output Board.')
+             'A Rev 1.0 board is in the DEV Rev 1.0 guide. The DEV Board Rev 1.0 and Rev 1.1 differ only in the USB-C port\'s CC resistors.')
     return f'''
 {h2(None, "The boards in this build")}
-<p>The DEV is two boards: the <b>DEV Board</b>, whose Teensy 4.1 runs the 65C02, its memory and its I/O in firmware, and the <b>DEV Output Board</b>, whose Teensy 4.0 draws the video and plays the sound. The <b>DEV LCD Board</b> is a card for the AC6502 bus, with a 320×240 TFT display, for any machine with a card slot.</p>
+<p>A DEV is the <b>DEV Board</b>, whose Teensy 4.1 is the computer's CPU, with a standard passive <b>Backplane</b> from 6502-COB on its bus connector, J5. On the Backplane go a <b>VGA Card</b> and a <b>Sound Card</b> for the picture and the sound, and any other card you add. The Backplane and the cards are built from the COB's parts lists and build guide. The ROM, the RAM and the other cards the BIOS looks for are inside the Teensy.</p>
 {boards_table(G, NEEDS)}
 <p style="margin-top:4pt">{other} {LABEL_NOTE}</p>
-{h2(None, "Jumpers to set before the first power-on")}
-{jumper_table(G['boards'], 'None of these boards has a jumper to set.')}
+<p>The DEV Board has no jumper to set. J2, the SPI header, is free for your own use.</p>
 {h2(None, "The programmed parts")}
 {table(["Part", "Program it with", "How"], [
-    ["The DEV Board's Teensy 4.1", "The DB Emulator firmware in this repository", "With PlatformIO, in <code>Firmware/DB Emulator/</code>: <code>pio run -e devboard_1 -t upload</code> (<code>devboard_1</code> is for Rev 1.0 and later). The firmware is set to use a PSRAM chip on the Teensy's underside: without one, take out a build flag first (<i>The PSRAM chip</i>)"],
-    ["The DEV Output Board's Teensy 4.0", "The DOB Display firmware in this repository", "With PlatformIO, in <code>Firmware/DOB Display/</code>: <code>pio run -t upload</code>"],
-    ["A microSD card, for the Teensy 4.1", "<code>ROMs/BIOS.bin</code>: BIOS 1.x, from the <code>v1.x</code> branch of 6502-BIOS. The DB Emulator is written for BIOS 1.x and can't run BIOS 2.x yet", "Format it FAT32, and make the folders <code>ROMs</code>, <code>Carts</code>, <code>Programs</code>, <code>Snapshots</code> and <code>WWW</code>. The firmware loads <code>ROMs/BIOS.bin</code> at start-up"],
+    ["The DEV Board's Teensy 4.1", "The DB Controller firmware in this repository", "With PlatformIO, in <code>Firmware/DB Controller/</code>: <code>pio run -e devboard -t upload</code>. The upload also sets the board's clock to your computer's time. The firmware finds a PSRAM chip for itself, so it is the same build with or without one"],
+    ["A microSD card, for the Teensy 4.1", "<code>ROMs/BIOS.bin</code>: BIOS 1.x, from the <code>v1.x</code> branch of 6502-BIOS, which the DEV is tested with", "Format it FAT32, and make the folders <code>ROMs</code>, <code>Carts</code>, <code>Programs</code> and <code>Snapshots</code>. The firmware loads <code>ROMs/BIOS.bin</code> at start-up, and makes <code>Storage.bin</code>, the Storage Card's 256 MB, the first time: about half a minute, once"],
+    ["The VGA Card's and the Sound Card's own chips", "As the COB's build guide says", "Program them before the cards go on the Backplane"],
 ], ["120pt", "150pt", None])}
 {h2(None, "What the DEV Board connects to")}
 <p>The DEV Board stands in for a Main Board, so it owns <code>RESB</code>. The Teensy drives <code>RESB</code> onto the bus through U3, a level shifter that only sends, so there is no <code>RESB</code> pull-up and nothing else may pull it low. Connect a DEV only to a passive backplane, never to the COB Backplane Pro, whose reset circuit would pull against U3.</p>
 <p><b>Not compatible with the DEV Board</b> (all COB boards, every revision): the <b>RTC Card</b>, whose clock chip can pull <code>RESB</code> low against U3; the <b>Clock Card</b>, which drives <code>PHI2</code> and pulls <code>RESB</code> low; the <b>Clock Helper</b>, which halts a real CPU through <code>RDY</code> (use the DEV Board's Run/Stop and Step buttons); the <b>Blinkenlights Card</b>, because the program's traffic stays inside the Teensy; and the <b>Mega Helper</b>, whose Arduino Mega is wired to drive the bus, which the DEV Board can't let go of. <code>BE</code> is unsupported.</p>
+<p>The RAM Card, the Storage Card, the Serial Card and the GPIO Card are inside the Teensy, in their windows. A real one of these on the bus needs the firmware's own switched off first, from the menu's <i>Configure I/O</i>: two cards can't answer in one window.</p>
 '''
 
 
@@ -65,8 +61,8 @@ def teensy_pages(n):
 <p>An 8 MB PSRAM chip (AP Memory APS6404L-3SQR-SN, or PJRC's) goes on the Teensy's underside, under the microSD socket: on the <b>smaller</b> of the two sets of pads, pin 1 at the printed dot. It clears the DEV Board and option 1's headers: <b>the tested Rev 1.0 has both.</b> A Teensy sold with memory fitted works as it comes: see <code>BOM.md</code>.</p>
 {table(["", "With the chip", "Without it"], [
     ["RAM Card (IO 1 and IO 2)", "512 KB", "32 KB"],
-    ["Cartridge images", "Every size, to 1 MB", "32 KB, 128 KB and 256 KB. The firmware refuses 512 KB and 1 MB"],
-    ["The firmware", "As it comes", "Remove <code>-D MEM_EXTMEM</code> from <code>[env:devboard_1]</code> in <code>platformio.ini</code> before you build it. Left in, the RAM Card's memory is in the missing chip"],
+    ["Cartridge images", "Every size, to 1 MB", "32 KB, 128 KB and 256 KB. The firmware won't load 512 KB or 1 MB"],
+    ["The firmware", "As it comes", "As it comes: it finds out at start-up"],
 ], ["135pt", "100pt", None])}
 """
     b = f"""
@@ -99,17 +95,11 @@ def teensy_pages(n):
 
 def power_on_page(G):
     return f'''
-{h2(None, "Joining the DEV Board to the DEV Output Board")}
-<p>Four female-to-female jumper wires, the kind made for 2.54 mm pin headers, join the DEV Board's J2 to the DEV Output Board's J2. The link crosses over: each board's TX goes to the other's RX. The Output Board has no other power, so its 3.3 V comes over the first wire.</p>
-{table(["DEV Board J2 (SPI)", "DEV Output Board J2 (SERIAL)", "What it carries"], [
-    ["Pin 1, 3V3", "Pin 1, 3V3", "The Output Board's power"],
-    ["Pin 5, CS1 (Teensy 4.1 pin 29, TX7)", "Pin 2, RX (Teensy 4.0 pin 0)", "The video and sound packets, at 6 Mbps"],
-    ["Pin 3, CS0 (Teensy 4.1 pin 28, RX7)", "Pin 3, TX (Teensy 4.0 pin 1)", "Nothing yet: the DOB Display firmware doesn't send"],
-    ["Pin 8, GND", "Pin 4, GND", "Ground"],
-], ["150pt", "150pt", None])}
-<p style="margin-top:4pt">The DB Emulator uses the DEV Board's CS0 and CS1 pins as this serial link, so an SPI device on J2 can use CS2 only. The Output Board's Teensy can be programmed over USB with the wires connected; its USB then also powers the DEV Board's Teensy, back through the 3V3 wire, but not the DEV Board's 5 V, so the DEV Board needs its own USB to run.</p>
+{h2(None, "The Backplane and its cards")}
+<p>A 40-way ribbon cable joins the DEV Board's J5 to the Backplane's bus connector, pin 1 to pin 1. Fit the VGA Card in the window for IO 8 (<code>$9C00</code>) and the Sound Card in the window for IO 7 (<code>$9800</code>), as the COB's build guide sets them, and fit every card with the power off. A card can also go in the DEV Board's own card slot, J4.</p>
+<p><b>Or the VCS Output Board:</b> its video and sound chips on one board, on J5's ribbon in the Backplane's place, set to IO 8 and IO 7 as on a VCS. A DEV has been tested that way.</p>
 {h2(None, "First power-on")}
-{boxes("The microSD card in the Teensy 4.1, with <code>ROMs/BIOS.bin</code> on it.", "The DEV Output Board's J2 joined to the DEV Board's J2 by its four wires, as <i>Joining the DEV Board to the DEV Output Board</i> shows.", "USB from a computer to the Teensy 4.1. It powers the board.")}
-{boxes("A serial terminal on the Teensy's USB port, at 115200 baud, shows the emulator's banner and status. <code>R</code> runs or stops the emulator, and <code>S</code> steps one instruction when stopped.", "With a PSRAM chip, the banner reads <code>PSRAM: 8 MB</code>, not <code>None</code>. With more than one chip it gives their total, and it says so when a chip is on the larger pads.", "The DEV Output Board's TFT shows the BIOS's start screen, <code>-- 6502 BIOS v1.8 --</code> and <code>ENTER=BASIC  ESC=MONITOR</code>, as a TMS9918A would draw it, and its audio output plays the start-up beep. After about five seconds, or ENTER on a USB keyboard, BASIC starts.", "The buttons: RUN/STOP, STEP, the clock button that changes the frequency, and RESET.", "With Ethernet connected, the web control page answers at <code>http://6502.local/</code>.")}
-<p>The DB Emulator's README, in <code>Firmware/DB Emulator/</code>, has the serial commands, the web interface and the troubleshooting steps.</p>
+{boxes("The microSD card in the Teensy 4.1, with <code>ROMs/BIOS.bin</code> on it.", "The Backplane on J5's ribbon, with the VGA Card and the Sound Card on it, a VGA monitor on the VGA Card and an amplified speaker on the Sound Card's audio output.", "USB from a computer to the Teensy 4.1. It powers the board.")}
+{boxes("The VGA Card shows the BIOS's start screen, <code>-- 6502 BIOS v1.8 --</code> and <code>ENTER=BASIC  ESC=MONITOR</code>, and the Sound Card plays the start-up beep. After about five seconds, or ENTER on a USB keyboard, BASIC starts.", "The Teensy shows the computer three USB serial ports. A terminal on the first shows the firmware's menu: <code>R</code> runs or stops the computer, and the menu's Info says the PSRAM chip's size, or None.", "The buttons: RUN/STOP, STEP, CLOCK, which makes the clock one speed slower (round from 1 Hz to 1 MHz), and RESET.", "With Ethernet connected, the control page answers at <code>http://6502.local/</code>.")}
+<p>The DB Controller's README, in <code>Firmware/DB Controller/</code>, has the menu, the commands, the control page and what each USB port is for.</p>
 '''

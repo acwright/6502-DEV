@@ -7,29 +7,7 @@
    "1.1"
   ],
   "category": "compatible",
-  "reason": "Its Teensy 4.1 runs `BIOS.bin` from its SD card on an emulated 65C02, with every card the BIOS looks for emulated in its window, IO 1 to IO 8.",
-  "source": "[DB Emulator](Firmware/DB%20Emulator/README.md)"
- },
- {
-  "repo": "DEV",
-  "board": "DEV LCD Board",
-  "revs": [
-   "1.0",
-   "1.1"
-  ],
-  "category": "not used",
-  "reason": "Your own software drives the LCD: the BIOS has no LCD support. In IO 6 the BIOS finds the board's 65C22 VIA at start-up and takes it for a GPIO Card, setting both its ports to inputs for a keyboard, but it never drives the LCD. The VIA goes in IO 6 (`$9400`), the GPIO window, or in a window no other card uses in a machine with a GPIO Card.",
-  "source": "README [Jumpers](#jumpers); BIOS 1.x and 2.x `Kernal.asm` `ProbeGPIO`, `InitKBImpl`"
- },
- {
-  "repo": "DEV",
-  "board": "DEV Output Board",
-  "revs": [
-   "1.0",
-   "1.1"
-  ],
-  "category": "nothing to support",
-  "reason": "No registers on the bus: it shows the DEV Board's emulated video and plays its emulated SID, sent over serial.",
-  "source": "[DB Emulator](Firmware/DB%20Emulator/README.md)"
+  "reason": "Its Teensy 4.1 runs `BIOS.bin` from its SD card on its own 65C02 core. The RAM, the ROM and every card the BIOS looks for but the video and sound cards are stand-ins inside the Teensy, in their windows; the video and sound cards are real, on a COB Backplane or the VCS Output Board. Tested with BIOS 1.8.",
+  "source": "[DB Controller](Firmware/DB%20Controller/README.md)"
  }
 ]

@@ -1,10 +1,11 @@
 # DB Controller
 
-**Not yet tested with cards on the bus.** This is the DEV Board's next firmware. It has run on a DEV Board's Teensy,
-with nothing on the bus, and the bench tests with cards come next ([`bench/`](bench/README.md)). Until they pass,
-the DEV Board runs [`DB Emulator`](../DB%20Emulator/README.md), and that is the firmware to build and flash.
+**The DEV Board's firmware, tested on the board.** It has passed the bench tests with cards on the bus, Ethernet and
+the page, and a whole DEV on BIOS 1.8: a USB keyboard and an Xbox controller, a flat cart and a banked one from the SD
+card, and a file, a setting and the time kept across a power-off. The bench scripts are in [`bench/`](bench/README.md),
+and every run is in 6502-DEV's [bench log](../../Bench/LOG.md).
 
-## What it will be
+## What it is
 
 The firmware makes the DEV Board's Teensy 4.1 the CPU of an AC6502. It runs the 65C02 one clock cycle at a time.
 The ROM, the RAM and most of the cards are inside the Teensy, and the bus cycles that reach the video card, the
@@ -26,8 +27,8 @@ every place where the core had to choose between the data sheet and the test sui
 
 **The machine,** in [`lib/machine/`](lib/machine/machine.h): the core with the RAM, the ROM, the cart and the
 stand-in cards, and the table that sends each bus cycle to one of them or out to the bus. Each stand-in can be
-switched off so that a real card takes its window, and so can the RAM and the ROM. The stand-ins are the DB
-Emulator's cards, changed only in what they touch outside the machine:
+switched off so that a real card takes its window, and so can the RAM and the ROM. The stand-ins come from the
+DB Emulator, the DEV's earlier firmware, changed only in what they touch outside the machine:
 
 - **The Storage Card** shows `BSY` while the SD card is read or written, as a real CompactFlash card does while
   it reads its flash, so the SD card's work happens between bus cycles and never inside one.
@@ -49,8 +50,8 @@ KB in the Teensy's own RAM when it hasn't. The Teensy's own start-up code finds 
 on the smaller of its two footprints; `psram.cpp`, from `startup.cpp`, finds the rest of what Teensys are sold with:
 one or two chips, 8 or 16 MB each (ISSI's too), on either footprint or both, with a flash chip on the larger one left
 alone. It maps the chips and nothing past them, since a speculative read past them stalls the bus for 1.78 s. Its
-decisions are tested on the Mac for every way the two footprints can be filled (`test/psram/`), and the DB
-Emulator has the same file. Only one 8 MB chip, on the larger footprint, has been tried on the board.
+decisions are tested on the Mac for every way the two footprints can be filled (`test/psram/`). Only one 8 MB chip,
+on the larger footprint, has been tried on the board.
 
 **The bus,** in [`lib/bus/`](lib/bus/BusRunner.h): the code that drives the DEV Board's pins. `PHI2` comes from
 one of the Teensy's hardware timers and never waits for the code. The core runs a few cycles ahead of it, in
@@ -60,7 +61,7 @@ idle address before `PHI2` rises again. If the code is ever too late for a cycle
 next one, and to the cards it looks like a CPU held for a cycle by `RDY`. Run, Stop and Step stop `PHI2` with the
 core, and slow clocks down to 1 Hz never hold the Teensy up.
 [`BusRunner.h`](lib/bus/BusRunner.h) and [`timing.h`](lib/bus/timing.h) give the rules and the figures. The
-figures come from a run on a Teensy and are still to be checked with a scope on a board.
+figures come from a run on a Teensy, and the scope confirmed them on a board.
 
 The code touches the Teensy only through [`bus_hw.h`](lib/bus/bus_hw.h): a handful of register reads and writes
 and the two timers; on the Teensy, [`lib/bus/teensy/`](lib/bus/teensy/bus_hw_teensy.h). `PHI2` is QuadTimer 2 on
@@ -142,6 +143,19 @@ batches run from the PIT's interrupt, and `loop()` is everything else. The bus c
 instruction memory and the machine in its data memory; the command layer, which only `loop()` touches, is in
 RAM2. QNEthernet is pinned at 0.37.0. Built 2026-12-07: with the network, 281 KB of flash for code and 57 KB for
 data, RAM1 155 KB of variables and 276 KB of code (74 KB free for the stack); without it, 160 KB and 20 KB.
+
+**A bus cycle to a real card** costs the Teensy about 1,150 of its clocks, nearly two `PHI2` periods, and the core
+can't run ahead past one. So a program that is busy on the video or sound card runs below 1 MHz, each such cycle
+timed right: WizardsLab, from the SD card, runs at about 85%. A program that keeps to the Teensy's own memory and
+cards runs at 1 MHz.
+
+**The USB keyboard and joystick** reach the GPIO Card: any USB keyboard, and an Xbox One or Xbox 360 controller as
+the joystick (others aren't read), one at a time on the board's USB host port, or both through a hub.
+
+**The clock** is the Teensy's clock chip, kept by the board's battery, which the RTC Card shows. An upload through
+PlatformIO (`pio run -e devboard -t upload`) or Teensyduino runs the Teensy Loader app, which sets it to the
+computer's local time; PJRC's command-line loader doesn't. A program can set it through the RTC Card, as on any
+AC6502.
 
 **The board's buttons** are the menu's keys: Run/Stop (`R`), Step (`S`), Clock (`-`, one speed slower, round
 from 1 Hz to 1 MHz) and Reset (`T`). They print on the menu port as the keys do.

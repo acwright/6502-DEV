@@ -22,10 +22,6 @@ Every revision of every board in this repository, and what is known about each. 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | DEV Board | 1.0 | Made, matches order | **Tested** | Y68 | 2025-10-28 | `6502-COB 9b9e95d` | — | 100×100 | 6 mm | yes | — | symbol has pins the footprint lacks: J6 shield pads |
 | DEV Board | 1.1 | Drawn | **Proven design**: rev 1.0's circuit, except that J6's CC resistors pull up to `5V_HOST` (56 kΩ), as a USB-C host's should, where Rev 1.0 pulls them down. Nothing Rev 1.0 was tested with changes. Two designators moved |  |  |  | — | 100×100 | 6 mm | yes | — | symbol has pins the footprint lacks: J6 shield pads |
-| DEV LCD Board | 1.0 | Made, matches order | **Tested** | Y80 | 2026-01-13 | `6502-COB 2a232e3` | — | 100×100 | 6 mm | yes | — | made as the COB LCD Board (6502-COB, order Y80): its silk says 6502 LCD BOARD |
-| DEV LCD Board | 1.1 | Drawn | **Proven design**: the DEV's name in the logo, JLCPCB's marker removed; silkscreen only |  |  |  | — | 100×100 | 6 mm | yes | — |  |
-| DEV Output Board | 1.0 | Made, matches order | **Tested** | Y88 | 2026-03-26 | `6502-COB ddaceb3` | — | 100×100 | 6 mm | yes | — | symbol has pins the footprint lacks: Teensy back-side pads |
-| DEV Output Board | 1.1 | Drawn | **Proven design**: silkscreen text only |  |  |  | — | 100×100 | 6 mm | yes | — | symbol has pins the footprint lacks: Teensy back-side pads |
 
 JLCPCB's orders were checked on 2026-11-04: each production zip marked *Made, matches order* was compared byte for byte with JLCPCB's copy, and its PCB regenerated to the same copper, mask, outline and holes. Each time this table is written, every PCB is checked again against its production zip, for copper and drill holes. Tindie stock is from the listings as saved on 2026-10-23.
 
@@ -34,6 +30,8 @@ JLCPCB's orders were checked on 2026-11-04: each production zip marked *Made, ma
 ## History
 
 What changed in each revision of each board, newest first. The table above has the facts about each one.
+
+**The DEV Output Board and the DEV LCD Board retired, 2026-12-08.** Both are gone from this repository (owner, 2026-12-01), with the firmware that went with them, the DB Emulator and the DOB Display. A DEV is now the DEV Board with a COB Backplane and cards, and its firmware, the DB Controller, drives the bus itself: see the README. The DEV Output Board was the DEV's picture and sound, a Teensy 4.0 and a 2.4" ILI9341 TFT that drew the DB Emulator's emulated TMS9918A video and played its emulated SID, sent to it over serial. Its Rev 1.0 was made (order Y88, 2026-03-26), tested and sold; its Rev 1.1, drawn and never made, changed only its silkscreen. The DEV LCD Board was a 320×240 TFT, an Adafruit 2.8" ILI9341 breakout, behind a 65C22, a card for any machine's bus. Its Rev 1.0 was made as the COB LCD Board (order Y80, 2026-01-13) and tested, and moved here on 2026-11-14; its Rev 1.1 changed only its silkscreen. A DEV needs neither: a VGA Card and a Sound Card on the Backplane, or the VCS Output Board on the bus connector, give the picture and the sound. Their last files, both boards' revisions complete, the DB Emulator and the DOB Display, are in git at commit `4e9a78b`.
 
 **The DEV LCD Board, 2026-11-14.** The LCD Board, a 320×240 TFT behind a 65C22, is a DEV board and moved here from 6502-COB. Rev 1.0 moved as made; Rev 1.1 carries the new name in its logo. See [DEV LCD Board](#dev-lcd-board).
 
@@ -66,28 +64,3 @@ What changed in each revision of each board, newest first. The table above has t
 
 - Initial release. Built and tested. `Hardware/DEV Board/Rev 1.0/` and `Production/DEV Board/Rev 1.0/` match the boards JLCPCB made (order Y68). The Gerbers and drill files in the production zip are byte-for-byte what JLCPCB received.
 - The PCB file was restored to that layout on 2026-11-04. Later edits only changed pad shapes, when footprints were refreshed, so they don't make a Rev 1.1. The schematic and BOM are today's, and they match this copper.
-
-### DEV LCD Board
-
-**Rev 1.1** (drawn, not yet made; Rev 1.0 is built first)
-
-- The board belongs to the DEV, so it moved here from 6502-COB, where it was the LCD Board (owner, 2026-11-13). Rev 1.1 carries its new name: the logo reads `6502 DEV LCD BOARD`, drawn by `Tools/logos/generate.py`, and sits on the top holes' line with its end 11.5 mm from the corner, as every logo on a revision not yet made does.
-- JLCPCB's order-number marker, `JLCJLCJLCJLC`, is gone from the silkscreen, as from every revision not yet made: JLCPCB stopped printing order numbers in May 2026 and asks for the text not to be there.
-- The silkscreen's revision reads Rev 1.1. The circuit, parts, copper, holes and outline are Rev 1.0's.
-- The silkscreen and the schematic name U1 `W65C22N`, the WDC part the parts list orders, where Rev 1.0's say `65C22` (2026-12-02). A W65C22S fits too: cut `JP1`, so its interrupt goes through the diode.
-
-**Rev 1.0**
-
-- Initial release, made as the COB LCD Board: its silkscreen says `6502 LCD BOARD`. Built and tested. `Hardware/DEV LCD Board/Rev 1.0/` and `Production/DEV LCD Board/Rev 1.0/` match the boards JLCPCB made (order Y80). The Gerbers and drill files in the production zip are byte-for-byte what JLCPCB received; the zip keeps the name it was ordered under, `6502_LCD_Board_1.0.zip`.
-- Moved from 6502-COB on 2026-11-14 (its history there ends at the commit that removed it). Its files are renamed `DEV LCD Board`, with the project's name inside them, and its title blocks say `AC6502 DEV LCD Board`: drawing-sheet text, which no Gerber layer carries. Every Gerber layer and the drill file plot exactly as the COB's files did, and the schematic's netlist is the same.
-- The PCB file was restored to the made layout on 2026-11-04. Later edits only changed pad shapes, when footprints were refreshed, so they don't make a Rev 1.1. The schematic and BOM are today's, and they match this copper.
-
-### DEV Output Board
-
-**Rev 1.1** (drawn, not yet made; Rev 1.0 is sold first)
-
-- The silkscreen labels J1 `AUDIO`, with a `+` beside pin 1, the signal. Rev 1.0's says `SPEAKER`, with no `+`. J1 is an audio output for an amplified speaker or a line input, not for a bare speaker, so the label now says so, and the `+` marks which pin carries the signal.
-
-**Rev 1.0**
-
-- Initial release, and the board on sale. `Hardware/DEV Output Board/Rev 1.0/` and `Production/DEV Output Board/Rev 1.0/` match the boards JLCPCB made (order Y88). The Gerbers and drill files in the production zip are byte-for-byte what JLCPCB received.

@@ -1,4 +1,4 @@
-"""The DEV Rev 1.0 build guide: the DEV Board, the DEV Output Board and the DEV LCD Board at Rev 1.0. Tools/build-notes/
+"""The DEV Rev 1.0 build guide: the DEV Board at Rev 1.0, with a COB Backplane and its cards. Tools/build-notes/
 guides.py builds it into Docs/Build Guide/Rev 1.0/DEV Build Guide.pdf. The text follows BOM.md's build notes; the
 figures are drawn from the DEV Board's PCB file."""
 from guide import *  # noqa: F401,F403
@@ -8,7 +8,7 @@ from _dev_common import boards_page, power_on_page, teensy_pages
 GUIDE = {
     'computer': 'DEV',
     'rev': '1.0',
-    'boards': [('DEV', 'DEV Board', '1.0'), ('DEV', 'DEV Output Board', '1.0'), ('DEV', 'DEV LCD Board', '1.0')],
+    'boards': [('DEV', 'DEV Board', '1.0')],
     'svgs': {'dev': ('DEV', 'DEV Board', '1.0')},
 }
 BLUE_ = '#1f5fbf'

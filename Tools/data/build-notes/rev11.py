@@ -1,5 +1,5 @@
-"""The DEV Rev 1.1 build guide: the DEV Board, the DEV Output Board and the DEV LCD Board at Rev 1.1. Rev 1.1 needs no
-hand work, so the guide gives the boards, the programmed parts, how to fit the Teensy, the meter check and the first power-on.
+"""The DEV Rev 1.1 build guide: the DEV Board at Rev 1.1, with a COB Backplane and its cards. Rev 1.1 needs no hand work,
+so the guide gives the board, the programmed parts, how to fit the Teensy, the meter check, the Backplane and the first power-on.
 Tools/build-notes/guides.py builds it into Docs/Build Guide/Rev 1.1/DEV Build Guide.pdf."""
 from guide import *  # noqa: F401,F403
 from _dev_common import boards_page, power_on_page, teensy_pages
@@ -7,14 +7,14 @@ from _dev_common import boards_page, power_on_page, teensy_pages
 GUIDE = {
     'computer': 'DEV',
     'rev': '1.1',
-    'boards': [('DEV', 'DEV Board', '1.1'), ('DEV', 'DEV Output Board', '1.1'), ('DEV', 'DEV LCD Board', '1.1')],
+    'boards': [('DEV', 'DEV Board', '1.1')],
     'svgs': {'dev': ('DEV', 'DEV Board', '1.1')},
 }
 BLUE_ = '#1f5fbf'
 
 
-NONE_ = none('<b>Hand work: none.</b> Build each board from its Rev 1.1 parts list in <code>BOM.md</code>, program the parts on page 2, and fit the Teensy as pages 3 and 4 say. The DEV Board\'s surface-mount parts come soldered from JLCPCB on a board bought assembled: check the listing.')
-NOT_MADE = info("<b>No Rev 1.1 board has been made yet.</b> This guide comes from Rev 1.1's files. The DEV Board Rev 1.1 is Rev 1.0's circuit, which is tested, except that its USB-C port's CC resistors pull up, as a USB-C host's should. Each board's label, on page 2, says how far it is proven.")
+NONE_ = none('<b>Hand work: none.</b> Build the DEV Board from its Rev 1.1 parts list in <code>BOM.md</code>, program the parts on page 2, and fit the Teensy as pages 3 and 4 say. Its surface-mount parts come soldered from JLCPCB on a board bought assembled: check the listing.')
+NOT_MADE = info("<b>No Rev 1.1 board has been made yet.</b> This guide comes from Rev 1.1's files. The DEV Board Rev 1.1 is Rev 1.0's circuit, which is tested, except that its USB-C port's CC resistors pull up, as a USB-C host's should. Its label, on page 2, says how far it is proven.")
 
 
 def pages(G):
