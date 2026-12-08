@@ -1,0 +1,3 @@
+The guarded release (devboard_guard, 710d6e2) uploaded by bench/core.mjs; infocheck.mjs read the agent's info and the menu's Info screen:
+agent info: {"version":"1.0.0","psram":8388608,"psramPads":[0,8],"rom":"BIOS.bin","running":true}
+menu Info: PSRAM: 8 MB, on the larger pads

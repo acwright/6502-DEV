@@ -1,0 +1,22 @@
+{
+  "title": "DB Controller and DB Emulator: PSRAM found however a Teensy 4.1 is sold with it",
+  "machine": "DEV",
+  "boards": [
+    {
+      "board": "DEV Board",
+      "rev": "1.0",
+      "repo": "DEV",
+      "note": "its own Teensy 4.1, one 8 MB PSRAM chip on the larger (second) footprint, the smaller pads empty; the SD card DBCONTROL; coin cell BT1 out"
+    },
+    {
+      "board": "Backplane",
+      "rev": "1.0",
+      "repo": "COB",
+      "note": "with the GPIO Card, the VCS Output Board and the Memory Card as sitting 1 left them"
+    }
+  ],
+  "supply": "USB from the Mac",
+  "clock": "1 MHz",
+  "rom": "BIOS 1.8 from the SD card",
+  "conclusion": "psram.cpp (6502-DEV 710d6e2), shared by the DB Controller and the DB Emulator, finds every way the Teensy 4.1 is sold with memory: one or two PSRAM chips, 8 or 16 MB, AP Memory's or ISSI's, on either footprint, with flash on the larger one left alone; its decisions are tested on the Mac for 64 ways to fill the two footprints (test/psram). Only the configuration on hand ran here, one 8 MB chip on the larger pads. On it the new code sets exactly the layout the 30-minute soak of dbc-psram-fix passed (A1 0, A2 8 MB, port B 0, the MPU region 8 MB, RASR 130B002D): sealed 0 of 30 slow selftests, the unsealed control 8 of 30, sealed 0 of 30 again. The DB Emulator reads \"PSRAM: 8 MB, on the larger pads\" and answered 582 menu requests in 60 s, none over 1 s. The guarded release reads the same on its Info screen, info's psramPads is [0,8], and RAMCARD OK in 25.1 s. Left on the board: the guarded release."
+}

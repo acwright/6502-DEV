@@ -1,0 +1,10 @@
+psramab.mjs on the DEV's own Teensy with psram.cpp (710d6e2): each build uploaded, info's psdiag read (FlexSPI2's
+chip-select sizes, the MPU's FlexSPI2 region, the crash record), then 30 selftests with the GPIO stand-in on the bus;
+a stall is a selftest over 1.5 s or a loop() pass over 0.5 s. sealed is the release's PSRAM set-up (devboard_ps_sealed);
+unsealed (PSRAM_UNSEALED) leaves port B and the MPU region as the core had them, the bug's control.
+
+2026-12-08T14-25-21 the DEV's own Teensy is on USB: cu.usbmodem163125401 cu.usbmodem163125403 cu.usbmodem163125405
+2026-12-08T14-26-08 run 1 sealed: 30 selftests in 30 s: 0 over 1.5 s, 0 loop() passes over 0.5 s, 0 over 100% CPU, 0 errors | psram 8388608 first 7000000C a1 00000000 a2 00002000 b1 00000000 b2 00000000 mpu 70000009/130B002D crash null
+2026-12-08T14-27-13 run 2 unsealed: 30 selftests in 54 s: 8 over 1.5 s, 7 loop() passes over 0.5 s, 0 over 100% CPU, 0 errors | psram 8388608 first 7000000C a1 00000000 a2 00002000 b1 00010000 b2 00010000 mpu 70000009/130B002F crash null
+2026-12-08T14-28-20 run 3 sealed: 30 selftests in 30 s: 0 over 1.5 s, 0 loop() passes over 0.5 s, 0 over 100% CPU, 0 errors | psram 8388608 first 7000000C a1 00000000 a2 00002000 b1 00000000 b2 00000000 mpu 70000009/130B002D crash null
+2026-12-08T14-28-20 done

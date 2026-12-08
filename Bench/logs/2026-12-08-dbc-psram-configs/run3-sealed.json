@@ -1,0 +1,311 @@
+{
+  "run": 3,
+  "mode": "sealed",
+  "env": "devboard_ps_sealed",
+  "started": "2026-12-08T14:27:15.696Z",
+  "selftests": [
+    {
+      "took": 1005,
+      "longestPass": 64,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999425,
+      "millis": 1000
+    },
+    {
+      "took": 1004,
+      "longestPass": 71,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999551,
+      "millis": 1000
+    },
+    {
+      "took": 1006,
+      "longestPass": 63,
+      "cpuShare": 0.79,
+      "moves": 0,
+      "cycles": 999722,
+      "millis": 1000
+    },
+    {
+      "took": 1010,
+      "longestPass": 54,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999344,
+      "millis": 1000
+    },
+    {
+      "took": 1006,
+      "longestPass": 73,
+      "cpuShare": 0.79,
+      "moves": 0,
+      "cycles": 1000010,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 46,
+      "cpuShare": 0.789,
+      "moves": 11,
+      "cycles": 999330,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 55,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999299,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 64,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999488,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 63,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999398,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 54,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999552,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 62,
+      "cpuShare": 0.79,
+      "moves": 0,
+      "cycles": 999686,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 55,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999614,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 63,
+      "cpuShare": 0.789,
+      "moves": 2,
+      "cycles": 999452,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 54,
+      "cpuShare": 0.79,
+      "moves": 0,
+      "cycles": 999587,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 63,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999602,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 55,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999596,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 54,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999630,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 54,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999515,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 62,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999524,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 55,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999618,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 72,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999317,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 72,
+      "cpuShare": 0.789,
+      "moves": 0,
+      "cycles": 999668,
+      "millis": 1000
+    },
+    {
+      "took": 1004,
+      "longestPass": 55,
+      "cpuShare": 0.749,
+      "moves": 0,
+      "cycles": 999651,
+      "millis": 1000
+    },
+    {
+      "took": 1004,
+      "longestPass": 30,
+      "cpuShare": 0.609,
+      "moves": 0,
+      "cycles": 999484,
+      "millis": 1000
+    },
+    {
+      "took": 1004,
+      "longestPass": 26,
+      "cpuShare": 0.609,
+      "moves": 0,
+      "cycles": 999302,
+      "millis": 1000
+    },
+    {
+      "took": 1004,
+      "longestPass": 30,
+      "cpuShare": 0.609,
+      "moves": 0,
+      "cycles": 999463,
+      "millis": 1000
+    },
+    {
+      "took": 1004,
+      "longestPass": 31,
+      "cpuShare": 0.609,
+      "moves": 0,
+      "cycles": 999256,
+      "millis": 1000
+    },
+    {
+      "took": 1004,
+      "longestPass": 25,
+      "cpuShare": 0.609,
+      "moves": 0,
+      "cycles": 999240,
+      "millis": 1000
+    },
+    {
+      "took": 1004,
+      "longestPass": 26,
+      "cpuShare": 0.609,
+      "moves": 0,
+      "cycles": 999246,
+      "millis": 1000
+    },
+    {
+      "took": 1004,
+      "longestPass": 31,
+      "cpuShare": 0.609,
+      "moves": 0,
+      "cycles": 999295,
+      "millis": 1000
+    }
+  ],
+  "errors": [],
+  "upload": {
+    "status": 0,
+    "tail": [
+      "14:27:41 the write failed (Programming...error writing to Teensy): again",
+      "14:27:42 asking for the bootloader: no Teensy on USB",
+      "14:27:45 uploaded"
+    ]
+  },
+  "before": {
+    "psram": 8388608,
+    "version": "1.0.0",
+    "psdiag": {
+      "mode": "sealed",
+      "mb": "00000008",
+      "pads": "00000800",
+      "first": "7000000C",
+      "a1": "00000000",
+      "a2": "00002000",
+      "b1": "00000000",
+      "b2": "00000000",
+      "mcr0": "FFFF8010",
+      "mcr1": "FFFFFFFF",
+      "ahbcr": "00000000",
+      "sts0": "00000003",
+      "sts1": "00000000",
+      "sts2": "00000000",
+      "intr": "00000040",
+      "mpuBase": "70000009",
+      "mpuAttr": "130B002D",
+      "crash": null
+    }
+  },
+  "seconds": 30,
+  "after": {
+    "psdiag": {
+      "mode": "sealed",
+      "mb": "00000008",
+      "pads": "00000800",
+      "first": "7000000C",
+      "a1": "00000000",
+      "a2": "00002000",
+      "b1": "00000000",
+      "b2": "00000000",
+      "mcr0": "FFFF8010",
+      "mcr1": "FFFFFFFF",
+      "ahbcr": "00000000",
+      "sts0": "00000003",
+      "sts1": "00000000",
+      "sts2": "00000000",
+      "intr": "00000040",
+      "mpuBase": "70000009",
+      "mpuAttr": "130B002D",
+      "crash": null
+    }
+  },
+  "result": {
+    "selftests": 30,
+    "slow": 0,
+    "longPass": 0,
+    "over": 0,
+    "errors": 0
+  }
+}

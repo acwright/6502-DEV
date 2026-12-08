@@ -1,0 +1,3 @@
+ramcard.mjs (sitting 3's step 3.4 alone): all 512 KB of the RAM Card's banks, in PSRAM, from BASIC's prompt.
+psram 8388608 rom BIOS.bin running true
+result: RAMCARD OK in 25.1 s
