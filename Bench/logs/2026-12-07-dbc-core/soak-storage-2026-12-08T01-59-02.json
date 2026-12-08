@@ -1,0 +1,771 @@
+{
+  "clean": true,
+  "minutes": 30,
+  "workload": "storage",
+  "lates": [
+    {
+      "us": 89,
+      "pc": 153378,
+      "lr": 31295,
+      "exc": 0,
+      "cyccnt": 2164972324,
+      "progClocks": 315
+    },
+    {
+      "us": 76,
+      "pc": 153388,
+      "lr": 31295,
+      "exc": 0,
+      "cyccnt": 2165430096,
+      "progClocks": 307
+    },
+    {
+      "us": 71,
+      "pc": 153404,
+      "lr": 31295,
+      "exc": 0,
+      "cyccnt": 2165741377,
+      "progClocks": 333
+    },
+    {
+      "us": 66,
+      "pc": 153412,
+      "lr": 31295,
+      "exc": 0,
+      "cyccnt": 2166070976,
+      "progClocks": 312
+    }
+  ],
+  "rung": "net",
+  "romSource": "sd",
+  "sd": true,
+  "console": " 17200\r\nSOAK 17250\r\nSOAK 17300\r\nSOAK 17350\r\nSOAK 17400\r\nSOAK 17450\r\nSOAK 17500\r\nSOAK 17550\r\nSOAK 17600\r\nSOAK 17650\r\nSOAK 17700\r\nSOAK 17750\r\nSOAK 17800\r\nSOAK 17850\r\nSOAK 17900\r\nSOAK 17950\r\nSOAK 18000\r\nSOAK 18050\r\nSOAK 18100\r\nSOAK 18150\r\nSOAK 18200\r\nSOAK 18250\r\nSOAK 18300\r\nSOAK 18350\r\nSOAK 18400\r\nSOAK 18450\r\nSOAK 18500\r\nSOAK 18550\r\nSOAK 18600\r\nSOAK 18650\r\nSOAK 18700\r\nSOAK 18750\r\nSOAK 18800\r\nSOAK 18850\r\nSOAK 18900\r\nSOAK 18950\r\nSOAK 19000\r\nSOAK 19050\r\nSOAK 19100\r\nSOAK 19150\r\nSOAK 19200\r\nSOAK 19250\r\nSOAK 19300\r\n",
+  "totals": {
+    "passes": [
+      0,
+      0
+    ],
+    "failures": 0,
+    "lost": 0,
+    "resets": {},
+    "safe": 0,
+    "silent": 0,
+    "sdMissing": 0
+  },
+  "resets": 0,
+  "last": {
+    "seconds": 1798,
+    "slowSeconds": 0,
+    "minRate": 999966,
+    "maxBusyPermille": 847,
+    "maxGapUs": 196212,
+    "serviceMaxUs": 196211,
+    "noBatch": 0,
+    "lates": 4,
+    "longestBatchUs": 148,
+    "longestBatchPc6502": 46006,
+    "moves": 231,
+    "warnings": 0,
+    "watchdogResets": 0,
+    "worstWakeLate": 53765,
+    "lowestLead": -140723,
+    "worstEnd": 0,
+    "hz": 1000000,
+    "workload": "bios"
+  },
+  "events": [
+    {
+      "at": "2026-12-08T01:59:11.021Z",
+      "kind": "late",
+      "n": 1,
+      "uptimeMs": 10769,
+      "cyccnt": 2166217444,
+      "value": 89,
+      "extra": 153378
+    },
+    {
+      "at": "2026-12-08T01:59:11.021Z",
+      "kind": "late",
+      "n": 2,
+      "uptimeMs": 10769,
+      "cyccnt": 2166217543,
+      "value": 76,
+      "extra": 153388
+    },
+    {
+      "at": "2026-12-08T01:59:11.021Z",
+      "kind": "late",
+      "n": 3,
+      "uptimeMs": 10769,
+      "cyccnt": 2166217632,
+      "value": 71,
+      "extra": 153404
+    },
+    {
+      "at": "2026-12-08T01:59:11.021Z",
+      "kind": "late",
+      "n": 4,
+      "uptimeMs": 10769,
+      "cyccnt": 2166217721,
+      "value": 66,
+      "extra": 153412
+    },
+    {
+      "at": "2026-12-08T01:59:12.146Z",
+      "kind": "gap",
+      "n": 5,
+      "uptimeMs": 19445,
+      "cyccnt": 3077155439,
+      "value": 28236,
+      "extra": 28235
+    },
+    {
+      "at": "2026-12-08T01:59:13.271Z",
+      "kind": "gap",
+      "n": 6,
+      "uptimeMs": 20926,
+      "cyccnt": 3965665679,
+      "value": 28102,
+      "extra": 28100
+    },
+    {
+      "at": "2026-12-08T01:59:32.545Z",
+      "kind": "gap",
+      "n": 7,
+      "uptimeMs": 39347,
+      "cyccnt": 2133500745,
+      "value": 58704,
+      "extra": 58702
+    },
+    {
+      "at": "2026-12-08T02:00:13.439Z",
+      "kind": "gap",
+      "n": 8,
+      "uptimeMs": 80882,
+      "cyccnt": 1284704599,
+      "value": 58686,
+      "extra": 58684
+    },
+    {
+      "at": "2026-12-08T02:00:15.612Z",
+      "kind": "gap",
+      "n": 9,
+      "uptimeMs": 82350,
+      "cyccnt": 2165339726,
+      "value": 11554,
+      "extra": 10938
+    },
+    {
+      "at": "2026-12-08T02:00:55.408Z",
+      "kind": "gap",
+      "n": 10,
+      "uptimeMs": 122405,
+      "cyccnt": 428586353,
+      "value": 56656,
+      "extra": 56654
+    },
+    {
+      "at": "2026-12-08T02:00:56.611Z",
+      "kind": "gap",
+      "n": 11,
+      "uptimeMs": 123874,
+      "cyccnt": 1309955599,
+      "value": 11022,
+      "extra": 11020
+    },
+    {
+      "at": "2026-12-08T02:01:36.563Z",
+      "kind": "gap",
+      "n": 12,
+      "uptimeMs": 163928,
+      "cyccnt": 3867280907,
+      "value": 54580,
+      "extra": 54578
+    },
+    {
+      "at": "2026-12-08T02:01:37.658Z",
+      "kind": "gap",
+      "n": 13,
+      "uptimeMs": 165397,
+      "cyccnt": 454017231,
+      "value": 10975,
+      "extra": 10974
+    },
+    {
+      "at": "2026-12-08T02:02:18.651Z",
+      "kind": "gap",
+      "n": 14,
+      "uptimeMs": 205407,
+      "cyccnt": 2985326594,
+      "value": 68488,
+      "extra": 67888
+    },
+    {
+      "at": "2026-12-08T02:02:59.496Z",
+      "kind": "gap",
+      "n": 15,
+      "uptimeMs": 246894,
+      "cyccnt": 2107625718,
+      "value": 56299,
+      "extra": 56268
+    },
+    {
+      "at": "2026-12-08T02:03:41.498Z",
+      "kind": "gap",
+      "n": 16,
+      "uptimeMs": 288389,
+      "cyccnt": 1235012579,
+      "value": 57936,
+      "extra": 57934
+    },
+    {
+      "at": "2026-12-08T02:03:42.631Z",
+      "kind": "gap",
+      "n": 17,
+      "uptimeMs": 289858,
+      "cyccnt": 2116320263,
+      "value": 10807,
+      "extra": 10805
+    },
+    {
+      "at": "2026-12-08T02:04:22.765Z",
+      "kind": "gap",
+      "n": 18,
+      "uptimeMs": 329921,
+      "cyccnt": 384336803,
+      "value": 56213,
+      "extra": 56211
+    },
+    {
+      "at": "2026-12-08T02:05:03.632Z",
+      "kind": "gap",
+      "n": 19,
+      "uptimeMs": 371400,
+      "cyccnt": 3796792955,
+      "value": 71310,
+      "extra": 71309
+    },
+    {
+      "at": "2026-12-08T02:05:45.559Z",
+      "kind": "gap",
+      "n": 20,
+      "uptimeMs": 412868,
+      "cyccnt": 2907785607,
+      "value": 61013,
+      "extra": 61012
+    },
+    {
+      "at": "2026-12-08T02:06:27.589Z",
+      "kind": "gap",
+      "n": 21,
+      "uptimeMs": 454472,
+      "cyccnt": 2100277503,
+      "value": 60026,
+      "extra": 60024
+    },
+    {
+      "at": "2026-12-08T02:06:59.925Z",
+      "kind": "gap",
+      "n": 22,
+      "uptimeMs": 487533,
+      "cyccnt": 462132254,
+      "value": 101479,
+      "extra": 101447
+    },
+    {
+      "at": "2026-12-08T02:07:02.122Z",
+      "kind": "gap",
+      "n": 23,
+      "uptimeMs": 489030,
+      "cyccnt": 1360245703,
+      "value": 24830,
+      "extra": 24829
+    },
+    {
+      "at": "2026-12-08T02:07:03.246Z",
+      "kind": "gap",
+      "n": 24,
+      "uptimeMs": 490448,
+      "cyccnt": 2210949603,
+      "value": 28272,
+      "extra": 28271
+    },
+    {
+      "at": "2026-12-08T02:07:04.370Z",
+      "kind": "gap",
+      "n": 25,
+      "uptimeMs": 491932,
+      "cyccnt": 3101305651,
+      "value": 11112,
+      "extra": 11110
+    },
+    {
+      "at": "2026-12-08T02:07:04.370Z",
+      "kind": "gap",
+      "n": 26,
+      "uptimeMs": 491963,
+      "cyccnt": 3120111695,
+      "value": 23879,
+      "extra": 23878
+    },
+    {
+      "at": "2026-12-08T02:07:06.537Z",
+      "kind": "gap",
+      "n": 27,
+      "uptimeMs": 493454,
+      "cyccnt": 4014508275,
+      "value": 30959,
+      "extra": 30958
+    },
+    {
+      "at": "2026-12-08T02:07:07.651Z",
+      "kind": "gap",
+      "n": 28,
+      "uptimeMs": 494962,
+      "cyccnt": 624427999,
+      "value": 25844,
+      "extra": 25814
+    },
+    {
+      "at": "2026-12-08T02:07:08.777Z",
+      "kind": "gap",
+      "n": 29,
+      "uptimeMs": 496249,
+      "cyccnt": 1396923087,
+      "value": 153773,
+      "extra": 153771
+    },
+    {
+      "at": "2026-12-08T02:07:50.777Z",
+      "kind": "gap",
+      "n": 30,
+      "uptimeMs": 537727,
+      "cyccnt": 513627139,
+      "value": 57933,
+      "extra": 57931
+    },
+    {
+      "at": "2026-12-08T02:07:51.898Z",
+      "kind": "gap",
+      "n": 31,
+      "uptimeMs": 539193,
+      "cyccnt": 1393103699,
+      "value": 10871,
+      "extra": 10870
+    },
+    {
+      "at": "2026-12-08T02:08:31.751Z",
+      "kind": "gap",
+      "n": 32,
+      "uptimeMs": 579202,
+      "cyccnt": 3923827327,
+      "value": 56409,
+      "extra": 56408
+    },
+    {
+      "at": "2026-12-08T02:09:13.542Z",
+      "kind": "gap",
+      "n": 33,
+      "uptimeMs": 620683,
+      "cyccnt": 3042586503,
+      "value": 56023,
+      "extra": 56022
+    },
+    {
+      "at": "2026-12-08T02:09:55.179Z",
+      "kind": "gap",
+      "n": 34,
+      "uptimeMs": 662095,
+      "cyccnt": 2119868219,
+      "value": 58725,
+      "extra": 58724
+    },
+    {
+      "at": "2026-12-08T02:10:36.172Z",
+      "kind": "gap",
+      "n": 35,
+      "uptimeMs": 703569,
+      "cyccnt": 1234350843,
+      "value": 58383,
+      "extra": 58381
+    },
+    {
+      "at": "2026-12-08T02:11:18.377Z",
+      "kind": "gap",
+      "n": 36,
+      "uptimeMs": 745106,
+      "cyccnt": 386901346,
+      "value": 144076,
+      "extra": 143450
+    },
+    {
+      "at": "2026-12-08T02:11:59.101Z",
+      "kind": "gap",
+      "n": 37,
+      "uptimeMs": 786553,
+      "cyccnt": 3780696147,
+      "value": 58557,
+      "extra": 58555
+    },
+    {
+      "at": "2026-12-08T02:12:01.304Z",
+      "kind": "gap",
+      "n": 38,
+      "uptimeMs": 788030,
+      "cyccnt": 371770234,
+      "value": 10074,
+      "extra": 9424
+    },
+    {
+      "at": "2026-12-08T02:12:41.117Z",
+      "kind": "gap",
+      "n": 39,
+      "uptimeMs": 827999,
+      "cyccnt": 2878247567,
+      "value": 58181,
+      "extra": 58179
+    },
+    {
+      "at": "2026-12-08T02:13:22.001Z",
+      "kind": "gap",
+      "n": 40,
+      "uptimeMs": 869467,
+      "cyccnt": 1988986971,
+      "value": 58276,
+      "extra": 58274
+    },
+    {
+      "at": "2026-12-08T02:14:04.041Z",
+      "kind": "gap",
+      "n": 41,
+      "uptimeMs": 910931,
+      "cyccnt": 1098061367,
+      "value": 58273,
+      "extra": 58239
+    },
+    {
+      "at": "2026-12-08T02:14:44.901Z",
+      "kind": "gap",
+      "n": 42,
+      "uptimeMs": 952500,
+      "cyccnt": 269151763,
+      "value": 196212,
+      "extra": 196211
+    },
+    {
+      "at": "2026-12-08T02:14:47.081Z",
+      "kind": "gap",
+      "n": 43,
+      "uptimeMs": 954004,
+      "cyccnt": 1171697179,
+      "value": 28176,
+      "extra": 28175
+    },
+    {
+      "at": "2026-12-08T02:14:48.208Z",
+      "kind": "gap",
+      "n": 44,
+      "uptimeMs": 955501,
+      "cyccnt": 2070084307,
+      "value": 30835,
+      "extra": 30833
+    },
+    {
+      "at": "2026-12-08T02:14:49.337Z",
+      "kind": "gap",
+      "n": 45,
+      "uptimeMs": 957001,
+      "cyccnt": 2969951127,
+      "value": 27771,
+      "extra": 27769
+    },
+    {
+      "at": "2026-12-08T02:14:51.515Z",
+      "kind": "gap",
+      "n": 46,
+      "uptimeMs": 958415,
+      "cyccnt": 3818631851,
+      "value": 28787,
+      "extra": 28785
+    },
+    {
+      "at": "2026-12-08T02:15:27.232Z",
+      "kind": "gap",
+      "n": 47,
+      "uptimeMs": 994034,
+      "cyccnt": 3714854639,
+      "value": 58563,
+      "extra": 58562
+    },
+    {
+      "at": "2026-12-08T02:16:08.138Z",
+      "kind": "gap",
+      "n": 48,
+      "uptimeMs": 1035484,
+      "cyccnt": 2814946207,
+      "value": 56273,
+      "extra": 56271
+    },
+    {
+      "at": "2026-12-08T02:16:49.152Z",
+      "kind": "gap",
+      "n": 49,
+      "uptimeMs": 1076932,
+      "cyccnt": 1914155599,
+      "value": 54474,
+      "extra": 54443
+    },
+    {
+      "at": "2026-12-08T02:16:51.359Z",
+      "kind": "gap",
+      "n": 50,
+      "uptimeMs": 1078401,
+      "cyccnt": 2795381763,
+      "value": 10281,
+      "extra": 10280
+    },
+    {
+      "at": "2026-12-08T02:17:31.154Z",
+      "kind": "gap",
+      "n": 51,
+      "uptimeMs": 1118401,
+      "cyccnt": 1025963075,
+      "value": 69957,
+      "extra": 69956
+    },
+    {
+      "at": "2026-12-08T02:18:12.912Z",
+      "kind": "gap",
+      "n": 52,
+      "uptimeMs": 1159859,
+      "cyccnt": 130903857,
+      "value": 58295,
+      "extra": 58263
+    },
+    {
+      "at": "2026-12-08T02:18:36.630Z",
+      "kind": "gap",
+      "n": 53,
+      "uptimeMs": 1184279,
+      "cyccnt": 1898107863,
+      "value": 42532,
+      "extra": 42531
+    },
+    {
+      "at": "2026-12-08T02:18:38.843Z",
+      "kind": "gap",
+      "n": 54,
+      "uptimeMs": 1185679,
+      "cyccnt": 2737702751,
+      "value": 12026,
+      "extra": 12025
+    },
+    {
+      "at": "2026-12-08T02:18:53.962Z",
+      "kind": "gap",
+      "n": 55,
+      "uptimeMs": 1201386,
+      "cyccnt": 3571991143,
+      "value": 60053,
+      "extra": 60051
+    },
+    {
+      "at": "2026-12-08T02:19:35.964Z",
+      "kind": "gap",
+      "n": 56,
+      "uptimeMs": 1243067,
+      "cyccnt": 2810811123,
+      "value": 135726,
+      "extra": 135725
+    },
+    {
+      "at": "2026-12-08T02:20:17.964Z",
+      "kind": "gap",
+      "n": 57,
+      "uptimeMs": 1284692,
+      "cyccnt": 2016056342,
+      "value": 59128,
+      "extra": 58498
+    },
+    {
+      "at": "2026-12-08T02:20:58.851Z",
+      "kind": "gap",
+      "n": 58,
+      "uptimeMs": 1326320,
+      "cyccnt": 1223350395,
+      "value": 55728,
+      "extra": 55727
+    },
+    {
+      "at": "2026-12-08T02:21:40.807Z",
+      "kind": "gap",
+      "n": 59,
+      "uptimeMs": 1367949,
+      "cyccnt": 430659997,
+      "value": 55783,
+      "extra": 55781
+    },
+    {
+      "at": "2026-12-08T02:22:22.843Z",
+      "kind": "gap",
+      "n": 60,
+      "uptimeMs": 1409584,
+      "cyccnt": 3936864003,
+      "value": 59358,
+      "extra": 58760
+    },
+    {
+      "at": "2026-12-08T02:22:29.315Z",
+      "kind": "gap",
+      "n": 61,
+      "uptimeMs": 1416893,
+      "cyccnt": 4027458839,
+      "value": 93110,
+      "extra": 93109
+    },
+    {
+      "at": "2026-12-08T02:22:31.519Z",
+      "kind": "gap",
+      "n": 62,
+      "uptimeMs": 1418421,
+      "cyccnt": 649304719,
+      "value": 25375,
+      "extra": 25373
+    },
+    {
+      "at": "2026-12-08T02:22:32.632Z",
+      "kind": "gap",
+      "n": 63,
+      "uptimeMs": 1419848,
+      "cyccnt": 1505161739,
+      "value": 28742,
+      "extra": 28741
+    },
+    {
+      "at": "2026-12-08T02:22:33.761Z",
+      "kind": "gap",
+      "n": 64,
+      "uptimeMs": 1421327,
+      "cyccnt": 2392764947,
+      "value": 10770,
+      "extra": 10769
+    },
+    {
+      "at": "2026-12-08T02:22:33.761Z",
+      "kind": "gap",
+      "n": 65,
+      "uptimeMs": 1421359,
+      "cyccnt": 2411834191,
+      "value": 24310,
+      "extra": 24308
+    },
+    {
+      "at": "2026-12-08T02:22:35.952Z",
+      "kind": "gap",
+      "n": 66,
+      "uptimeMs": 1422858,
+      "cyccnt": 3311369959,
+      "value": 31808,
+      "extra": 31807
+    },
+    {
+      "at": "2026-12-08T02:22:37.072Z",
+      "kind": "gap",
+      "n": 67,
+      "uptimeMs": 1424385,
+      "cyccnt": 4227368783,
+      "value": 27511,
+      "extra": 27510
+    },
+    {
+      "at": "2026-12-08T02:22:38.184Z",
+      "kind": "gap",
+      "n": 68,
+      "uptimeMs": 1425813,
+      "cyccnt": 789121627,
+      "value": 30642,
+      "extra": 30640
+    },
+    {
+      "at": "2026-12-08T02:23:04.003Z",
+      "kind": "gap",
+      "n": 69,
+      "uptimeMs": 1451507,
+      "cyccnt": 3321124527,
+      "value": 57514,
+      "extra": 57513
+    },
+    {
+      "at": "2026-12-08T02:23:46.099Z",
+      "kind": "gap",
+      "n": 70,
+      "uptimeMs": 1493274,
+      "cyccnt": 2611448275,
+      "value": 142504,
+      "extra": 142473
+    },
+    {
+      "at": "2026-12-08T02:24:27.835Z",
+      "kind": "gap",
+      "n": 71,
+      "uptimeMs": 1534894,
+      "cyccnt": 1813642575,
+      "value": 56281,
+      "extra": 56250
+    },
+    {
+      "at": "2026-12-08T02:25:09.775Z",
+      "kind": "gap",
+      "n": 72,
+      "uptimeMs": 1576570,
+      "cyccnt": 1049014359,
+      "value": 55709,
+      "extra": 55707
+    },
+    {
+      "at": "2026-12-08T02:25:50.753Z",
+      "kind": "gap",
+      "n": 73,
+      "uptimeMs": 1618224,
+      "cyccnt": 271976127,
+      "value": 57900,
+      "extra": 57899
+    },
+    {
+      "at": "2026-12-08T02:26:32.771Z",
+      "kind": "gap",
+      "n": 74,
+      "uptimeMs": 1659908,
+      "cyccnt": 3807606915,
+      "value": 57990,
+      "extra": 57989
+    },
+    {
+      "at": "2026-12-08T02:27:14.903Z",
+      "kind": "gap",
+      "n": 75,
+      "uptimeMs": 1701623,
+      "cyccnt": 3066430965,
+      "value": 72385,
+      "extra": 71725
+    },
+    {
+      "at": "2026-12-08T02:27:55.832Z",
+      "kind": "gap",
+      "n": 76,
+      "uptimeMs": 1743332,
+      "cyccnt": 2322140047,
+      "value": 58744,
+      "extra": 58712
+    },
+    {
+      "at": "2026-12-08T02:28:37.644Z",
+      "kind": "gap",
+      "n": 77,
+      "uptimeMs": 1785023,
+      "cyccnt": 1567241023,
+      "value": 56169,
+      "extra": 56168
+    }
+  ]
+}
