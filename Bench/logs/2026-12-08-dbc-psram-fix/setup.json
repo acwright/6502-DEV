@@ -1,0 +1,21 @@
+{
+  "title": "DB Controller: the PSRAM fix on the DEV's own Teensy, the guarded release (Q12)",
+  "machine": "DEV",
+  "boards": [
+    {
+      "board": "DEV Board",
+      "rev": "1.0",
+      "repo": "DEV",
+      "note": "its own Teensy 4.1, PSRAM on the larger (second) footprint; the SD card DBCONTROL; coin cell BT1 out"
+    },
+    {
+      "board": "Backplane",
+      "rev": "1.0",
+      "repo": "COB",
+      "note": "with the GPIO Card, the VCS Output Board and the Memory Card as sitting 1 left them"
+    }
+  ],
+  "supply": "USB from the Mac",
+  "clock": "1 MHz",
+  "rom": "BIOS 1.8 from the SD card"
+}

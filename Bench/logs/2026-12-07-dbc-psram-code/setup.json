@@ -18,5 +18,5 @@
   "supply": "USB from the Mac",
   "clock": "1 MHz",
   "rom": "BIOS 1.8 from the SD card",
-  "conclusion": "Code, not the chip: the remap to 0x70000000 left FlexSPI2's port B chip selects at their reset 64 MB, so the 8 MB above the chip (still in the MPU's 16 MB region) decoded to a chip select with no pins or read sequence. The chip set up but never used stalls (8 of 30); the chip used without the remap, or with the gap closed on either side (port B sized 0, or the MPU region cut to 8 MB, which never faulted), never does (0 of 30 each, 0 of 120 with both). Fixed in the release; no chip swap needed."
+  "conclusion": "Code, not the chip: the remap to 0x70000000 left FlexSPI2's port B chip selects at their reset 64 MB, so the 8 MB above the chip (still in the MPU's 16 MB region) decoded to a chip select with no pins or read sequence. The chip set up but never used stalls (8 of 30); the chip used without the remap, or with the gap closed on either side (port B sized 0, or the MPU region cut to 8 MB, which never faulted), never does (0 of 30 each, 0 of 120 with both). Fixed in the release; no chip swap needed. The DB Emulator has the same remap and gets the same fix; it never stalled either way (dbeprobe: 0 replies over 1 s in 60 s, three runs), so what reaches the gap is the DB Controller's."
 }

@@ -1,0 +1,10 @@
+06:15:27 PASS  hang loop: back in 3.8 s, watchdog, safe mode; warning in a batch (the PIT), 17 us into it at PC 0x9836 (LR 0xc77), cycle counter 1902684075, 38962 ms after boot 1
+06:15:36 PASS  started again after hang loop: normal mode, running true
+06:15:39 PASS  hang isr: back in 3.2 s, watchdog, safe mode; warning in a batch (the PIT), 499958 us into it at PC 0xefa (LR 0xffffffe9), cycle counter 484982987, 8351 ms after boot 3
+06:15:47 PASS  started again after hang isr: normal mode, running true
+06:15:50 asking for the bootloader: no answer from the agent (hung, or starting): asking again shortly
+06:15:53 asking for the bootloader: the agent
+06:15:55 the write failed (Programming...error writing to Teensy): again
+06:15:55 asking for the bootloader: no Teensy on USB
+06:15:58 uploaded
+06:15:59 PASS  upload onto a hung board: took 12.4 s with no hand on the board; normal mode, reason power

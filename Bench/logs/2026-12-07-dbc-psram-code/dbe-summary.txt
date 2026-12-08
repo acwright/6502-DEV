@@ -1,0 +1,9 @@
+The DB Emulator (devboard_1, 6502-DEV 10b9046 as unsealed, and with the fix as sealed) on the same Teensy and SD card,
+by dbeprobe.mjs: uploaded, Info's PSRAM line, then 60 s of Log (G) requests every 100 ms on the menu port, each reply
+timed; a stall would show as replies over 1 s. "running" is two Log lines compared half a second apart: run 1's false
+is the BIOS idling in a loop at the moment of sampling (it was running when first checked).
+
+2026-12-08T06:10:36 dbe 1 unsealed: DB Emulator | Version: 1.0 | PSRAM: 8 MB, on the larger pads | running false (was true) | 587 replies in 60 s: 0 over 1 s, 0 lost, worst 3 ms
+2026-12-08T06:12:05 dbe 2 sealed: DB Emulator | Version: 1.0 | PSRAM: 8 MB, on the larger pads | running true (was true) | 589 replies in 60 s: 0 over 1 s, 0 lost, worst 3 ms
+2026-12-08T06:13:34 dbe 3 unsealed: DB Emulator | Version: 1.0 | PSRAM: 8 MB, on the larger pads | running true (was true) | 588 replies in 60 s: 0 over 1 s, 0 lost, worst 3 ms
+2026-12-08T06:13:34 done

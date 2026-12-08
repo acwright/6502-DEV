@@ -9,3 +9,6 @@
 {"name": "psramab", "label": "unsealed", "started": "2026-12-08T06:01:25.594Z", "finished": "2026-12-08T06:01:25.594Z", "result": "fail", "files": ["run9-unsealed.json", "summary.txt"]}
 {"name": "psramab", "label": "sealed", "started": "2026-12-08T06:02:33.682Z", "finished": "2026-12-08T06:02:33.682Z", "result": "clean", "files": ["run10-sealed.json", "summary.txt"]}
 {"name": "psramab", "label": "unsealed", "started": "2026-12-08T06:04:46.389Z", "finished": "2026-12-08T06:04:46.389Z", "result": "fail", "files": ["run11-unsealed.json", "summary.txt"]}
+{"name": "dbeprobe", "label": "db-emulator-unsealed", "started": "2026-12-08T06:09:21.138Z", "finished": "2026-12-08T06:09:21.138Z", "result": "clean", "files": ["dbe1-unsealed.json", "dbe-summary.txt"]}
+{"name": "dbeprobe", "label": "db-emulator-sealed", "started": "2026-12-08T06:10:36.734Z", "finished": "2026-12-08T06:10:36.734Z", "result": "clean", "files": ["dbe2-sealed.json", "dbe-summary.txt"]}
+{"name": "dbeprobe", "label": "db-emulator-unsealed", "started": "2026-12-08T06:12:05.848Z", "finished": "2026-12-08T06:12:05.848Z", "result": "clean", "files": ["dbe3-unsealed.json", "dbe-summary.txt"]}
