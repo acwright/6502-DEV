@@ -81,7 +81,7 @@ that repository is beside this one, or given with `--banked-cart FILE`.
 |---|---|
 | `dev-via.asm` | the 65C22 at IO 6: five registers, every value, 80 passes (102,400 writes each); timer 1 read twice, 8 cycles apart, 256 times |
 | `dev-vdp.asm` | the video card at IO 8: 16 KB of VRAM written and read back, then 120 frames counted, which the script times |
-| `dev-sid.asm` | the sound card at IO 7: OSC3 moving, read 256 times; then a scale, C to C, to listen to |
+| `dev-sid.asm` | the sound card at IO 7: OSC3 moving, read 256 times; then a scale, C to C, 0.4 s a note with 0.1 s between, to listen to |
 | `dev-scope.asm` | for the scope (1.2 to 1.4): two writes to the 65C22 and nine reads, the 65C22's, the video chip's and the sound chip's, each card read over a held 0 and a held 1, for ever |
 | `dev-memtest.asm` | the Memory Card's RAM with the DEV's switched to the bus (1.8): $2000-$7EFF written and read back, a pattern then inverted; POKEd in through BASIC at $1E00, as `load program` writes only the DEV's own RAM |
 

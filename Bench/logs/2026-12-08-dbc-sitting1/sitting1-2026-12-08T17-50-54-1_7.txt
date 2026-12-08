@@ -1,0 +1,16 @@
+Steps 1.7 only (--from, --to)
+Sitting 1: the Teensy, then the bus with real cards
+
+1.7. Sound card at IO 7: OSC3, and a scale by ear
+  Already on the Backplane (--fitted): Plug the VCS Output Board's ribbon into the DEV Board's J5, nothing in J4, no Backplane (the owner: the Backplane with its cards, or the Output Board, never both): its J7 shunts beside $9800 (IO 7) and $9C00 (IO 8), J6 on IRQB, JP1 cut. A VGA monitor on its video, an amplified speaker on its AUDIO jack.
+
+  Ready to listen? The scale, C to C, plays once, about 4 s, a few seconds after you say so.
+  Press Enter (any line) when done.
+  > ready
+
+  A scale, C to C, played once, each note clean.
+  Passed? y / n / s(kip), then a note:
+  > y all eight notes, C to C, each clean (the owner)
+  PASS   OSC3 moved 256 times in 256 reads; all eight notes, C to C, each clean (the owner); guard: 1 late batch(es), up to 1629 us, 1 slow second(s), 1,622 moved cycles
+
+Sitting 1, steps 1.7: 1 passed, 0 failed, 0 skipped

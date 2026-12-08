@@ -240,7 +240,7 @@ async function fitCard(instruction) {
   }
   await powerCycle(instruction)
 }
-const OUTPUT_BOARD_FIT = "Take the scope's probes off the Backplane's J7 and plug the VCS Output Board's ribbon into it: the Output Board's own J7 shunts beside $9800 (IO 7) and $9C00 (IO 8), J6 on IRQB, JP1 cut. A VGA monitor on its video, an amplified speaker on its AUDIO jack."
+const OUTPUT_BOARD_FIT = "Plug the VCS Output Board's ribbon into the DEV Board's J5, nothing in J4, no Backplane (the owner: the Backplane with its cards, or the Output Board, never both): its J7 shunts beside $9800 (IO 7) and $9C00 (IO 8), J6 on IRQB, JP1 cut. A VGA monitor on its video, an amplified speaker on its AUDIO jack."
 
 // The guarded release's guard (devboard_guard answers `guard`); null from any
 // other firmware, or devsim. After a reset the ports are opened again.
@@ -374,24 +374,28 @@ async function runProgram(name, { timeoutMs = 120000, onStarted } = {}) {
   await agent.must(`load program ${file}`)
   await ace.type('SYS 2060\r')
   const until = Date.now() + timeoutMs
-  let startedAt = null
+  let startedAt = null, startedWall = null
   for (;;) {
     if (onStarted && startedAt === null && labels.started !== undefined) {
       const s = await agent.command(`read ${labels.started} 1`)
-      if (s.bytes === 'A5') startedAt = (await agent.command('registers')).registers.cycles
+      if (s.bytes === 'A5') {
+        startedWall = Date.now()
+        startedAt = (await agent.command('registers')).registers.cycles
+      }
     }
     const d = await agent.command(`read ${labels.done} 1`)
     if (d.bytes === 'A5') break
     if (Date.now() > until) throw new Error(`${name} didn't finish in ${timeoutMs / 1000} s`)
-    await sleep(20)
+    await sleep(onStarted && startedAt !== null ? 2 : 20)
   }
+  const doneWall = Date.now()
   const doneAt = (await agent.command('registers')).registers.cycles
   const size = labels.done - labels.results + 1
   const r = await agent.command(`read ${labels.results} ${size}`)
   const bytes = Buffer.from(r.bytes, 'hex')
   const at = (label, n = 1) => (n === 2 ? bytes.readUInt16LE(labels[label] - labels.results) : bytes[labels[label] - labels.results])
   const atOffset = (label, i) => bytes[labels[label] - labels.results + i]
-  return { at, atOffset, startedAt, doneAt }
+  return { at, atOffset, startedAt, doneAt, startedWall, doneWall }
 }
 
 const rom = existsSync(biosFile) ? readFileSync(biosFile) : null
@@ -566,18 +570,23 @@ async function sitting1() {
     if (!(await basicReady())) throw new Error('BASIC is not at its prompt')
     const p = await runProgram('dev-vdp', { timeoutMs: 120000, onStarted: true })
     const misses = p.at('misses', 2)
-    const hz = p.startedAt !== null ? 120 / ((p.doneAt - p.startedAt) / 1e6) : NaN
+    // 120 frames timed by this Mac's clock (to a few ms in 2 s): the 6502's own count of cycles leaves out the
+    // periods its accesses were moved by (2026-12-08: 71.4 by that count, with 357,000 moved), so it is beside it
+    const hz = p.startedWall !== null ? 120 / ((p.doneWall - p.startedWall) / 1000) : NaN
+    const byCycles = p.startedAt !== null ? 120 / ((p.doneAt - p.startedAt) / 1e6) : NaN
     await agent.must('reset')
     await sleep(3000)
     const ok = misses === 0 && ((hz > 58 && hz < 62) || (hz > 48.5 && hz < 51.5))
     const picture = ok ? await ask('The BIOS screen is back after the reset, clean.', 'a person looking at the screen') : null
-    return { status: ok && picture?.status !== 'fail' ? 'pass' : 'fail', detail: `16 KB of VRAM, ${misses} bytes wrong; ${hz.toFixed(2)} frames a second${picture ? '; ' + picture.detail : ''}` }
+    return { status: ok && picture?.status !== 'fail' ? 'pass' : 'fail', detail: `16 KB of VRAM, ${misses} bytes wrong; ${hz.toFixed(2)} frames a second (by the 6502's cycles ${byCycles.toFixed(2)})${picture ? '; ' + picture.detail : ''}` }
   })
   await step('1.7', 'Sound card at IO 7: OSC3, and a scale by ear', async () => {
     // The Output Board was fitted at 1.6, unless this sitting starts here.
     if (!OUTPUT_BOARD) await fitCard('Fit the Sound Card at IO 7, with an amplified speaker on its AUDIO jack.')
     else if (FROM === '1.7') await fitCard(OUTPUT_BOARD_FIT)
     if (!(await basicReady())) throw new Error('BASIC is not at its prompt')
+    // The scale plays once, about 2 s, a few seconds after this: only once the person is listening.
+    await doThen('Ready to listen? The scale, C to C, plays once, about 4 s, a few seconds after you say so.')
     const p = await runProgram('dev-sid', { timeoutMs: 60000 })
     const changes = p.at('changes', 2)
     const heard = await ask('A scale, C to C, played once, each note clean.', 'a person listening')
@@ -706,7 +715,7 @@ async function sitting1() {
     return { status: ok && scopeSaid.status !== 'fail' ? 'pass' : 'fail', detail: notes.join(', ') + (scopeSaid.detail ? '; ' + scopeSaid.detail : '') }
   })
   await step('1.11', `All the cards on the Backplane, the BIOS at its prompt, for ${MINUTES} minutes`, async () => {
-    await fitCard(`Fit every card: GPIO, ${OUTPUT_BOARD ? 'the VCS Output Board' : 'VGA, Sound'} and Memory.`)
+    await fitCard(OUTPUT_BOARD ? OUTPUT_BOARD_FIT : 'Fit every card: GPIO, VGA, Sound and Memory.')
     const until = Date.now() + MINUTES * 60000
     let rounds = 0, bad = 0
     while (Date.now() < until) {

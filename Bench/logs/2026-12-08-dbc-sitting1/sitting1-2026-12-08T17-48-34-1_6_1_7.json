@@ -1,0 +1,26 @@
+{
+  "sitting": 1,
+  "devsim": false,
+  "from": "1.6",
+  "to": "1.7",
+  "clean": false,
+  "steps": [
+    {
+      "id": "1.6",
+      "title": "Video card at IO 8: VRAM written and read back, the frame rate",
+      "status": "pass",
+      "detail": "16 KB of VRAM, 0 bytes wrong; 58.14 frames a second (by the 6502's cycles 70.26); the BIOS screen back on the monitor, clean (the owner); guard: 6 late batch(es), up to 1589 us, 5 slow second(s), 506,884 moved cycles"
+    },
+    {
+      "id": "1.7",
+      "title": "Sound card at IO 7: OSC3, and a scale by ear",
+      "status": "fail",
+      "detail": "OSC3 moved 256 times in 256 reads; note, click, note, click: every other note skipped, a click in its place (the owner); guard: 1 late batch(es), up to 1633 us, 1 slow second(s), 1,517 moved cycles"
+    }
+  ],
+  "counts": {
+    "pass": 1,
+    "fail": 1,
+    "skip": 0
+  }
+}

@@ -1,6 +1,6 @@
 ; The sound card at IO 7 (sitting 1): voice 3's oscillator run as noise and
 ; read back 256 times through OSC3 (the changes counted), then a scale on voice
-; 1 to listen to: C to C, a quarter second a note. Results in `results`;
+; 1 to listen to: C to C, 0.4 s a note and 0.1 s between. Results in `results`;
 ; `done` is $A5 at the end.
 .setcpu "65C02"
 .include "machine.inc"
@@ -59,9 +59,12 @@ noteLoop:
   sta V1_FREQ + 1
   lda #$11                   ; triangle, gate on
   sta V1_CTRL
-  jsr quarter
+  lda #4                     ; the note, 0.4 s
+  jsr tenths
   lda #$10                   ; gate off
   sta V1_CTRL
+  lda #1                     ; 0.1 s of silence, so the envelope releases before the next note's attack: gated
+  jsr tenths                 ; off and on again 25 us apart, every other note was a click on the ARMSID (2026-12-08)
   inx
   inx
   cpx #(notesEnd - notes)
@@ -73,10 +76,12 @@ noteLoop:
   cli
   rts
 
-; About a quarter of a second at 1 MHz: 49 x 256 x 20 cycles.
-quarter:
+; A tenths of a second at 1 MHz: A x 20 x 256 x 19 cycles, near enough.
+tenths:
   phx
-  lda #49
+  sta tens
+@tenth:
+  lda #20
   sta count
 @outer:
   ldy #0
@@ -92,6 +97,8 @@ quarter:
   bne @inner
   dec count
   bne @outer
+  dec tens
+  bne @tenth
   plx
   rts
 
@@ -105,5 +112,6 @@ results:
 changes: .word 0             ; times OSC3 had moved since the last read
 last:    .byte 0
 count:   .byte 0
+tens:    .byte 0
 done:    .byte 0
 results_end:

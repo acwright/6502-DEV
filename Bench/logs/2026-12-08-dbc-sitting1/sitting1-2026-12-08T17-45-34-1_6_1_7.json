@@ -1,0 +1,26 @@
+{
+  "sitting": 1,
+  "devsim": false,
+  "from": "1.6",
+  "to": "1.7",
+  "clean": false,
+  "steps": [
+    {
+      "id": "1.6",
+      "title": "Video card at IO 8: VRAM written and read back, the frame rate",
+      "status": "fail",
+      "detail": "16 KB of VRAM, 0 bytes wrong; 71.40 frames a second; guard: 6 late batch(es), up to 1611 us, 4 slow second(s), 357,184 moved cycles"
+    },
+    {
+      "id": "1.7",
+      "title": "Sound card at IO 7: OSC3, and a scale by ear",
+      "status": "fail",
+      "detail": "OSC3 moved 255 times in 256 reads; four notes heard, not the full scale of eight; guard: 1 late batch(es), up to 1732 us, 2 slow second(s), 3,274 moved cycles"
+    }
+  ],
+  "counts": {
+    "pass": 0,
+    "fail": 2,
+    "skip": 0
+  }
+}

@@ -1,0 +1,15 @@
+Steps 1.6 to 1.7 only (--from, --to)
+Sitting 1: the Teensy, then the bus with real cards
+
+1.6. Video card at IO 8: VRAM written and read back, the frame rate
+  Already on the Backplane (--fitted): Plug the VCS Output Board's ribbon into the DEV Board's J5, nothing in J4, no Backplane (the owner: the Backplane with its cards, or the Output Board, never both): its J7 shunts beside $9800 (IO 7) and $9C00 (IO 8), J6 on IRQB, JP1 cut. A VGA monitor on its video, an amplified speaker on its AUDIO jack.
+  FAIL   16 KB of VRAM, 0 bytes wrong; 71.40 frames a second; guard: 6 late batch(es), up to 1611 us, 4 slow second(s), 357,184 moved cycles
+
+1.7. Sound card at IO 7: OSC3, and a scale by ear
+
+  A scale, C to C, played once, each note clean.
+  Passed? y / n / s(kip), then a note:
+  > n four notes heard, not the full scale of eight
+  FAIL   OSC3 moved 255 times in 256 reads; four notes heard, not the full scale of eight; guard: 1 late batch(es), up to 1732 us, 2 slow second(s), 3,274 moved cycles
+
+Sitting 1, steps 1.6-1.7: 0 passed, 2 failed, 0 skipped

@@ -110,3 +110,22 @@ These captures can't tell that from a disturbance on the lines themselves, and w
 65C22's timer counted right (1 or 2 pairs in 256 off). **So the scope does not confirm an extra PHI2 edge, and the
 electrical explanation is withdrawn.** What stands, measured, with no mechanism named: on the Backplane path this
 afternoon, without the probes, one extra count per bus access; in J4, none.
+
+## 1.8, then the VCS Output Board on J5 (1.6, 1.7)
+
+- **1.8 (17:45), the Memory Card in J4:** passes. ROM off, the reset vector read $B32C, BIOS 1.8's own (checked
+  against its image), so the boot came from the card's EEPROM.
+- **The Output Board's ribbon on the DEV Board's J5,** nothing in J4, no Backplane. The owner: the BIOS on the VGA
+  monitor and its startup beep at power-on.
+- **1.6 (17:50):** fail, but the tool's: 16 KB of VRAM right, and "71.40 frames a second" timed by the 6502's own
+  cycle count, which leaves out the periods its accesses were moved by (357,184 in the step, mostly in the status
+  polling loop). Its screen question was never asked. Fixed: timed by this Mac's clock, the 6502's count beside it.
+- **1.7 (17:51):** fail, the procedure's: 1.6 failed without a question, so 1.7 began at once and the scale played
+  before the owner had been asked to listen; the owner heard four notes. Fixed: 1.7 waits for the listener.
+- **1.6 (17:55):** passes: 16 KB of VRAM right, 58.14 frames a second by the Mac's clock (70.26 by the 6502's count;
+  the clock's figure is good to a percent or two, from polling the agent), the BIOS screen back clean (the owner).
+- **1.7 (17:57):** fail, the program's: "note, click, note, click", every other note skipped (the owner). `dev-sid`
+  gated voice 1 off and on again 25 us apart between notes. Rule set first: with 0.1 s of silence after each
+  gate-off, all eight notes heard means that was the cause; notes still skipped means something else.
+- **1.7 (18:01):** passes: all eight notes, C to C, each clean (the owner), OSC3 moving on 256 reads of 256. So the
+  skipped notes were the program's re-gating.

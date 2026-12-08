@@ -1,0 +1,20 @@
+{
+  "sitting": 1,
+  "devsim": false,
+  "from": "1.7",
+  "to": "1.7",
+  "clean": true,
+  "steps": [
+    {
+      "id": "1.7",
+      "title": "Sound card at IO 7: OSC3, and a scale by ear",
+      "status": "pass",
+      "detail": "OSC3 moved 256 times in 256 reads; all eight notes, C to C, each clean (the owner); guard: 1 late batch(es), up to 1629 us, 1 slow second(s), 1,622 moved cycles"
+    }
+  ],
+  "counts": {
+    "pass": 1,
+    "fail": 0,
+    "skip": 0
+  }
+}
