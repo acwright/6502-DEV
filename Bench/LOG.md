@@ -20,7 +20,7 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
   - `prove` ×1: clean
   - `soak-klaus` ×2: clean, clean
   - `soak-bios` ×3: clean, clean, clean
-  - `soak-storage` ×2: fail, fail
+  - `soak-storage` ×3: fail, fail, clean
 - **Log:** [`logs/2026-12-07-dbc-core/`](logs/2026-12-07-dbc-core/)
 - **Conclusion:** (to be written)
 
