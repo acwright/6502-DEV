@@ -10,7 +10,7 @@
 //      Card's 65C22, the video card, the sound card, the COB Memory Card; RDY;
 //      slow clocks; all of them for --minutes (60)
 //   2  Ethernet: the CPU with the cable out, in, and flooded; 100,000 commands,
-//      each checked (--commands), then a command a second for --hours (24),
+//      each checked (--commands), then a command a second for --hours (0.1),
 //      with the page open in two browsers; 6502.local
 //   3  the bench test on the release build: the keyboard and joystick, a file
 //      kept across a power-off, the time kept across one, all 512 KB of the RAM
@@ -85,7 +85,7 @@ const biosFile = join(emulator, 'src/renderer/public/roms/BIOS.bin')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const MINUTES = Number(option('--minutes', DEVSIM ? '1' : '60'))
 const COMMANDS = Number(option('--commands', DEVSIM ? '2000' : '100000'))
-const HOURS = Number(option('--hours', DEVSIM ? '0.01' : '24'))
+const HOURS = Number(option('--hours', DEVSIM ? '0.01' : '0.1'))   // a few minutes: no day's soak (the owner, 2026-12-08)
 const FITTED = flag('--fitted')
 const ANSWERS = option('--answers')
 const SAY = flag('--say')

@@ -63,7 +63,7 @@ node bench/sitting.mjs 1 --session dbc-sitting1 --from 1.5 --fitted --scope 192.
 ## Sitting 2: Ethernet, and the page
 
 The Ethernet cable in, the cards from sitting 1 fitted. The script asks for the cable to be pulled and put back.
-`--commands` (100,000) and `--hours` (24) set the two stability checks; the page is open in two headless browsers
+`--commands` (100,000) and `--hours` (0.1: a few minutes; there is no day's soak) set the two stability checks; the page is open in two headless browsers
 throughout. `--address` is the board's address: `6502.local` unless given.
 
 ## Sitting 3: the bench test
