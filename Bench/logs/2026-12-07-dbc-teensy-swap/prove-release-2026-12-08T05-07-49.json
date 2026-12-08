@@ -1,0 +1,30 @@
+{
+  "clean": true,
+  "steps": [
+    {
+      "name": "hang loop",
+      "ok": true,
+      "detail": "back in 3.3 s, watchdog, safe mode; warning in a batch (the PIT), 16 us into it at PC 0x278 (LR 0x151), cycle counter 3188774486, 5315 ms after boot 1"
+    },
+    {
+      "name": "started again after hang loop",
+      "ok": true,
+      "detail": "normal mode, running true"
+    },
+    {
+      "name": "hang isr",
+      "ok": true,
+      "detail": "back in 3.4 s, watchdog, safe mode; warning in a batch (the PIT), 499998 us into it at PC 0xefa (LR 0xffffffe9), cycle counter 1518545194, 8353 ms after boot 3"
+    },
+    {
+      "name": "started again after hang isr",
+      "ok": true,
+      "detail": "normal mode, running true"
+    },
+    {
+      "name": "upload onto a hung board",
+      "ok": true,
+      "detail": "took 11.9 s with no hand on the board; normal mode, reason power"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+05:08:35 soak of the guarded release: 10 min, storage
+05:18:36 the console port read 1621 characters; the last: "\r\nSOAK 5450\r\nSOAK 5500\r\nSOAK 5550\r\nSOAK 5600\r\nSOAK 5650\r\nSOAK 5700\r\nSOAK 5750\r\nSOAK 5800\r\nSOAK 5850\r\nSOAK 5900\r\nSOAK 5950\r\nSOAK 6000\r\nSOAK 6050\r\nSOAK 6100\r\nSOAK 6150\r\nSOAK 6200\r\nSOAK 6250\r\nSOAK 6300\r\n"
+05:18:36 soak done: CLEAN. 0 resets; 599 seconds counted; the BASIC loop at 6300; slow seconds 0; min rate 999688; longest loop() gap 234709 us; late batches 0; warnings 0

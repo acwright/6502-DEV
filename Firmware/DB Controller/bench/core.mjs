@@ -280,7 +280,9 @@ function describeWarning(w) {
 }
 
 // The storage soak's BASIC program, typed after each start (its file, SOAKDAT, is the only one it writes).
-const STORAGE_PROGRAM = ['NEW', '10 C=0', '20 BSAVE 20480,512,"SOAKDAT"', '30 BLOAD 20480,"SOAKDAT"', '40 C=C+1',
+// POKE 774,2 first: with a video card fitted the BIOS prints to the screen only; this mirrors it to the
+// serial console (BIOS 1.8 and 2.2.0; harmless without one), so the soak can read the count.
+const STORAGE_PROGRAM = ['POKE 774,2', 'NEW', '10 C=0', '20 BSAVE 20480,512,"SOAKDAT"', '30 BLOAD 20480,"SOAKDAT"', '40 C=C+1',
   '50 IF C-INT(C/50)*50=0 THEN PRINT "SOAK";C', '60 GOTO 20', 'RUN']
 
 async function startWorkload(workload) {

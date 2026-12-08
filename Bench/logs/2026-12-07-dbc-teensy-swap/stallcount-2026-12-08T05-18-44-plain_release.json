@@ -1,0 +1,4 @@
+{
+  "clean": true,
+  "result": "The release with the fixes (devboard, as in dbc-stall-psram): 30 selftests in 30 s and 60 in 60 s, none slower, none over 100%, no long pass. (On the DEV’s own Teensy, with its PSRAM: 7-8 of 30.)"
+}

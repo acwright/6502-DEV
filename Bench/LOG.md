@@ -7,6 +7,21 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 
 ---
 
+## 2026-12-07 · DB Controller: the loose Teensy in the DEV Board (Q12)
+<!-- bench session: logs/2026-12-07-dbc-teensy-swap/ -->
+
+- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy replaced by the loose Teensy 4.1 (no PSRAM, no Ethernet, USB host or battery headers: only its edge pins); the SD card DBCONTROL; the Backplane Rev 1.0 (6502-COB), with the GPIO Card, the VCS Output Board and the Memory Card as sitting 1 left them
+- **Supply:** USB from the Mac
+- **Clock:** 1 MHz
+- **ROM:** BIOS 1.8 from the SD card
+- **Program:** `prove-release`, `soak-release-storage`, `stallcount`
+- **Result**, run by run in order:
+  - `prove-release` ×1: clean
+  - `soak-release-storage` ×1: clean
+  - `stallcount` ×2: clean (guarded-release), clean (plain-release)
+- **Log:** [`logs/2026-12-07-dbc-teensy-swap/`](logs/2026-12-07-dbc-teensy-swap/)
+- **Conclusion:** (to be written)
+
 ## 2026-12-07 · DB Controller: the hang fixed, and the stall traced to the PSRAM chip (Q12)
 <!-- bench session: logs/2026-12-07-dbc-stall-psram/ -->
 

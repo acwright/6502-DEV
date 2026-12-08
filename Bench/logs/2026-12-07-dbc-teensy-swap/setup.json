@@ -1,0 +1,22 @@
+{
+  "title": "DB Controller: the loose Teensy in the DEV Board (Q12)",
+  "machine": "DEV",
+  "boards": [
+    {
+      "board": "DEV Board",
+      "rev": "1.0",
+      "repo": "DEV",
+      "note": "its own Teensy replaced by the loose Teensy 4.1 (no PSRAM, no Ethernet, USB host or battery headers: only its edge pins); the SD card DBCONTROL"
+    },
+    {
+      "board": "Backplane",
+      "rev": "1.0",
+      "repo": "COB",
+      "note": "with the GPIO Card, the VCS Output Board and the Memory Card as sitting 1 left them"
+    }
+  ],
+  "supply": "USB from the Mac",
+  "clock": "1 MHz",
+  "rom": "BIOS 1.8 from the SD card",
+  "conclusion": "The stall and the guarded release\u2019s death stay with the DEV\u2019s own Teensy: the loose Teensy (no PSRAM) in the same DEV Board, with the same cards, SD card and firmware, never stalled (0 of 120 selftests), passed the guarded release\u2019s recovery proof, and soaked clean for 10 minutes with the real cards."
+}
