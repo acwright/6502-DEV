@@ -32,22 +32,66 @@ static const uint16_t KLAUS_SUCCESS[2] = { 0x3469, 0x24F1 };
 static const uint32_t KLAUS_CYCLES[2] = { 96561324u, 66909164u };
 static const uint16_t KLAUS_CASE[2] = { 0x0200, 0x0202 };
 
+// The late-batch recorder: a batch that starts more than CORE_LATE_CLOCKS after
+// the time the last one asked for keeps the code it interrupted (its PC, LR and
+// xPSR, from the exception frame), so a hold-off names what loop() was doing,
+// and how long the last batch's PIT writes and barrier took, in case it was
+// the timer that was set late. The batches write the ring; loop() reads it.
+volatile CoreLate coreLate[CORE_LATES];
+volatile uint32_t coreLateCount = 0;
+volatile uint32_t coreLongestBatch = 0, coreLongestBatchAt = 0;   // clocks, and the cycle counter when it ended
+volatile uint16_t coreLongestBatchPc = 0, coreLongestBatchAddr = 0;   // the 6502's PC and last bus address then
+static uint32_t lastWake = 0, lastProgClocks = 0;
+static bool lastWakeValid = false;
+
 // One batch, and the PIT set to wake the next at the time it asks for, as in
 // the release (src/main.cpp). The PIT counts 24 MHz: 25 CPU clocks a tick.
-FASTRUN static void batchInterrupt() {
-  guardBatchSince = ARM_DWT_CYCCNT | 1u;
+// Entered through batchVector() below, with the frame of what it interrupted.
+extern "C" FASTRUN void batchInterrupt(const uint32_t *frame) {
+  const uint32_t entered = ARM_DWT_CYCCNT;
+  guardBatchSince = entered | 1u;
   PIT_TFLG0 = 1;
   if (coreHangInBatch) {
     for (;;) __asm__ volatile("");   // `hang isr`: a batch that never ends
   }
+  const int32_t late = (int32_t)(entered - lastWake);
+  if (lastWakeValid && late > (int32_t)CORE_LATE_CLOCKS) {
+    volatile CoreLate &l = coreLate[coreLateCount % CORE_LATES];
+    l.clocks = (uint32_t)late;
+    l.pc = frame[6];
+    l.lr = frame[5];
+    l.xpsr = frame[7];
+    l.cyccnt = entered;
+    l.progClocks = lastProgClocks;
+    coreLateCount = coreLateCount + 1;
+  }
   const uint32_t wake = runner.batch();
-  const int32_t clocks = (int32_t)(wake - ARM_DWT_CYCCNT);
+  const uint32_t ended = ARM_DWT_CYCCNT;
+  if (ended - entered > coreLongestBatch) {
+    coreLongestBatch = ended - entered;
+    coreLongestBatchAt = ended;
+    coreLongestBatchPc = machine.cpu.pc;
+    coreLongestBatchAddr = machine.pins.addr;
+  }
+  const int32_t clocks = (int32_t)(wake - ended);
   const uint32_t ticks = clocks > 50 ? (uint32_t)clocks / 25u : 2u;
   PIT_TCTRL0 = 0;
   PIT_LDVAL0 = ticks - 1;
   PIT_TCTRL0 = PIT_TCTRL_TIE | PIT_TCTRL_TEN;
+  lastWake = clocks > 50 ? wake : ended + 50u;   // when the next batch is due (the PIT's least is 2 ticks)
+  lastWakeValid = true;
   guardBatchSince = 0;
   __asm__ volatile("dsb");
+  lastProgClocks = ARM_DWT_CYCCNT - ended;
+}
+
+extern "C" __attribute__((naked, section(".fastrun"))) void batchVector() {
+  __asm__ volatile(
+    "tst lr, #4\n"
+    "ite eq\n"
+    "mrseq r0, msp\n"
+    "mrsne r0, psp\n"
+    "b batchInterrupt\n");
 }
 
 static bool engineOn = false;
@@ -364,6 +408,7 @@ bool coreType(const char *text) {
 
 static uint32_t anomalyNext = 0;
 static uint32_t warningsSeen = 0;
+static uint32_t latesSeen = 0;
 static uint32_t lastServiceUs = 0;   // the stand-ins' loop() side, this pass: a gap it explains isn't the stall
 uint32_t coreServiceMaxUs = 0;
 
@@ -384,6 +429,7 @@ void coreClearStats() {
   anomalyNext = 0;
   runner.clearWorst();
   coreServiceMaxUs = 0;
+  coreLongestBatch = 0;
   warningsSeen = 0;   // guardClear() zeroes the boot's warnings too
   disturbed = true;
 }
@@ -443,6 +489,14 @@ static void serviceChecks(uint32_t now) {
     batchesCheckedAt = millis();
   }
 
+  // Batches that started late: each an anomaly, its value the lateness in us and
+  // extra the PC of the code it interrupted (`lates` lists them whole).
+  while (latesSeen != coreLateCount) {
+    const volatile CoreLate &l = coreLate[latesSeen % CORE_LATES];
+    coreAnomaly("late", l.clocks / (BUS_CPU_HZ / 1000000u), l.pc);
+    latesSeen++;
+  }
+
   // A watchdog warning this boot: the code it found, as an anomaly.
   const GuardState &g = guard();
   if (g.warningsThisBoot != warningsSeen) {
@@ -481,7 +535,7 @@ void setup() {
   PIT_MCR = 0;
   PIT_TCTRL0 = 0;
   PIT_TFLG0 = 1;
-  attachInterruptVector(IRQ_PIT, batchInterrupt);
+  attachInterruptVector(IRQ_PIT, batchVector);
   NVIC_SET_PRIORITY(IRQ_PIT, 16);
 
   coreAnomaly("boot", guard().srsr, guard().boots);
@@ -492,6 +546,7 @@ void setup() {
 void loop() {
   guardFeed();
   const uint32_t now = ARM_DWT_CYCCNT;
+  serviceChecks(now);   // first: the gap it measures is the last pass, whose service time lastServiceUs still holds
 #if defined(DBC_CORE_CARDS)
   if (rungStarted) {
     const uint32_t from = ARM_DWT_CYCCNT;
@@ -511,7 +566,6 @@ void loop() {
 #elif defined(DBC_CORE_SD)
   if (coreSdPolling()) (void)hal_sd_present();   // every pass, as the release's Machine::service() asks; the card itself every 500 ms
 #endif
-  serviceChecks(now);
   serviceWorkload();
   serviceSecond(now);
   agentPoll();

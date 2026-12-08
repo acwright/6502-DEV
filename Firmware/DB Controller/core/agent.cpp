@@ -4,6 +4,7 @@
 //
 //   info                    everything below, at once: the guard, the runner, the figures
 //   anomalies               the last 32 things a soak should hear about, oldest first
+//   lates                   the last 16 batches that started late: by how much, and the code each interrupted
 //   clear                   the figures, the anomalies, the guard's counts and the crash record forgotten
 //   start [klaus|bios|idle] the workload from the beginning (default klaus); leaves safe mode
 //   stop                    the same as start idle
@@ -212,6 +213,9 @@ static void info() {
       (unsigned long)stats.seconds, (unsigned long)stats.slowSeconds, (unsigned long)stats.lastRate,
       (unsigned long)(stats.minRate == UINT32_MAX ? 0 : stats.minRate), (unsigned long)stats.lastBusyPermille,
       (unsigned long)stats.maxBusyPermille);
+  add("\"lates\":%lu,\"longestBatchUs\":%lu,\"longestBatchAt\":%lu,\"longestBatchPc6502\":%u,\"longestBatchAddr\":%u,",
+      (unsigned long)coreLateCount, (unsigned long)(coreLongestBatch / (BUS_CPU_HZ / 1000000u)), (unsigned long)coreLongestBatchAt,
+      (unsigned)coreLongestBatchPc, (unsigned)coreLongestBatchAddr);
   add("\"maxGapUs\":%lu,\"maxGapAtCyccnt\":%lu,\"maxGapAtMs\":%lu,\"noBatch\":%lu,\"anomalies\":%lu,\"dropped\":%lu,",
       (unsigned long)stats.maxGapUs, (unsigned long)stats.maxGapAtCyccnt, (unsigned long)stats.maxGapAtMs,
       (unsigned long)stats.noBatch, (unsigned long)stats.anomalyCount, (unsigned long)dropped);
@@ -269,6 +273,17 @@ static void execute(char *line) {
     info();
   } else if (!strcasecmp(verb, "anomalies")) {
     listAnomalies();
+  } else if (!strcasecmp(verb, "lates")) {
+    add("{\"ok\":true,\"count\":%lu,\"lates\":[", (unsigned long)coreLateCount);
+    const uint32_t total = coreLateCount, n = total < CORE_LATES ? total : CORE_LATES;
+    for (uint32_t i = 0; i < n; i++) {
+      const volatile CoreLate &l = coreLate[(total - n + i) % CORE_LATES];
+      add("%s{\"us\":%lu,\"pc\":%lu,\"lr\":%lu,\"exc\":%lu,\"cyccnt\":%lu,\"progClocks\":%lu}", i ? "," : "",
+          (unsigned long)(l.clocks / (BUS_CPU_HZ / 1000000u)), (unsigned long)l.pc, (unsigned long)l.lr,
+          (unsigned long)(l.xpsr & 0x1FF), (unsigned long)l.cyccnt, (unsigned long)l.progClocks);
+    }
+    add("]}");
+    send();
   } else if (!strcasecmp(verb, "clear")) {
     coreClearStats();
     guardClear();
@@ -376,7 +391,7 @@ static void execute(char *line) {
     send();
 #endif
   } else if (!strcasecmp(verb, "help")) {
-    add("{\"ok\":true,\"commands\":\"info anomalies clear start stop freq regs peek bootloader reboot hang help"
+    add("{\"ok\":true,\"commands\":\"info anomalies lates clear start stop freq regs peek bootloader reboot hang help"
 #if defined(DBC_CORE_CARDS)
         " console type"
 #elif defined(DBC_CORE_SD)
