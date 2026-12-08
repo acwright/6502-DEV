@@ -125,7 +125,7 @@ class StorageCard: public IO {
 
     uint8_t read(uint16_t address) override;
     void    write(uint16_t address, uint8_t value) override;
-    uint8_t tick(uint32_t cpuFrequency) override { return 0x00; }
+    uint8_t tick(uint32_t) override { return 0x00; }
     void    reset() override;
 };
 
