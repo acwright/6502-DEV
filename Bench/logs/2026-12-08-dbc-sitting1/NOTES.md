@@ -1,0 +1,45 @@
+# Sitting 1, 2026-12-08: notes on the runs
+
+What each run's own result doesn't say. The runs are in `runs.jsonl`, in order.
+
+## The bench as it was
+
+Only the GPIO Card was on the Backplane all day until the Output Board step. The brief for the day, and the setups of
+the sessions after sitting 1 stopped on 2026-12-07, said the VCS Output Board and the Memory Card were fitted too;
+they never were (the owner, 2026-12-08). `setup.json` here was corrected at 15:35, and the five earlier sessions'
+setups and `LOG.md` entries with it.
+
+## Run by run
+
+- **1.1 (15:05, 15:06):** each fails on selftest's 75% CPU line alone (75.6%). The second's "PHI2 34 clocks off" was
+  the poll's own lateness: `phi2phase` (15:06) read it 20 times, 6 to 26, none over 30.
+- **1.2 and 1.3 (15:20):** the first `dev-scope` read each card over a bus already at the level the card would drive,
+  so no read could show an edge; superseded by 15:25 (note in its record).
+- **1.2 and 1.3 (15:25):** the result. 1.3 fails on the video and sound chips not answering: they weren't fitted.
+- **heldread (15:27):** its own verdict was wrong (note in its record). With HW_PRESENT $3F it showed the two chips
+  absent, which they were.
+- **1.5 (15:35, 15:37):** fail, 260 and 279 of 102,400 reads wrong, on the guarded release.
+- **viacatch (15:41 to 15:56), nine runs:** each "fail" is a miss caught, as the program is meant to (clean would be no
+  miss). The first miss, run by run: DDRA written $02, $58, $08, $38, $11, $11, $38, $65 and $74, all DDRA, eight in
+  the first pass and one in the second. The scope's capture missed the failing read in the first eight: a timeout
+  trigger and a pulse-width trigger never fired, an arming in a second connection never triggered, and arming took
+  longer than the program's first silence (the tool's faults, fixed in `scope.py`'s `start-catch`). The ninth
+  (15:56) caught it: the failing read, the last cycle before the marker's two reads, had its address out 249 ns after
+  PHI2 fell and 251 ns before it rose, A14 and RWB still while PHI2 was high, the idle back 265 ns after the fall, and
+  D0 right (0 for $74): on the four lines probed, the 65C22 was asked properly. The wrong bits were among D1 to D7,
+  not probed. All 1,167 cycles before it had their address set up 81 ns or more before PHI2 rose.
+- **1.2 (15:52):** a check that the probes and the trigger still worked between viacatch runs. They did.
+- **1.10 (15:59:11):** the scope answered "measure error!" at 1 kHz, which crashed the step and left the clock at 1
+  kHz (put back to 1 MHz by hand at once). Fixed: a failed reading is no reading, and the step always puts 1 MHz back.
+  The second run (15:59:55) is the result: the 6502 kept time at every speed; the scope read PHI2 right at 100 kHz,
+  10 kHz and 100 Hz and gave no reading at the other four.
+- **1.4 (16:00):** passes. The Teensy-side capture of D0 at each turn-round was dropped (the owner: not worth a probe
+  held by hand); RESB was captured on CH3 against PHI2 (note in its record on the plug-in burst and PHI2's alias).
+- **1.9 (16:03):** its one scope reading while RDY was held came back 0 Hz. With RDY free, the scope read 1 MHz
+  three times out of three, so the rule was set first: three readings while held, two of 1 MHz to count as running.
+  The rerun (16:06) read 1.0000 MHz three times: 1.9 passes. The first run's fail was the reading.
+
+## Not yet run
+
+1.5's firmware A/B (the plain release against the guarded one): started at 16:11, stopped at once, as the DEV was
+found unplugged (no Teensy on USB). Nothing was flashed or logged.

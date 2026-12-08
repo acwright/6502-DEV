@@ -1,0 +1,20 @@
+{
+  "sitting": 1,
+  "devsim": false,
+  "from": "1.9",
+  "to": "1.9",
+  "clean": false,
+  "steps": [
+    {
+      "id": "1.9",
+      "title": "RDY: pulled low by hand on an external read and an external write",
+      "status": "fail",
+      "detail": "the PC took 9 values in 2 s running, 1 in 5 s with RDY held, 8 in 2 s after; cycles counted 2,021,322, 4,134,269, 2,019,690; PHI2 0.0000 MHz on the scope while held; nothing for the person to see: the PC samples and the scope decide it; guard: 5 late batch(es), up to 71 us, 20 slow second(s), 3,395,908 moved cycles"
+    }
+  ],
+  "counts": {
+    "pass": 0,
+    "fail": 1,
+    "skip": 0
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "sitting": 1,
+  "devsim": false,
+  "from": "1.4",
+  "to": "1.4",
+  "clean": true,
+  "steps": [
+    {
+      "id": "1.4",
+      "title": "RWB and the data pins at each turn-round; set-up and hold; RESB low from power-on",
+      "status": "pass",
+      "detail": "writes: RWB low 101.8-271 ns (median 265.1) before PHI2 rose, high 289.4-295.5 ns (median 293.2) after it fell; the byte on D0 63.5-63.9 ns (median 63.6) after RWB fell, 701.1-707.3 ns (median 703.7) before PHI2 fell, held 3510.1-5298.9 ns (median 3511.2) after; the address held 272.2-299.9 ns (median 275.7) after PHI2 fell (the W65C02S: tAH and tDHW 10 ns, tADS 30 ns); power-on: at the window's start PHI2 0 V and RESB 0 V; PHI2 started at 5999.988 ms, RESB at most 1.28 V until it was released at 5999.996 ms (0 samples over 2 V before); guard: powered off and on, as asked",
+      "data": {
+        "address": {
+          "out": {
+            "n": 2588,
+            "min": 233.4,
+            "median": 258.9,
+            "max": 402.7
+          },
+          "setup": {
+            "n": 2588,
+            "min": 97.5,
+            "median": 241.3,
+            "max": 266.8
+          },
+          "hold": {
+            "n": 2588,
+            "min": 272.2,
+            "median": 275.7,
+            "max": 299.9
+          }
+        },
+        "writes": {
+          "n": 471,
+          "rwbSetup": {
+            "n": 471,
+            "min": 101.8,
+            "median": 265.1,
+            "max": 271
+          },
+          "rwbHold": {
+            "n": 471,
+            "min": 289.4,
+            "median": 293.2,
+            "max": 295.5
+          },
+          "dataSetup": {
+            "n": 236,
+            "min": 701.1,
+            "median": 703.7,
+            "max": 707.3
+          },
+          "dataAfterRwbLow": {
+            "n": 236,
+            "min": 63.5,
+            "median": 63.6,
+            "max": 63.9
+          },
+          "dataHold": {
+            "n": 471,
+            "min": 3510.1,
+            "median": 3511.2,
+            "max": 5298.9
+          },
+          "bits": {
+            "w55": [
+              1
+            ],
+            "wAA": [
+              0
+            ]
+          }
+        },
+        "poweron": {
+          "captured": true,
+          "sampleUs": 4,
+          "windowMs": 12000,
+          "startVolts": {
+            "phi2": 0,
+            "resb": 0
+          },
+          "phi2FirstEdgeMs": 5999.988,
+          "releaseMs": 5999.996,
+          "resbMaxBeforeRelease": 1.28,
+          "resbHighBeforeRelease": 0,
+          "resbFirstHighMs": null
+        }
+      }
+    }
+  ],
+  "counts": {
+    "pass": 1,
+    "fail": 0,
+    "skip": 0
+  }
+}

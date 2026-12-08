@@ -1,0 +1,4 @@
+scope armed: {"armed":"RUN","scopeErrors":"0,\"No error\""}
+caught: DDRA written $58 read back wrong, in pass 1
+scope: 0 external cycles in the 11.5 ms; the address out - ns after PHI2 fell, - ns before it rose; periods 999.6-1000.3 ns; 0 with a set-up under 60 ns or A14 or RWB moving while PHI2 was high
+the last external cycles before the bus went quiet (the failing read is the last):

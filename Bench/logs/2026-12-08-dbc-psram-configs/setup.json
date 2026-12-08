@@ -12,7 +12,7 @@
       "board": "Backplane",
       "rev": "1.0",
       "repo": "COB",
-      "note": "with the GPIO Card, the VCS Output Board and the Memory Card as sitting 1 left them"
+      "note": "with the GPIO Card alone, as sitting 1 left it (corrected 2026-12-08: the Output Board and the Memory Card, named here before, were never fitted)"
     }
   ],
   "supply": "USB from the Mac",

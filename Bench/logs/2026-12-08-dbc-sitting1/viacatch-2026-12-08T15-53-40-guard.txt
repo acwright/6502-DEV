@@ -1,0 +1,2 @@
+caught: DDRA written $38 read back wrong, in pass 1
+scope: A14 never fell in 60 s

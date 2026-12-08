@@ -1,0 +1,19 @@
+Steps 1.9 only (--from, --to)
+Sitting 1: the Teensy, then the bus with real cards
+
+1.9. RDY: pulled low by hand on an external read and an external write
+
+  Hold RDY low now (J7 pin 9 to GND, pin 1) and keep it there; the script samples for 5 s once you say so.
+  Press Enter (any line) when done.
+  > done
+
+  Let RDY go.
+  Press Enter (any line) when done.
+  > done
+
+  Hold RDY low (a wire to GND on the Backplane) while BASIC runs a loop writing and reading IO 7: the core waits, PHI2 does not stop; let go and it goes on.
+  Passed? y / n / s(kip), then a note:
+  > s nothing for the person to see: the PC samples and the scope decide it
+  FAIL   the PC took 9 values in 2 s running, 1 in 5 s with RDY held, 8 in 2 s after; cycles counted 2,021,322, 4,134,269, 2,019,690; PHI2 0.0000 MHz on the scope while held; nothing for the person to see: the PC samples and the scope decide it; guard: 5 late batch(es), up to 71 us, 20 slow second(s), 3,395,908 moved cycles
+
+Sitting 1, steps 1.9: 0 passed, 1 failed, 0 skipped

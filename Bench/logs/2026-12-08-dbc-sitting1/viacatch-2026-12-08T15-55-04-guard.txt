@@ -1,0 +1,17 @@
+caught: DDRA written $65 read back wrong, in pass 2
+scope: 968 external cycles in the 11.5 ms; the address out 223.9-408.9 ns after PHI2 fell, 91.7-276.8 ns before it rose; periods 999.6-1000.3 ns; 0 with a set-up under 60 ns or A14 or RWB moving while PHI2 was high
+the last external cycles in the window (the two marker reads at the end, if the miss came inside it; the failing read just before them):
+  {"atUs":11917.61,"write":false,"a14Out":247.1,"setup":253.3,"a14Back":263.9,"d0AtRise":1,"d0AtLatch":1,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11924.61,"write":true,"a14Out":227.6,"setup":272.7,"a14Back":290.3,"d0AtRise":1,"d0AtLatch":1,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11928.61,"write":false,"a14Out":251.8,"setup":248.5,"a14Back":264,"d0AtRise":1,"d0AtLatch":1,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11935.61,"write":true,"a14Out":227.6,"setup":272.6,"a14Back":290.2,"d0AtRise":1,"d0AtLatch":1,"periodNs":999.9,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11939.61,"write":false,"a14Out":248.4,"setup":251.8,"a14Back":266.3,"d0AtRise":1,"d0AtLatch":1,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11946.61,"write":true,"a14Out":229.2,"setup":271.1,"a14Back":291.6,"d0AtRise":1,"d0AtLatch":1,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11950.61,"write":false,"a14Out":254,"setup":246.2,"a14Back":264,"d0AtRise":1,"d0AtLatch":1,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11964.61,"write":true,"a14Out":342.9,"setup":157.5,"a14Back":291.7,"d0AtRise":0,"d0AtLatch":0,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11968.61,"write":false,"a14Out":250.8,"setup":249.5,"a14Back":267.6,"d0AtRise":0,"d0AtLatch":0,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11975.61,"write":true,"a14Out":229.2,"setup":271,"a14Back":286.8,"d0AtRise":0,"d0AtLatch":0,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11979.61,"write":false,"a14Out":248.4,"setup":251.8,"a14Back":266.2,"d0AtRise":0,"d0AtLatch":0,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11986.61,"write":true,"a14Out":226.2,"setup":274,"a14Back":288.1,"d0AtRise":0,"d0AtLatch":0,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11990.61,"write":false,"a14Out":253.8,"setup":246.4,"a14Back":266.2,"d0AtRise":0,"d0AtLatch":0,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11997.61,"write":true,"a14Out":227.7,"setup":272.5,"a14Back":289.6,"d0AtRise":0,"d0AtLatch":0,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}

@@ -1,0 +1,99 @@
+{
+  "clean": false,
+  "hit": true,
+  "reg": "DDRA",
+  "value": 2,
+  "scope": {
+    "captured": true,
+    "sampleNs": 4,
+    "externals": 5,
+    "setup": {
+      "n": 5,
+      "min": 136.4,
+      "median": 159.4,
+      "max": 269.3
+    },
+    "out": {
+      "n": 5,
+      "min": 231.1,
+      "median": 340.8,
+      "max": 363.7
+    },
+    "broke": [],
+    "brokeCount": 0,
+    "last": [
+      {
+        "atUs": 11289.729,
+        "write": false,
+        "a14Out": 251.9,
+        "setup": 248.3,
+        "a14Back": 268.7,
+        "d0AtRise": 0,
+        "d0AtLatch": 0,
+        "periodNs": 1000,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 11298.729,
+        "write": false,
+        "a14Out": 363.7,
+        "setup": 136.4,
+        "a14Back": 268.7,
+        "d0AtRise": 0,
+        "d0AtLatch": 0,
+        "periodNs": 1000,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 11560.727,
+        "write": true,
+        "a14Out": 359.2,
+        "setup": 141.5,
+        "a14Back": 290.2,
+        "d0AtRise": 0,
+        "d0AtLatch": 0,
+        "periodNs": 999.9,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 11570.726,
+        "write": true,
+        "a14Out": 340.8,
+        "setup": 159.4,
+        "a14Back": 290.1,
+        "d0AtRise": 0,
+        "d0AtLatch": 0,
+        "periodNs": 1000,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 11578.726,
+        "write": true,
+        "a14Out": 231.1,
+        "setup": 269.3,
+        "a14Back": 288,
+        "d0AtRise": 1,
+        "d0AtLatch": 1,
+        "periodNs": 999.9,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      }
+    ],
+    "periods": {
+      "n": 11999,
+      "min": 999.5,
+      "median": 1000,
+      "max": 1000.3
+    }
+  },
+  "save": "/Users/acwright/Desktop/6502-WORKING/archive/dev/sitting1-scope/2026-12-08T15-41-12-viacatch-guard.npz"
+}

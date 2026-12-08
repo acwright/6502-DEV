@@ -1,0 +1,40 @@
+{
+  "sitting": 1,
+  "devsim": false,
+  "from": "1.2",
+  "to": "1.2",
+  "clean": true,
+  "steps": [
+    {
+      "id": "1.2",
+      "title": "PHI2 on the scope at 1 MHz: the period, the high time, the spread",
+      "status": "pass",
+      "detail": "at J7, 11,999 periods at 4 ns a sample: 999.7-1000.3 ns (median 1000); high 499.1-499.9 ns (median 499.8); -4.48 to 9.25 V; guard: 16 late batch(es), up to 1720 us, 2 slow second(s), 152,841 moved cycles",
+      "data": {
+        "phi2": {
+          "periods": {
+            "n": 11999,
+            "min": 999.7,
+            "median": 1000,
+            "max": 1000.3
+          },
+          "high": {
+            "n": 12000,
+            "min": 499.1,
+            "median": 499.8,
+            "max": 499.9
+          },
+          "rises": 12000,
+          "falls": 12000,
+          "top": 9.25,
+          "bottom": -4.48
+        }
+      }
+    }
+  ],
+  "counts": {
+    "pass": 1,
+    "fail": 0,
+    "skip": 0
+  }
+}

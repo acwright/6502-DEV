@@ -1,0 +1,3 @@
+scope armed: {"armed":"RUN","when":"PGL","lower":"3.000000e-05","upper":"5.000000e-05","scopeErrors":"0,\"No error\""}
+caught: DDRA written $38 read back wrong, in pass 1
+scope: no marker (A14 high 30-50 us) in 60 s

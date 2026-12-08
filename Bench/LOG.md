@@ -10,24 +10,25 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 ## 2026-12-08 · DB Controller sitting 1, taken up again: the Teensy, then the bus with real cards
 <!-- bench session: logs/2026-12-08-dbc-sitting1/ -->
 
-- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, one 8 MB PSRAM chip on the larger (second) footprint; the guarded release (devboard_guard, build d36844df, 6502-DEV 710d6e2's firmware); the SD card DBCONTROL; coin cell BT1 out; the Backplane Rev 1.0 (6502-COB), on its ribbon from the DEV Board's J5; the scope's four probes on its J7; the GPIO Card Rev 1.0 (6502-COB), W65C22N, JP1 bridged as shipped; at IO 6 ($9400); the Output Board Rev 1.0 (6502-VCS), in place of the VGA Card and the Sound Card: pico9918 at IO 8 ($9C00), ARMSID at IO 7 ($9800), both socketed; the Memory Card Rev 1.0 (6502-COB), BIOS 1.8 on its EEPROM
-- **Parts:** GPIO Card W65C22N; VCS Output Board U1 pico9918, U2 ARMSID. The scope (DS1054Z) on Ethernet at 192.168.0.124, four 10x probes with their 15 cm ground clips on the Backplane's J7: CH1 PHI2 (pin 17), CH2 A14 (pin 10), CH3 RWB (pin 13), CH4 D0 (pin 37), grounds on pins 1 and 40
+- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, one 8 MB PSRAM chip on the larger (second) footprint; the guarded release (devboard_guard, build d36844df, 6502-DEV 710d6e2's firmware); the SD card DBCONTROL; coin cell BT1 out; the Backplane Rev 1.0 (6502-COB), on its ribbon from the DEV Board's J5; the scope's four probes on its J7. Only the GPIO Card on it: the Output Board and the Memory Card were never fitted after sitting 1 stopped at 1.5 on 2026-12-07 (the owner, 2026-12-08); the GPIO Card Rev 1.0 (6502-COB), W65C22N, JP1 bridged as shipped; at IO 6 ($9400)
+- **Parts:** GPIO Card W65C22N. The scope (DS1054Z) on Ethernet at 192.168.0.124, four 10x probes with their 15 cm ground clips on the Backplane's J7: CH1 PHI2 (pin 17), CH2 A14 (pin 10), CH3 RWB (pin 13), CH4 D0 (pin 37), grounds on pins 1 and 40
 - **Supply:** the Teensy's USB from the Mac
-- **Jumpers and switches:** VCS Output Board: J7 shunts at $9800 and $9C00, J6 on IRQB, JP1 cut. Every card stayed fitted through the sitting (--fitted): each step's card was tested with the others on the bus
+- **Jumpers and switches:** GPIO Card JP1 bridged as shipped, its J2 at IO 6. Cards are fitted as the steps ask, one at a time, with the power off
 - **Clock:** 1 MHz, then 500 kHz to 1 Hz
 - **ROM:** BIOS 1.8 (6502-BIOS v1.x) from the SD card's ROMs/BIOS.bin
-- **Program:** `sitting1`, `phi2phase`, `heldread`
+- **Program:** `sitting1`, `phi2phase`, `heldread`, `viacatch`
 - **Result**, run by run in order:
-  - `sitting1` ×4: fail (1.1), fail (1.1), fail (1.2-1.3), fail (1.2-1.3)
+  - `sitting1` ×12: fail (1.1), fail (1.1), fail (1.2-1.3), fail (1.2-1.3), fail (1.5), fail (1.5), clean (1.2), fail (1.10), fail (1.10), clean (1.4), fail (1.9), clean (1.9)
   - `phi2phase` ×1: clean
   - `heldread` ×1: fail (neither chip answers; the run's own verdict was wrong, see its txt)
+  - `viacatch` ×9: fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard)
 - **Log:** [`logs/2026-12-08-dbc-sitting1/`](logs/2026-12-08-dbc-sitting1/)
 - **Conclusion:** (to be written)
 
 ## 2026-12-08 · DB Controller and DB Emulator: PSRAM found however a Teensy 4.1 is sold with it
 <!-- bench session: logs/2026-12-08-dbc-psram-configs/ -->
 
-- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, one 8 MB PSRAM chip on the larger (second) footprint, the smaller pads empty; the SD card DBCONTROL; coin cell BT1 out; the Backplane Rev 1.0 (6502-COB), with the GPIO Card, the VCS Output Board and the Memory Card as sitting 1 left them
+- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, one 8 MB PSRAM chip on the larger (second) footprint, the smaller pads empty; the SD card DBCONTROL; coin cell BT1 out; the Backplane Rev 1.0 (6502-COB), with the GPIO Card alone, as sitting 1 left it (corrected 2026-12-08: the Output Board and the Memory Card, named here before, were never fitted)
 - **Supply:** USB from the Mac
 - **Clock:** 1 MHz
 - **ROM:** BIOS 1.8 from the SD card
@@ -43,7 +44,7 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 ## 2026-12-08 · DB Controller: the PSRAM fix on the DEV's own Teensy, the guarded release (Q12)
 <!-- bench session: logs/2026-12-08-dbc-psram-fix/ -->
 
-- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, PSRAM on the larger (second) footprint; the SD card DBCONTROL; coin cell BT1 out; the Backplane Rev 1.0 (6502-COB), with the GPIO Card, the VCS Output Board and the Memory Card as sitting 1 left them
+- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, PSRAM on the larger (second) footprint; the SD card DBCONTROL; coin cell BT1 out; the Backplane Rev 1.0 (6502-COB), with the GPIO Card alone, as sitting 1 left it (corrected 2026-12-08: the Output Board and the Memory Card, named here before, were never fitted)
 - **Supply:** USB from the Mac
 - **Clock:** 1 MHz
 - **ROM:** BIOS 1.8 from the SD card
@@ -53,12 +54,12 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
   - `ramcard` ×1: clean
   - `soak-release-storage` ×1: clean
 - **Log:** [`logs/2026-12-08-dbc-psram-fix/`](logs/2026-12-08-dbc-psram-fix/)
-- **Conclusion:** The fix (bcb096c) on the Teensy that stalled: the guarded release, which died within seconds of each start here before, passed its recovery proof (both hangs back in about 3 s, an upload onto a hung board in 12.4 s), read back all 512 KB of the RAM Card in PSRAM (RAMCARD OK), and soaked clean for 30 minutes with the real cards (1,798 s at 999,799 cycles or more, 19,050 BASIC rounds, no reset, warning or late batch). The first prove-release ran against the DB Emulator left on the board by mistake (prove doesn't upload); it is not a result.
+- **Conclusion:** The fix (bcb096c) on the Teensy that stalled: the guarded release, which died within seconds of each start here before, passed its recovery proof (both hangs back in about 3 s, an upload onto a hung board in 12.4 s), read back all 512 KB of the RAM Card in PSRAM (RAMCARD OK), and soaked clean for 30 minutes with the GPIO Card on the Backplane (1,798 s at 999,799 cycles or more, 19,050 BASIC rounds, no reset, warning or late batch). The first prove-release ran against the DB Emulator left on the board by mistake (prove doesn't upload); it is not a result.
 
 ## 2026-12-07 · DB Controller: the stall is the PSRAM remap's gap, not the chip (Q12)
 <!-- bench session: logs/2026-12-07-dbc-psram-code/ -->
 
-- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, PSRAM on the larger (second) footprint, left in place; the SD card DBCONTROL; coin cell BT1 out; the Backplane Rev 1.0 (6502-COB), with the GPIO Card, the VCS Output Board and the Memory Card as sitting 1 left them
+- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, PSRAM on the larger (second) footprint, left in place; the SD card DBCONTROL; coin cell BT1 out; the Backplane Rev 1.0 (6502-COB), with the GPIO Card alone, as sitting 1 left it (corrected 2026-12-08: the Output Board and the Memory Card, named here before, were never fitted)
 - **Supply:** USB from the Mac
 - **Clock:** 1 MHz
 - **ROM:** BIOS 1.8 from the SD card
@@ -72,7 +73,7 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 ## 2026-12-07 · DB Controller: the loose Teensy in the DEV Board (Q12)
 <!-- bench session: logs/2026-12-07-dbc-teensy-swap/ -->
 
-- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy replaced by the loose Teensy 4.1 (no PSRAM, no Ethernet, USB host or battery headers: only its edge pins); the SD card DBCONTROL; the Backplane Rev 1.0 (6502-COB), with the GPIO Card, the VCS Output Board and the Memory Card as sitting 1 left them
+- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy replaced by the loose Teensy 4.1 (no PSRAM, no Ethernet, USB host or battery headers: only its edge pins); the SD card DBCONTROL; the Backplane Rev 1.0 (6502-COB), with the GPIO Card alone, as sitting 1 left it (corrected 2026-12-08: the Output Board and the Memory Card, named here before, were never fitted)
 - **Supply:** USB from the Mac
 - **Clock:** 1 MHz
 - **ROM:** BIOS 1.8 from the SD card
@@ -82,12 +83,12 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
   - `soak-release-storage` ×1: clean
   - `stallcount` ×2: clean (guarded-release), clean (plain-release)
 - **Log:** [`logs/2026-12-07-dbc-teensy-swap/`](logs/2026-12-07-dbc-teensy-swap/)
-- **Conclusion:** The stall and the guarded release’s death stay with the DEV’s own Teensy: the loose Teensy (no PSRAM) in the same DEV Board, with the same cards, SD card and firmware, never stalled (0 of 120 selftests), passed the guarded release’s recovery proof, and soaked clean for 10 minutes with the real cards.
+- **Conclusion:** The stall and the guarded release’s death stay with the DEV’s own Teensy: the loose Teensy (no PSRAM) in the same DEV Board, with the same cards, SD card and firmware, never stalled (0 of 120 selftests), passed the guarded release’s recovery proof, and soaked clean for 10 minutes with the GPIO Card on the Backplane.
 
 ## 2026-12-07 · DB Controller: the hang fixed, and the stall traced to the PSRAM chip (Q12)
 <!-- bench session: logs/2026-12-07-dbc-stall-psram/ -->
 
-- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, PSRAM on the larger (second) footprint; the SD card DBCONTROL; coin cell BT1 out for these runs; the Backplane Rev 1.0 (6502-COB), with the GPIO Card, the VCS Output Board and the Memory Card as sitting 1 left them
+- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, PSRAM on the larger (second) footprint; the SD card DBCONTROL; coin cell BT1 out for these runs; the Backplane Rev 1.0 (6502-COB), with the GPIO Card alone, as sitting 1 left it (corrected 2026-12-08: the Output Board and the Memory Card, named here before, were never fitted)
 - **Supply:** USB from the Mac
 - **Clock:** 1 MHz
 - **ROM:** BIOS 1.8 from the SD card
@@ -119,7 +120,7 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 ## 2026-12-07 · DB Controller sitting 1: the Teensy, then the bus with real cards
 <!-- bench session: logs/2026-12-07-dbc-sitting1/ -->
 
-- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, PSRAM on the larger footprint; DB Controller 1.0.0; SD card DBCONTROL; the Backplane Rev 1.0 (6502-COB), on its ribbon from the DEV Board's J5, in the DEV Output Board's place; the PHI2 probe on its J7; the GPIO Card Rev 1.0 (6502-COB), W65C22N, JP1 bridged as shipped; at IO 6 ($9400), the DEV's stand-in switched off for it; the Output Board Rev 1.0 (6502-VCS), in place of the VGA Card and the Sound Card: pico9918 at IO 8 ($9C00), ARMSID at IO 7 ($9800), both socketed; the Memory Card Rev 1.0 (6502-COB), BIOS 1.8 on its EEPROM
+- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, PSRAM on the larger footprint; DB Controller 1.0.0; SD card DBCONTROL; the Backplane Rev 1.0 (6502-COB), on its ribbon from the DEV Board's J5, in the DEV Output Board's place; the PHI2 probe on its J7; the GPIO Card Rev 1.0 (6502-COB), W65C22N, JP1 bridged as shipped; at IO 6 ($9400), the DEV's stand-in switched off for it; the Output Board Rev 1.0 (6502-VCS), in place of the VGA Card and the Sound Card: pico9918 at IO 8 ($9C00), ARMSID at IO 7 ($9800), both socketed (planned for 1.6; never fitted: the sitting stopped before 1.6. Corrected 2026-12-08); the Memory Card Rev 1.0 (6502-COB), BIOS 1.8 on its EEPROM (planned for 1.8; never fitted: the sitting stopped before 1.6. Corrected 2026-12-08)
 - **Parts:** VCS Output Board U1 pico9918, U2 ARMSID; GPIO Card W65C22N. The scope (DS1054Z) on Ethernet, a 10x probe with its 15 cm ground clip
 - **Supply:** the Teensy's USB from the Mac
 - **Jumpers and switches:** VCS Output Board: J7 shunts at $9800 and $9C00, J6 on IRQB, JP1 cut (to confirm at the bench)

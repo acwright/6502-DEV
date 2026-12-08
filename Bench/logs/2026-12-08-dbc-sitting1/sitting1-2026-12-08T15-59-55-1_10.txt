@@ -1,0 +1,7 @@
+Steps 1.10 only (--from, --to)
+Sitting 1: the Teensy, then the bus with real cards
+
+1.10. Slow clocks: 500 kHz down to 1 Hz, Run, Stop and Step
+  FAIL   500000 Hz: 499085/s, PHI2 undefined Hz, NaN% high (off), 100000 Hz: 99867/s, PHI2 1.0000e+5 Hz, 50.0% high, 10000 Hz: 9993/s, PHI2 10000 Hz, 50.0% high, 1000 Hz: 1000/s, PHI2 undefined Hz, NaN% high (off), 100 Hz: 101/s, PHI2 100.00 Hz, 50.0% high, 10 Hz: 10/s, PHI2 undefined Hz, NaN% high (off), 1 Hz: 1/s, PHI2 undefined Hz, 100.0% high (off); PHI2 measured on the scope at each speed; guard: 13 slow second(s)
+
+Sitting 1, steps 1.10: 0 passed, 1 failed, 0 skipped

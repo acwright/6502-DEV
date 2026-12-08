@@ -1,0 +1,9 @@
+scope armed: {"armed":"RUN","scopeErrors":"0,\"No error\""}
+caught: DDRA written $02 read back wrong, in pass 2
+scope: 5 external cycles in the 11.5 ms; the address out 231.1-363.7 ns after PHI2 fell, 136.4-269.3 ns before it rose; periods 999.5-1000.3 ns; 0 with a set-up under 60 ns or A14 or RWB moving while PHI2 was high
+the last external cycles before the bus went quiet (the failing read is the last):
+  {"atUs":11289.729,"write":false,"a14Out":251.9,"setup":248.3,"a14Back":268.7,"d0AtRise":0,"d0AtLatch":0,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11298.729,"write":false,"a14Out":363.7,"setup":136.4,"a14Back":268.7,"d0AtRise":0,"d0AtLatch":0,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11560.727,"write":true,"a14Out":359.2,"setup":141.5,"a14Back":290.2,"d0AtRise":0,"d0AtLatch":0,"periodNs":999.9,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11570.726,"write":true,"a14Out":340.8,"setup":159.4,"a14Back":290.1,"d0AtRise":0,"d0AtLatch":0,"periodNs":1000,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}
+  {"atUs":11578.726,"write":true,"a14Out":231.1,"setup":269.3,"a14Back":288,"d0AtRise":1,"d0AtLatch":1,"periodNs":999.9,"a14EdgesHigh":0,"rwbEdgesHigh":0,"d0EdgesHigh":[]}

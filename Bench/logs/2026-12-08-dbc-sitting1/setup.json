@@ -12,30 +12,18 @@
       "board": "Backplane",
       "rev": "1.0",
       "repo": "COB",
-      "note": "on its ribbon from the DEV Board's J5; the scope's four probes on its J7"
+      "note": "on its ribbon from the DEV Board's J5; the scope's four probes on its J7. Only the GPIO Card on it: the Output Board and the Memory Card were never fitted after sitting 1 stopped at 1.5 on 2026-12-07 (the owner, 2026-12-08)"
     },
     {
       "board": "GPIO Card",
       "rev": "1.0",
       "repo": "COB",
       "note": "W65C22N, JP1 bridged as shipped; at IO 6 ($9400)"
-    },
-    {
-      "board": "Output Board",
-      "rev": "1.0",
-      "repo": "VCS",
-      "note": "in place of the VGA Card and the Sound Card: pico9918 at IO 8 ($9C00), ARMSID at IO 7 ($9800), both socketed"
-    },
-    {
-      "board": "Memory Card",
-      "rev": "1.0",
-      "repo": "COB",
-      "note": "BIOS 1.8 on its EEPROM"
     }
   ],
-  "parts": "GPIO Card W65C22N; VCS Output Board U1 pico9918, U2 ARMSID. The scope (DS1054Z) on Ethernet at 192.168.0.124, four 10x probes with their 15 cm ground clips on the Backplane's J7: CH1 PHI2 (pin 17), CH2 A14 (pin 10), CH3 RWB (pin 13), CH4 D0 (pin 37), grounds on pins 1 and 40",
+  "parts": "GPIO Card W65C22N. The scope (DS1054Z) on Ethernet at 192.168.0.124, four 10x probes with their 15 cm ground clips on the Backplane's J7: CH1 PHI2 (pin 17), CH2 A14 (pin 10), CH3 RWB (pin 13), CH4 D0 (pin 37), grounds on pins 1 and 40",
   "supply": "the Teensy's USB from the Mac",
-  "jumpers": "VCS Output Board: J7 shunts at $9800 and $9C00, J6 on IRQB, JP1 cut. Every card stayed fitted through the sitting (--fitted): each step's card was tested with the others on the bus",
+  "jumpers": "GPIO Card JP1 bridged as shipped, its J2 at IO 6. Cards are fitted as the steps ask, one at a time, with the power off",
   "clock": "1 MHz, then 500 kHz to 1 Hz",
   "rom": "BIOS 1.8 (6502-BIOS v1.x) from the SD card's ROMs/BIOS.bin",
   "conclusion": null

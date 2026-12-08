@@ -1,0 +1,11 @@
+{
+  "clean": false,
+  "hit": true,
+  "reg": "DDRA",
+  "value": 17,
+  "scope": {
+    "captured": false,
+    "why": "no marker (A14 high 30-50 us) in 60 s"
+  },
+  "save": "/Users/acwright/Desktop/6502-WORKING/archive/dev/sitting1-scope/2026-12-08T15-49-13-viacatch-guard.npz"
+}

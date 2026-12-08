@@ -1,0 +1,23 @@
+{
+  "clean": false,
+  "hit": true,
+  "reg": "DDRA",
+  "value": 88,
+  "scope": {
+    "captured": true,
+    "sampleNs": 4,
+    "externals": 0,
+    "setup": null,
+    "out": null,
+    "broke": [],
+    "brokeCount": 0,
+    "last": [],
+    "periods": {
+      "n": 11999,
+      "min": 999.6,
+      "median": 1000,
+      "max": 1000.3
+    }
+  },
+  "save": "/Users/acwright/Desktop/6502-WORKING/archive/dev/sitting1-scope/2026-12-08T15-44-20-viacatch-guard.npz"
+}

@@ -1,0 +1,11 @@
+{
+  "clean": false,
+  "hit": true,
+  "reg": "DDRA",
+  "value": 56,
+  "scope": {
+    "captured": false,
+    "why": "A14 never fell in 60 s"
+  },
+  "save": "/Users/acwright/Desktop/6502-WORKING/archive/dev/sitting1-scope/2026-12-08T15-53-40-viacatch-guard.npz"
+}

@@ -1,0 +1,18 @@
+Steps 1.10 only (--from, --to)
+Sitting 1: the Teensy, then the bus with real cards
+
+1.10. Slow clocks: 500 kHz down to 1 Hz, Run, Stop and Step
+  FAIL   Command failed: /Users/acwright/.venvs/scope/bin/python /Users/acwright/Developer/Kicad/6502-DEV/Firmware/DB Controller/bench/scope.py --host 192.168.0.124 freq CHAN1 1000
+Traceback (most recent call last):
+  File "/Users/acwright/Developer/Kicad/6502-DEV/Firmware/DB Controller/bench/scope.py", line 444, in <module>
+    sys.exit(main(sys.argv[1:]))
+  File "/Users/acwright/Developer/Kicad/6502-DEV/Firmware/DB Controller/bench/scope.py", line 415, in main
+    out = freq(s, argv[1], float(argv[2]))
+  File "/Users/acwright/Developer/Kicad/6502-DEV/Firmware/DB Controller/bench/scope.py", line 81, in freq
+    out["high"] = number(s.q(f":MEAS:ITEM? PWID,{chan}"))
+  File "/Users/acwright/Developer/Kicad/6502-DEV/Firmware/DB Controller/bench/scope.py", line 49, in number
+    v = float(text)
+ValueError: could not convert string to float: 'measure error!'
+; guard: nothing
+
+Sitting 1, steps 1.10: 0 passed, 1 failed, 0 skipped

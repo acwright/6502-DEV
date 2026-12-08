@@ -1,0 +1,22 @@
+Steps 1.4 only (--from, --to)
+Sitting 1: the Teensy, then the bus with real cards
+
+1.4. RWB and the data pins at each turn-round; set-up and hold; RESB low from power-on
+
+  Move CH3 from J7 pin 13 (RWB) to J7 pin 3 (RESB).
+  Press Enter (any line) when done.
+  > done
+
+  Unplug the DEV Board's USB cable, its power. Wait five seconds. Then plug it back in.
+  Press Enter (any line) when done.
+  > done
+  PASS   writes: RWB low 101.8-271 ns (median 265.1) before PHI2 rose, high 289.4-295.5 ns (median 293.2) after it fell; the byte on D0 63.5-63.9 ns (median 63.6) after RWB fell, 701.1-707.3 ns (median 703.7) before PHI2 fell, held 3510.1-5298.9 ns (median 3511.2) after; the address held 272.2-299.9 ns (median 275.7) after PHI2 fell (the W65C02S: tAH and tDHW 10 ns, tADS 30 ns); power-on: at the window's start PHI2 0 V and RESB 0 V; PHI2 started at 5999.988 ms, RESB at most 1.28 V until it was released at 5999.996 ms (0 samples over 2 V before); guard: powered off and on, as asked
+
+Sitting 1, steps 1.4: 1 passed, 0 failed, 0 skipped
+
+NOTE (written after the run, from the saved capture, 2026-12-08T16-00-39-poweron.npz in 6502-WORKING's archive/dev/
+sitting1-scope/, read in 1 ms blocks): everything at 0 V with the USB out; at the plug-in a 9 ms burst on both
+channels at once (PHI2 -2.1 to +1.5 V, RESB up to 1.28 V: the cable making contact, coupled into both probes, the
+"at most 1.28 V" above); then RESB at 0 V for 620 ms until the firmware released it. "PHI2 started at 5999.988 ms"
+is not a result: at 4 us a sample a 1 MHz PHI2 aliases to a steady level, so its start can't be seen at this rate.
+RESB low from power-on to its release stands.

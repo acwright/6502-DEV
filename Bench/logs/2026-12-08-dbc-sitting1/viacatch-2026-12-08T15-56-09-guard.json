@@ -1,0 +1,218 @@
+{
+  "clean": false,
+  "hit": true,
+  "reg": "DDRA",
+  "value": 116,
+  "scope": {
+    "captured": true,
+    "sampleNs": 8,
+    "externals": 1167,
+    "setup": {
+      "n": 1167,
+      "min": 80.9,
+      "median": 253.4,
+      "max": 279.3
+    },
+    "out": {
+      "n": 1167,
+      "min": 222.9,
+      "median": 248.5,
+      "max": 416.6
+    },
+    "broke": [],
+    "brokeCount": 0,
+    "last": [
+      {
+        "atUs": 31153.594,
+        "write": true,
+        "a14Out": 224.6,
+        "setup": 277.4,
+        "a14Back": 288.7,
+        "d0AtRise": 1,
+        "d0AtLatch": 1,
+        "periodNs": 1000,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 31157.594,
+        "write": false,
+        "a14Out": 248.7,
+        "setup": 252.8,
+        "a14Back": 264.5,
+        "d0AtRise": 1,
+        "d0AtLatch": 1,
+        "periodNs": 1000.1,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 31164.594,
+        "write": true,
+        "a14Out": 224.7,
+        "setup": 276.3,
+        "a14Back": 288.7,
+        "d0AtRise": 1,
+        "d0AtLatch": 1,
+        "periodNs": 1000,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 31168.594,
+        "write": false,
+        "a14Out": 250.7,
+        "setup": 250.3,
+        "a14Back": 271.2,
+        "d0AtRise": 1,
+        "d0AtLatch": 1,
+        "periodNs": 1000.1,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 31175.594,
+        "write": true,
+        "a14Out": 225.5,
+        "setup": 275.5,
+        "a14Back": 288.6,
+        "d0AtRise": 1,
+        "d0AtLatch": 1,
+        "periodNs": 1000,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 31179.594,
+        "write": false,
+        "a14Out": 248.8,
+        "setup": 252,
+        "a14Back": 264.4,
+        "d0AtRise": 1,
+        "d0AtLatch": 1,
+        "periodNs": 1000,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 31186.594,
+        "write": true,
+        "a14Out": 225.4,
+        "setup": 275,
+        "a14Back": 289.3,
+        "d0AtRise": 1,
+        "d0AtLatch": 1,
+        "periodNs": 1000,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 31190.594,
+        "write": false,
+        "a14Out": 248.6,
+        "setup": 251.7,
+        "a14Back": 264.7,
+        "d0AtRise": 1,
+        "d0AtLatch": 1,
+        "periodNs": 1000,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 31204.594,
+        "write": true,
+        "a14Out": 320.7,
+        "setup": 179.2,
+        "a14Back": 289.2,
+        "d0AtRise": 0,
+        "d0AtLatch": 0,
+        "periodNs": 999.9,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 31208.594,
+        "write": false,
+        "a14Out": 248.7,
+        "setup": 250.9,
+        "a14Back": 265.5,
+        "d0AtRise": 0,
+        "d0AtLatch": 0,
+        "periodNs": 1000,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 31215.594,
+        "write": true,
+        "a14Out": 230.4,
+        "setup": 269.2,
+        "a14Back": 289.1,
+        "d0AtRise": 0,
+        "d0AtLatch": 0,
+        "periodNs": 1000,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 31219.594,
+        "write": false,
+        "a14Out": 248.7,
+        "setup": 250.7,
+        "a14Back": 264.5,
+        "d0AtRise": 0,
+        "d0AtLatch": 0,
+        "periodNs": 1000,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      },
+      {
+        "atUs": 31252.594,
+        "write": false,
+        "a14Out": 364.8,
+        "setup": 133.8,
+        "a14Back": 268.3,
+        "d0AtRise": 0,
+        "d0AtLatch": 1,
+        "periodNs": 1000,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": [
+          11.7
+        ]
+      },
+      {
+        "atUs": 31296.594,
+        "write": false,
+        "a14Out": 416.6,
+        "setup": 80.9,
+        "a14Back": 267.2,
+        "d0AtRise": 1,
+        "d0AtLatch": 1,
+        "periodNs": 1000,
+        "a14EdgesHigh": 0,
+        "rwbEdgesHigh": 0,
+        "d0EdgesHigh": []
+      }
+    ],
+    "periods": {
+      "n": 47999,
+      "min": 999.2,
+      "median": 1000,
+      "max": 1000.6
+    }
+  },
+  "save": "/Users/acwright/Desktop/6502-WORKING/archive/dev/sitting1-scope/2026-12-08T15-56-09-viacatch-guard.npz"
+}

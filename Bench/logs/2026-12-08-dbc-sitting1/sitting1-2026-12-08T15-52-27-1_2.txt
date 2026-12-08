@@ -1,0 +1,7 @@
+Steps 1.2 only (--from, --to)
+Sitting 1: the Teensy, then the bus with real cards
+
+1.2. PHI2 on the scope at 1 MHz: the period, the high time, the spread
+  PASS   at J7, 11,999 periods at 4 ns a sample: 999.7-1000.3 ns (median 1000); high 499.1-499.9 ns (median 499.8); -4.48 to 9.25 V; guard: 16 late batch(es), up to 1720 us, 2 slow second(s), 152,841 moved cycles
+
+Sitting 1, steps 1.2: 1 passed, 0 failed, 0 skipped

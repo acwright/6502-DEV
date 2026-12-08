@@ -24,13 +24,13 @@
       "board": "Output Board",
       "rev": "1.0",
       "repo": "VCS",
-      "note": "in place of the VGA Card and the Sound Card: pico9918 at IO 8 ($9C00), ARMSID at IO 7 ($9800), both socketed"
+      "note": "in place of the VGA Card and the Sound Card: pico9918 at IO 8 ($9C00), ARMSID at IO 7 ($9800), both socketed (planned for 1.6; never fitted: the sitting stopped before 1.6. Corrected 2026-12-08)"
     },
     {
       "board": "Memory Card",
       "rev": "1.0",
       "repo": "COB",
-      "note": "BIOS 1.8 on its EEPROM"
+      "note": "BIOS 1.8 on its EEPROM (planned for 1.8; never fitted: the sitting stopped before 1.6. Corrected 2026-12-08)"
     }
   ],
   "parts": "VCS Output Board U1 pico9918, U2 ARMSID; GPIO Card W65C22N. The scope (DS1054Z) on Ethernet, a 10x probe with its 15 cm ground clip",

@@ -1,0 +1,3 @@
+scope armed: {"armed":"RUN"}
+caught: DDRA written $11 read back wrong, in pass 1
+scope: no marker (A14 high 30-50 us) in 60 s
