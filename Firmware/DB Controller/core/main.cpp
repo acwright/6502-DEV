@@ -437,10 +437,14 @@ void coreClearStats() {
 static uint32_t secondFrom = 0;
 static uint64_t cyclesFrom = 0, busyFrom = 0;
 
-static void serviceSecond(uint32_t now) {
+static void serviceSecond() {
+  // The time and the counters read together: a pass's SD work between them
+  // made one second look short and the next long by its length.
+  const uint32_t now = ARM_DWT_CYCCNT;
   if ((uint32_t)(now - secondFrom) < BUS_CPU_HZ) return;
-  const uint32_t dt = now - secondFrom;
   const uint64_t c = read64(runner.cyclesRun), b = read64(runner.busyClocks);
+  const uint32_t at = ARM_DWT_CYCCNT;
+  const uint32_t dt = at - secondFrom;
   const bool running = workload != WORK_IDLE && !loading && !runner.stopped();
   if (!disturbed && running) {
     const uint32_t rate = (uint32_t)((c - cyclesFrom) * BUS_CPU_HZ / dt);
@@ -456,7 +460,7 @@ static void serviceSecond(uint32_t now) {
     }
   }
   disturbed = loading || !running;
-  secondFrom = now;
+  secondFrom = at;
   cyclesFrom = c;
   busyFrom = b;
 }
@@ -567,7 +571,7 @@ void loop() {
   if (coreSdPolling()) (void)hal_sd_present();   // every pass, as the release's Machine::service() asks; the card itself every 500 ms
 #endif
   serviceWorkload();
-  serviceSecond(now);
+  serviceSecond();
   agentPoll();
 #ifdef DBC_CORE_NET
   if (rungStarted) serviceNet();   // last of all, as the release's net.pass()

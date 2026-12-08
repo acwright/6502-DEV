@@ -15,11 +15,12 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 - **Supply:** USB from the Mac, alone
 - **Clock:** 1 MHz
 - **ROM:** the core build's own images in flash: Klaus Dormann's functional and 65C02 extended-opcode tests, looping; BIOS 1.8
-- **Program:** `prove`, `soak-klaus`, `soak-bios`
+- **Program:** `prove`, `soak-klaus`, `soak-bios`, `soak-storage`
 - **Result**, run by run in order:
   - `prove` ×1: clean
   - `soak-klaus` ×2: clean, clean
-  - `soak-bios` ×2: clean, clean
+  - `soak-bios` ×3: clean, clean, clean
+  - `soak-storage` ×2: fail, fail
 - **Log:** [`logs/2026-12-07-dbc-core/`](logs/2026-12-07-dbc-core/)
 - **Conclusion:** (to be written)
 

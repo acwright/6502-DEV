@@ -1,0 +1,4 @@
+23:51:17 soak: 30 min, bios
+23:51:17 the cards rung, build cac64d01
+00:21:17 the Serial Card's console, its last 281 characters: "-- 6502 BIOS v1.8 --\r\nENTER=BASIC  ESC=MONITOR\r\n\r\n6502 BASIC V2.0\r\n30718 BYTES FREE\r\n\r\nOK\r\nBSAVE 20480,512,\"SOAKDAT\"\r\n\r\nOK\r\nBLOAD 20480,\"SOAKDAT\"\r\n\r\nOK\r\nDIR\r\nDISK 0\r\nSOAKDAT .    512\r\n\r\nOK\r\n-- 6502 BIOS v1.8 --\r\nENTER=BASIC  ESC=MONITOR\r\n\r\n6502 BASIC V2.0\r\n30718 BYTES FREE\r\n\r\nOK\r\n"
+00:21:17 soak done: CLEAN. Klaus passes 0 functional + 0 extended, 0 failed, 0 lost; 0 resets; slow seconds 0; min rate 999969; longest loop() gap 8467 us; busiest 84.6%

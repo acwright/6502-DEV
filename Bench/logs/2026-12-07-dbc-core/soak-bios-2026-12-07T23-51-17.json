@@ -1,0 +1,40 @@
+{
+  "clean": true,
+  "minutes": 30,
+  "workload": "bios",
+  "rung": "cards",
+  "romSource": "sd",
+  "sd": true,
+  "console": "-- 6502 BIOS v1.8 --\r\nENTER=BASIC  ESC=MONITOR\r\n\r\n6502 BASIC V2.0\r\n30718 BYTES FREE\r\n\r\nOK\r\nBSAVE 20480,512,\"SOAKDAT\"\r\n\r\nOK\r\nBLOAD 20480,\"SOAKDAT\"\r\n\r\nOK\r\nDIR\r\nDISK 0\r\nSOAKDAT .    512\r\n\r\nOK\r\n-- 6502 BIOS v1.8 --\r\nENTER=BASIC  ESC=MONITOR\r\n\r\n6502 BASIC V2.0\r\n30718 BYTES FREE\r\n\r\nOK\r\n",
+  "totals": {
+    "passes": [
+      0,
+      0
+    ],
+    "failures": 0,
+    "lost": 0,
+    "resets": {},
+    "safe": 0,
+    "silent": 0,
+    "sdMissing": 0
+  },
+  "resets": 0,
+  "last": {
+    "seconds": 1798,
+    "slowSeconds": 0,
+    "minRate": 999969,
+    "maxBusyPermille": 846,
+    "maxGapUs": 8467,
+    "serviceMaxUs": 2221,
+    "noBatch": 0,
+    "moves": 488,
+    "warnings": 0,
+    "watchdogResets": 0,
+    "worstWakeLate": 53087,
+    "lowestLead": -157143,
+    "worstEnd": 0,
+    "hz": 1000000,
+    "workload": "bios"
+  },
+  "events": []
+}

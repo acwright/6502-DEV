@@ -334,12 +334,15 @@ async function soak(minutes, workload = 'klaus') {
   const clean = resets === 0 && totals.sdMissing === 0 && totals.failures === 0 && totals.lost === 0 && totals.silent === 0 && (last?.slowSeconds ?? 1) === 0 &&
     (last?.warnings ?? 1) === 0 && (last?.noBatch ?? 1) === 0
   const console_ = ['cards', 'usbhost', 'net'].includes(last?.rung) ? (await command('console', 4000))?.text ?? null : null
+  const lates = (await command('lates', 4000))?.lates ?? null   // the last 16 late batches, with the code each interrupted
+  if (lates?.length) say(`late batches (the last ${lates.length} of ${last?.lates}): ${lates.map((l) => `${l.us} us at 0x${l.pc.toString(16)} (exc ${l.exc})`).join(', ')}`)
   if (console_) say(`the Serial Card's console, its last ${console_.length} characters: ${JSON.stringify(console_)}`)
   const summary = {
-    clean, minutes, workload, rung: last?.rung ?? null, romSource: last?.romSource ?? null, sd: last?.sd ?? null, console: console_, totals, resets,
+    clean, minutes, workload, lates, rung: last?.rung ?? null, romSource: last?.romSource ?? null, sd: last?.sd ?? null, console: console_, totals, resets,
     last: last && {
       seconds: last.seconds, slowSeconds: last.slowSeconds, minRate: last.minRate, maxBusyPermille: last.maxBusyPermille,
-      maxGapUs: last.maxGapUs, serviceMaxUs: last.serviceMaxUs, noBatch: last.noBatch, moves: last.moves, warnings: last.warnings, watchdogResets: last.watchdogResets,
+      maxGapUs: last.maxGapUs, serviceMaxUs: last.serviceMaxUs, noBatch: last.noBatch, lates: last.lates, longestBatchUs: last.longestBatchUs,
+      longestBatchPc6502: last.longestBatchPc6502, moves: last.moves, warnings: last.warnings, watchdogResets: last.watchdogResets,
       worstWakeLate: last.worstWakeLate, lowestLead: last.lowestLead, worstEnd: last.worstEnd, hz: last.hz, workload: last.workload,
     },
     events,
