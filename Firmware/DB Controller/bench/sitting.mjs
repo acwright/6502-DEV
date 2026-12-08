@@ -16,10 +16,10 @@
 //      switched off and on, then a DHCP renewal forced, both with the page
 //      loaded over and over in two browsers; 6502.local and its _http._tcp; the
 //      CPU check again with the page. Two pulls by hand, both near the start
-//   3  the bench test on the release build: the keyboard and joystick, a file
-//      kept across a power-off, the time kept across one, all 512 KB of the RAM
-//      Card, a flat cart and a banked one, a switch kept across a power-off, a
-//      run driven from the menu, the agent port and the network
+//   3  the bench test on the release build, cut down to what 1 and 2 hadn't
+//      shown: a USB keyboard and an Xbox controller, a flat cart and a banked
+//      one (picture, sound and speed), one power-off keeping the clock, a file
+//      and a switch, the clock across a reset, and 512 KB uploads
 //
 // Options: --yes answers every question "skipped" (a dry run); --address ADDR
 // is the board's network address (the one its agent port gives, unless
@@ -101,7 +101,7 @@ const QUIET_MS = Number(option('--quiet', '0'))
 const STEPS = {
   1: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9', '1.10', '1.11'],
   2: ['2.1', '2.2', '2.3', '2.4', '2.5'],
-  3: ['3.1', '3.2', '3.3', '3.4', '3.5', '3.6', '3.7'],
+  3: ['3.1', '3.2', '3.3', '3.4'],
 }[SITTING]
 const FROM = option('--from', STEPS[0])
 const TO = option('--to', STEPS[STEPS.length - 1])
@@ -1133,112 +1133,136 @@ async function sitting2() {
   })
 }
 
+// Sitting 3 is phase 10's bench test, cut down by the owner (2026-12-08) to what
+// sittings 1 and 2 hadn't shown: the release build, the DEV Board with the VCS
+// Output Board on J5 (or a Backplane with a VGA and a Sound Card), BIOS 1.8.
+// The person at the bench is needed for the keyboard and joystick, a look and a
+// listen at two carts, and one power-off; the rest runs alone.
+
+// What the console shows over `seconds`, after typing `line` ("" types nothing).
+async function consoleFor(line, seconds) {
+  ace.drain()
+  if (line) await ace.type(line + '\r')
+  await sleep(seconds * 1000)
+  return ace.rx.toString('latin1').replace(/\r/g, '')
+}
+// BASIC after a reset, its serial mirror on (POKE 774,2: off after every reset),
+// a bare Return first: characters typed while BASIC is still starting are lost.
+async function basicMirrored() {
+  if (!(await basicReady(30000))) throw new Error('BASIC is not at its prompt')
+  await ace.type('\r')
+  await sleep(300)
+  await ace.type('POKE 774,2\r')
+  await sleep(500)
+}
+// Two 5-second windows of the board's counts while the machine runs.
+async function windows() {
+  const out = []
+  for (let w = 0; w < 2; w++) {
+    const a = (await agent.must('counts')).counts
+    await sleep(5000)
+    const b = (await agent.must('counts phase')).counts
+    const d = (k) => b[k] - a[k]
+    out.push({ speed: d('cycles') / (d('millis') * b.frequency / 1000), moves: d('moves'), late: d('lateIdles') + d('lateLatches'),
+      cpu: d('busyClocks') / ((d('millis') * b.cpuHz) / 1000), phi2: b.phi2Phase })
+  }
+  return out
+}
+const pct = (x) => `${(x * 100).toFixed(1)}%`
+
 async function sitting3() {
   say('Sitting 3: the bench test, on the release build')
-  await step('3.1', 'It boots, and reads a USB keyboard and a joystick', async () => {
-    const booted = await basicReady(30000)
-    const keys = await ask('Type PRINT 6*7 on the USB keyboard: 42 on the screen. Then 10 ?PEEK(37888):GOTO 10, RUN, and move the joystick: the number changes with it.', 'a person with a keyboard and a joystick')
-    return { status: booted && keys.status !== 'fail' ? (keys.status === 'skip' ? 'skip' : 'pass') : 'fail', detail: `${booted ? 'BASIC at its prompt' : 'no prompt'}; ${keys.detail}` }
+  await step('3.1', 'A USB keyboard, then an Xbox controller as the joystick', async () => {
+    if (DEVSIM) return { status: 'skip', detail: 'devsim: a person with a keyboard and a controller does this on the board' }
+    await basicMirrored()
+    await doThen('Plug a USB keyboard into the DEV Board, type PRINT 6*7 on it and press Return.')
+    const typed = await consoleFor('', 2)
+    const keyboard = /\b42\b/.test(typed)
+    // JOY(1) is the GPIO Card's port B, active low: 255 at rest, a bit clear for
+    // each of A, B, X, Y, up, down, left, right (bits 0 to 7).
+    await ace.type('NEW\r10 J=JOY(1):IF J<>K THEN PRINT J:K=J\r20 GOTO 10\rK=-1:RUN\r')
+    await sleep(500)
+    ace.drain()
+    await doThen('Swap the keyboard for an Xbox One or Xbox 360 controller. Push the stick or the D-pad up, down, left and right, then press A, B, X and Y, each on its own.')
+    const seen = new Set(ace.rx.toString('latin1').split(/\s+/).filter(Boolean).map(Number))
+    await agent.must('reset')
+    await sleep(3000)
+    const want = { up: 239, down: 223, left: 191, right: 127, A: 254, B: 253, X: 251, Y: 247 }
+    const missing = Object.entries(want).filter(([, v]) => !seen.has(v)).map(([k]) => k)
+    // up with down, or left with right: no stick gives those
+    const impossible = [...seen].filter((v) => v >= 0 && v < 256 && ((~v & 0x30) === 0x30 || (~v & 0xC0) === 0xC0))
+    const ok = keyboard && !missing.length && !impossible.length
+    return { status: ok ? 'pass' : 'fail',
+      detail: `keyboard: ${keyboard ? 'PRINT 6*7 gave 42' : 'nothing came'}; joystick: ${missing.length ? `never saw ${missing.join(', ')}` : 'every direction and button'}${impossible.length ? `, and readings no stick gives (${impossible.join(', ')})` : ''}` }
   })
-  await step('3.2', 'A file on the Storage Card, read back after a power-off', async () => {
-    if (!(await basicReady())) throw new Error('BASIC is not at its prompt')
-    await ace.query('NEW', 10000)
-    await ace.type('10 PRINT "KEPT ACROSS";" A POWER-OFF"\r')
-    await typeAndWait('SAVE "DEVTEST"', 'OK', 30000)
-    await powerCycle()
-    if (!(await basicReady(30000))) throw new Error('no prompt after the power-off')
-    await typeAndWait('LOAD "DEVTEST"', 'OK', 30000)
-    const out = await typeAndWait('RUN', 'KEPT ACROSS A POWER-OFF', 10000).catch(() => null)
-    return { status: out ? 'pass' : 'fail', detail: out ? 'saved, the power off and on, loaded, and RUN printed it' : 'RUN didn\'t print it' }
-  })
-  await step('3.3', 'The time kept across a power-off, on the battery', async () => {
-    const a = (await agent.must('info')).time
-    const t = Date.now()
-    await powerCycle()
-    const b = (await agent.must('info')).time
-    const drift = (b - a) - (Date.now() - t) / 1000
-    return { status: Math.abs(drift) <= 3 ? 'pass' : 'fail', detail: `the clock moved ${b - a} s across ${((Date.now() - t) / 1000).toFixed(0)} s; ${drift.toFixed(1)} s off` }
-  })
-  await step('3.4', "All 512 KB of the RAM Card's banks", async () => {
-    if (!(await basicReady())) throw new Error('BASIC is not at its prompt')
-    mkdirSync(build, { recursive: true })
-    execFileSync('ca65', ['-o', join(build, 'ramcard.o'), join(firmware, 'test/devsim/programs/ramcard.s')])
-    execFileSync('ld65', ['-C', join(firmware, 'test/devsim/programs/program.cfg'), '-o', join(build, 'ramcard.bin'), join(build, 'ramcard.o')])
-    await agent.upload(readFileSync(join(build, 'ramcard.bin')), '/Programs/RAMCARD.BIN')
-    await agent.must('load program RAMCARD.BIN')
-    const said = await typeAndWait('SYS 2048', /RAMCARD (OK|BAD)/, 180000).catch(() => null)
-    return { status: said && /OK/.test(String(said)) ? 'pass' : 'fail', detail: said ? String(said).match(/RAMCARD (OK|BAD)/)[0] : 'no answer in 3 minutes' }
-  })
-  await step('3.5', 'A flat cart and a banked one, from the SD card, picture and sound right', async () => {
+  await step('3.2', 'A flat cart and a banked one from the SD card, picture and sound right', async () => {
     const notes = []
     let ok = true
+    let banked = option('--banked-cart')
+    if (!banked && existsSync(join(asmRepo, 'BankedDemo/BankedDemo-512K.crt'))) banked = join(asmRepo, 'BankedDemo/BankedDemo-512K.crt')
+    if (banked) await agent.upload(readFileSync(banked), '/Carts/BankedDemo-512K.crt')
     const carts = (await agent.must('list carts')).files
     const flat = carts.find((f) => /WizardsLab/i.test(f)) ?? carts[0]
-    let banked = option('--banked-cart')
-    if (!banked && existsSync(join(asmRepo, 'BankedDemo/BankedDemo.asm'))) {
-      mkdirSync(build, { recursive: true })
-      execFileSync('ca65', ['-D', 'FLASH', '-o', join(build, 'BankedDemo.o'), 'BankedDemo.asm'], { cwd: join(asmRepo, 'BankedDemo') })
-      execFileSync('ld65', ['-C', join(asmRepo, '6502-512K.cfg'), '-o', join(build, 'BankedDemo-512K.crt'), join(build, 'BankedDemo.o')])
-      banked = join(build, 'BankedDemo-512K.crt')
-    }
-    if (banked) await agent.upload(readFileSync(banked), '/Carts/BankedDemo-512K.crt')
     for (const [kind, name] of [['flat', flat], ['banked', banked ? 'BankedDemo-512K.crt' : null]]) {
       if (!name) { notes.push(`no ${kind} cart`); ok = false; continue }
-      const loaded = await agent.must(`load cart ${name}`)
+      await agent.must(`load cart ${name}`)
       await agent.must('reset')
-      await sleep(3000)
-      // The cart running: a flat cart's own code fetched from $C000 up, in one
-      // of a few looks at the last 64 cycles; a banked cart (BankedDemo waits
-      // for a key between banks) on to its next bank when A is typed.
-      let moving = false
-      if (kind === 'banked') {
-        const before = (await agent.must('info')).cart
-        await ace.type('A')
-        await sleep(2000)
-        const after = (await agent.must('info')).cart
-        moving = before !== after
-      } else {
-        for (let look = 0; look < 10 && !moving; look++) {
-          const log = (await agent.must('log 64')).cycles
-          moving = log.some((c) => c.sync && c.address >= 0xC000)
-          await sleep(100)
-        }
-      }
-      const looked = await ask(`The ${kind} cart (${name}) runs: its picture right, its sound right${kind === 'banked' ? ', and a key (A) shows the next bank' : ''}.`, 'a person watching and listening')
-      if (!moving || looked.status === 'fail') ok = false
-      const now = (await agent.must('info')).cart
-      notes.push(`${now}: ${moving ? (kind === 'banked' ? 'on to the next bank at a key' : 'its code running') : 'not seen running'}${looked.detail ? ', ' + looked.detail : ''}`)
+      if (!(await agent.must('info')).running) await agent.must('run')
+      await sleep(4000)
+      const w = await windows()
+      const late = w.reduce((n, x) => n + x.late, 0)
+      if (late) ok = false
+      const looked = await ask(`The ${kind} cart (${name}) runs: its picture and sound right${kind === 'banked' ? ', and the joystick changes banks' : ''}.`, 'a person watching and listening')
+      if (looked.status === 'fail') ok = false
+      notes.push(`${name}: ${pct(w[0].speed)} and ${pct(w[1].speed)} of the clock, ${w[0].moves + w[1].moves} moved, ${late} late, CPU ${pct(w[1].cpu)}${looked.detail ? `; ${looked.detail}` : ''}`)
     }
     await agent.must('unload')
     await agent.must('reset')
+    await sleep(3000)
     return { status: ok ? 'pass' : 'fail', detail: notes.join('; ') }
   })
-  await step('3.6', 'A stand-in switched off for a real card, the setting kept across a power-off', async () => {
-    await fitCard('Fit the GPIO Card at IO 6.')
-    await agent.must('switch gpio bus')
+  await step('3.3', 'One power-off: the clock, a file and a switch kept; the clock kept across a reset', async () => {
+    const read = async () => ({ board: (await agent.must('info')).time, mac: Date.now() / 1000 })
+    const r0 = await read()
+    await agent.must('reset')
+    await sleep(10000)
+    const r1 = await read()
+    const acrossReset = (r1.board - r0.board) - (r1.mac - r0.mac)
+    await basicMirrored()
+    await ace.type('NEW\r10 PRINT "KEPT ACROSS";" A POWER-OFF"\r')
+    await typeAndWait('SAVE "DEVTEST"', 'OK', 30000)
+    await agent.must('switch ramcard bus')
+    const before = await read()
     await powerCycle()
-    const kept = (await agent.must('switches')).switches.gpio === 'bus'
-    await switchAndReset('gpio', 'internal')
-    return { status: kept ? 'pass' : 'fail', detail: kept ? 'IO 6 on the bus after the power-off; put back' : 'the switch was lost' }
+    const after = await read()
+    const drift = (after.board - before.board) - (after.mac - before.mac)
+    const kept = (await agent.must('switches')).switches.ramcard === 'bus'
+    await agent.must('switch ramcard internal')
+    await agent.must('reset')
+    await sleep(3000)
+    await basicMirrored()
+    await typeAndWait('LOAD "DEVTEST"', 'OK', 30000)
+    const ran = await typeAndWait('RUN', 'KEPT ACROSS A POWER-OFF', 10000).then(() => true, () => false)
+    const ok = Math.abs(acrossReset) <= 2 && Math.abs(drift) <= 3 && kept && ran
+    return { status: ok ? 'pass' : 'fail',
+      detail: `the clock ${acrossReset.toFixed(1)} s off across a reset and ${drift.toFixed(1)} s off across the power-off; the switch ${kept ? 'kept' : 'lost'}; the file ${ran ? 'loaded and ran' : 'not run'}` }
   })
-  await step('3.7', 'The menu, the agent port and the network each drive a run', async () => {
+  await step('3.4', 'A 512 KB upload to the SD card, twice, whole', async () => {
+    const data = readFileSync(option('--banked-cart') ?? join(asmRepo, 'BankedDemo/BankedDemo-512K.crt'))
     const notes = []
-    const ports = DEVSIM ? { menu: join(process.env.DEV_PORTS, 'menu') } : devPorts()
-    const { DevPort } = await import(join(tools, 'lib/dev.mjs'))
-    const menu = new DevPort(ports.menu)
-    menu.write('r')
-    await sleep(800)
-    const stoppedByMenu = (await agent.must('info')).running === false
-    menu.write('r')
-    await sleep(800)
-    const runByMenu = (await agent.must('info')).running === true
-    menu.close()
-    notes.push(`the menu: ${stoppedByMenu && runByMenu ? 'stopped and ran it' : 'didn\'t'}`)
-    const viaAgent = (await agent.must('stop')).running === false && (await agent.must('run')).running === true
-    notes.push(`the agent port: ${viaAgent ? 'stopped and ran it' : 'didn\'t'}`)
-    const viaNet = (await network().must('stop')).running === false && (await network().must('run')).running === true
-    notes.push(`the network: ${viaNet ? 'stopped and ran it' : 'didn\'t'}`)
-    return { status: stoppedByMenu && runByMenu && viaAgent && viaNet ? 'pass' : 'fail', detail: notes.join('; ') }
+    let whole = 0
+    for (let i = 0; i < 2; i++) {
+      let last = 0
+      const t = Date.now()
+      try {
+        await agent.upload(data, '/Carts/BankedDemo-512K.crt', (n) => { last = n })
+        whole++
+        notes.push(`whole in ${((Date.now() - t) / 1000).toFixed(1)} s`)
+      } catch (e) {
+        notes.push(`failed after ${last} bytes: ${e.message}`)
+      }
+    }
+    return { status: whole === 2 ? 'pass' : 'fail', detail: `${data.length.toLocaleString()} bytes: ${notes.join('; ')}` }
   })
 }
 

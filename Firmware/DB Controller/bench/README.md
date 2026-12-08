@@ -88,10 +88,17 @@ the board rather than name lookups.
 
 ## Sitting 3: the bench test
 
-The release build, the DEV Board with the Backplane, the VGA Card and the Sound Card, the stock BIOS, a USB
-keyboard and a joystick. The script asks for two power-offs (a file and the time kept across them, and a switch)
-and for the eyes and ears on the screen and the amplified speaker. A banked cart is built from 6502-ASM's BankedDemo when
-that repository is beside this one, or given with `--banked-cart FILE`.
+The release build, the DEV Board with the VCS Output Board on J5 (or a Backplane with a VGA Card and a Sound Card),
+BIOS 1.8, and a new coin cell in BT1. It tests what sittings 1 and 2 hadn't shown (the owner, 2026-12-08), and asks
+for a hand four times, all in its first few minutes and its third step:
+
+1. A USB keyboard (`PRINT 6*7` typed on it, 42 seen on the console through the BIOS's serial mirror), then an Xbox
+   One or Xbox 360 controller in its place, every direction and button seen by `JOY(1)` and nothing a stick can't give.
+2. WizardsLab and BankedDemo-512K (from 6502-ASM, or `--banked-cart FILE`) from the SD card, each measured by the
+   board's `counts` while it plays (its speed against the clock, moved and late cycles), and looked at and listened to.
+3. The clock kept across a reset; then one power-off, with a file saved, the RAM Card's stand-in switched to the bus
+   and the clock read before it: after it, the clock moved as the Mac's did, the switch is kept and the file runs.
+4. The 512 KB cart sent to the SD card twice, whole, with nobody at the bench.
 
 ## The test programs
 
