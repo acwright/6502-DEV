@@ -1,0 +1,314 @@
+{
+  "run": 1,
+  "mode": "control",
+  "env": "devboard_ps_control",
+  "started": "2026-12-08T05:47:05.119Z",
+  "selftests": [
+    {
+      "took": 2954,
+      "longestPass": 295,
+      "cpuShare": 0.787,
+      "moves": 0,
+      "cycles": 999715,
+      "millis": 1000
+    },
+    {
+      "took": 1006,
+      "longestPass": 55,
+      "cpuShare": 0.787,
+      "moves": 0,
+      "cycles": 999285,
+      "millis": 1000
+    },
+    {
+      "took": 4141,
+      "longestPass": 1744809,
+      "cpuShare": 0.787,
+      "moves": 1,
+      "cycles": 2350521,
+      "millis": 2350
+    },
+    {
+      "took": 1006,
+      "longestPass": 62,
+      "cpuShare": 0.787,
+      "moves": 0,
+      "cycles": 999393,
+      "millis": 1000
+    },
+    {
+      "took": 1006,
+      "longestPass": 64,
+      "cpuShare": 0.787,
+      "moves": 0,
+      "cycles": 999807,
+      "millis": 1000
+    },
+    {
+      "took": 1006,
+      "longestPass": 62,
+      "cpuShare": 0.787,
+      "moves": 0,
+      "cycles": 999794,
+      "millis": 1000
+    },
+    {
+      "took": 4141,
+      "longestPass": 1750083,
+      "cpuShare": 0.787,
+      "moves": 0,
+      "cycles": 2349903,
+      "millis": 2350
+    },
+    {
+      "took": 1005,
+      "longestPass": 53,
+      "cpuShare": 0.787,
+      "moves": 0,
+      "cycles": 999033,
+      "millis": 1000
+    },
+    {
+      "took": 1006,
+      "longestPass": 63,
+      "cpuShare": 0.787,
+      "moves": 0,
+      "cycles": 999726,
+      "millis": 1000
+    },
+    {
+      "took": 1006,
+      "longestPass": 63,
+      "cpuShare": 0.788,
+      "moves": 0,
+      "cycles": 999816,
+      "millis": 1000
+    },
+    {
+      "took": 4140,
+      "longestPass": 62,
+      "cpuShare": 0.787,
+      "moves": 0,
+      "cycles": 2350228,
+      "millis": 2350
+    },
+    {
+      "took": 1006,
+      "longestPass": 71,
+      "cpuShare": 0.787,
+      "moves": 0,
+      "cycles": 999596,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 63,
+      "cpuShare": 0.787,
+      "moves": 0,
+      "cycles": 999132,
+      "millis": 1000
+    },
+    {
+      "took": 1004,
+      "longestPass": 63,
+      "cpuShare": 0.787,
+      "moves": 0,
+      "cycles": 999362,
+      "millis": 1000
+    },
+    {
+      "took": 4143,
+      "longestPass": 1750676,
+      "cpuShare": 0.788,
+      "moves": 0,
+      "cycles": 2353122,
+      "millis": 2353
+    },
+    {
+      "took": 1005,
+      "longestPass": 54,
+      "cpuShare": 0.787,
+      "moves": 0,
+      "cycles": 999236,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 63,
+      "cpuShare": 0.787,
+      "moves": 0,
+      "cycles": 999281,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 63,
+      "cpuShare": 0.787,
+      "moves": 0,
+      "cycles": 999357,
+      "millis": 1000
+    },
+    {
+      "took": 4143,
+      "longestPass": 1749914,
+      "cpuShare": 0.71,
+      "moves": 0,
+      "cycles": 2353071,
+      "millis": 2353
+    },
+    {
+      "took": 1004,
+      "longestPass": 466,
+      "cpuShare": 0.61,
+      "moves": 0,
+      "cycles": 999036,
+      "millis": 1000
+    },
+    {
+      "took": 1004,
+      "longestPass": 31,
+      "cpuShare": 0.61,
+      "moves": 0,
+      "cycles": 999296,
+      "millis": 1000
+    },
+    {
+      "took": 1004,
+      "longestPass": 31,
+      "cpuShare": 0.61,
+      "moves": 0,
+      "cycles": 999291,
+      "millis": 1000
+    },
+    {
+      "took": 4146,
+      "longestPass": 1750174,
+      "cpuShare": 0.608,
+      "moves": 0,
+      "cycles": 2356300,
+      "millis": 2357
+    },
+    {
+      "took": 1005,
+      "longestPass": 25,
+      "cpuShare": 0.61,
+      "moves": 0,
+      "cycles": 999531,
+      "millis": 1000
+    },
+    {
+      "took": 1004,
+      "longestPass": 25,
+      "cpuShare": 0.61,
+      "moves": 0,
+      "cycles": 999344,
+      "millis": 1000
+    },
+    {
+      "took": 1005,
+      "longestPass": 26,
+      "cpuShare": 0.61,
+      "moves": 0,
+      "cycles": 1000006,
+      "millis": 1000
+    },
+    {
+      "took": 4145,
+      "longestPass": 1749470,
+      "cpuShare": 0.608,
+      "moves": 0,
+      "cycles": 2354521,
+      "millis": 2355
+    },
+    {
+      "took": 1004,
+      "longestPass": 31,
+      "cpuShare": 0.609,
+      "moves": 0,
+      "cycles": 999286,
+      "millis": 1000
+    },
+    {
+      "took": 1004,
+      "longestPass": 31,
+      "cpuShare": 0.609,
+      "moves": 0,
+      "cycles": 999118,
+      "millis": 1000
+    },
+    {
+      "took": 1004,
+      "longestPass": 31,
+      "cpuShare": 0.61,
+      "moves": 0,
+      "cycles": 999279,
+      "millis": 1000
+    }
+  ],
+  "errors": [
+    "2026-12-08T05:48:18.943Z selftest 3: Error: nothing from /dev/cu.usbmodem163125405 for 60 s",
+    "recovered: psdiag {\"mode\":\"control\",\"mb\":\"00000008\",\"second\":\"00000001\",\"first\":\"7000000C\",\"a1\":\"00000000\",\"a2\":\"00002000\",\"b1\":\"00010000\",\"b2\":\"00010000\",\"mcr0\":\"FFFF8010\",\"mcr1\":\"FFFFFFFF\",\"ahbcr\":\"00000000\",\"sts0\":\"00000003\",\"sts1\":\"00000000\",\"sts2\":\"00000000\",\"intr\":\"00000440\",\"mpuBase\":\"70000009\",\"mpuAttr\":\"130B002F\",\"crash\":null}"
+  ],
+  "upload": {
+    "status": 0,
+    "tail": [
+      "05:47:06 the write failed (Programming...error writing to Teensy): again",
+      "05:47:06 asking for the bootloader: no Teensy on USB",
+      "05:47:10 uploaded"
+    ]
+  },
+  "before": {
+    "psram": 8388608,
+    "version": "1.0.0",
+    "psdiag": {
+      "mode": "control",
+      "mb": "00000008",
+      "second": "00000001",
+      "first": "7000000C",
+      "a1": "00000000",
+      "a2": "00002000",
+      "b1": "00010000",
+      "b2": "00010000",
+      "mcr0": "FFFF8010",
+      "mcr1": "FFFFFFFF",
+      "ahbcr": "00000000",
+      "sts0": "00000003",
+      "sts1": "00000000",
+      "sts2": "00000000",
+      "intr": "00000040",
+      "mpuBase": "70000009",
+      "mpuAttr": "130B002F",
+      "crash": null
+    }
+  },
+  "seconds": 127,
+  "after": {
+    "psdiag": {
+      "mode": "control",
+      "mb": "00000008",
+      "second": "00000001",
+      "first": "7000000C",
+      "a1": "00000000",
+      "a2": "00002000",
+      "b1": "00010000",
+      "b2": "00010000",
+      "mcr0": "FFFF8010",
+      "mcr1": "FFFFFFFF",
+      "ahbcr": "00000000",
+      "sts0": "00000003",
+      "sts1": "00000000",
+      "sts2": "00000000",
+      "intr": "00000440",
+      "mpuBase": "70000009",
+      "mpuAttr": "130B002F",
+      "crash": null
+    }
+  },
+  "result": {
+    "selftests": 30,
+    "slow": 8,
+    "longPass": 6,
+    "over": 0,
+    "errors": 2
+  }
+}

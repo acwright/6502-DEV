@@ -7,6 +7,19 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 
 ---
 
+## 2026-12-07 · DB Controller: the stall is the PSRAM remap's gap, not the chip (Q12)
+<!-- bench session: logs/2026-12-07-dbc-psram-code/ -->
+
+- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, PSRAM on the larger (second) footprint, left in place; the SD card DBCONTROL; coin cell BT1 out; the Backplane Rev 1.0 (6502-COB), with the GPIO Card, the VCS Output Board and the Memory Card as sitting 1 left them
+- **Supply:** USB from the Mac
+- **Clock:** 1 MHz
+- **ROM:** BIOS 1.8 from the SD card
+- **Program:** `psramab`
+- **Result**, run by run in order:
+  - `psramab` ×11: fail (control), fail (unused), clean (noremap), clean (sealed), fail (control), clean (sealmpu), clean (sealspi), fail (control), fail (unsealed), clean (sealed), fail (unsealed)
+- **Log:** [`logs/2026-12-07-dbc-psram-code/`](logs/2026-12-07-dbc-psram-code/)
+- **Conclusion:** Code, not the chip: the remap to 0x70000000 left FlexSPI2's port B chip selects at their reset 64 MB, so the 8 MB above the chip (still in the MPU's 16 MB region) decoded to a chip select with no pins or read sequence. The chip set up but never used stalls (8 of 30); the chip used without the remap, or with the gap closed on either side (port B sized 0, or the MPU region cut to 8 MB, which never faulted), never does (0 of 30 each, 0 of 120 with both). Fixed in the release; no chip swap needed.
+
 ## 2026-12-07 · DB Controller: the loose Teensy in the DEV Board (Q12)
 <!-- bench session: logs/2026-12-07-dbc-teensy-swap/ -->
 
@@ -20,7 +33,7 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
   - `soak-release-storage` ×1: clean
   - `stallcount` ×2: clean (guarded-release), clean (plain-release)
 - **Log:** [`logs/2026-12-07-dbc-teensy-swap/`](logs/2026-12-07-dbc-teensy-swap/)
-- **Conclusion:** (to be written)
+- **Conclusion:** The stall and the guarded release’s death stay with the DEV’s own Teensy: the loose Teensy (no PSRAM) in the same DEV Board, with the same cards, SD card and firmware, never stalled (0 of 120 selftests), passed the guarded release’s recovery proof, and soaked clean for 10 minutes with the real cards.
 
 ## 2026-12-07 · DB Controller: the hang fixed, and the stall traced to the PSRAM chip (Q12)
 <!-- bench session: logs/2026-12-07-dbc-stall-psram/ -->

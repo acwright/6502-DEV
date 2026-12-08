@@ -84,10 +84,21 @@ extern "C" FLASHMEM void startup_middle_hook(void) {
   if (flexspi2Id(PSRAM_SECOND) != PSRAM_ID) return;
 
   // The first footprint gets no addresses, so the second starts at 0x70000000.
+  // Port B's two chip selects get none either: they keep their reset size of
+  // 64 MB otherwise, and the 8 MB above the chip, still in the MPU's 16 MB
+  // FlexSPI2 region, would decode to a chip select with no pins and no read
+  // sequence. Something reaches there (no ordinary access: with the region cut
+  // to 8 MB nothing faults), and FlexSPI2 holds the bus: the 1.78 s stall every
+  // 2^32 clocks, phase 8's Q12. The core's own layout, with the chip on the
+  // first footprint, has no such hole.
   while (!(FLEXSPI2_STS0 & FLEXSPI_STS0_ARBIDLE)) ;
   FLEXSPI2_MCR0 |= FLEXSPI_MCR0_MDIS;
   FLEXSPI2_FLSHA1CR0 = 0;
   FLEXSPI2_FLSHA2CR0 = 0x2000;  // 8 MB, in KB
+#ifndef DBC_PSRAM_UNSEALED
+  FLEXSPI2_FLSHB1CR0 = 0;
+  FLEXSPI2_FLSHB2CR0 = 0;
+#endif
   FLEXSPI2_MCR0 &= ~FLEXSPI_MCR0_MDIS;
   if (!flexspi2Command(4, 0)) return;  // QPI mode, which the core's read and write sequences use
 
@@ -97,4 +108,15 @@ extern "C" FLASHMEM void startup_middle_hook(void) {
     external_psram_size * 0x100000 - ((uint32_t)&_extram_end - (uint32_t)&_extram_start),
     1, NULL);
   psramOnSecondFootprint = true;
+
+#ifndef DBC_PSRAM_UNSEALED
+  // And the MPU's FlexSPI2 region (the core's region 9, 16 MB) cut to the
+  // chip's 8 MB, so the processor sees nothing past it: an access there faults
+  // and the crash record names it. Either half alone ends the stall.
+  SCB_MPU_RNR = 9;
+  if ((SCB_MPU_RBAR & 0xFFFFFFE0u) == 0x70000000u) {
+    SCB_MPU_RASR = (SCB_MPU_RASR & ~SCB_MPU_RASR_SIZE(0x1F)) | SCB_MPU_RASR_SIZE(22);
+    __asm__ volatile("dsb\n isb" ::: "memory");
+  }
+#endif
 }

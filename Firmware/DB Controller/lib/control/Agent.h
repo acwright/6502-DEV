@@ -52,6 +52,9 @@ class Agent {
     void clock(bool choices);
     void switches();
     void network();
+#ifdef DBC_PSRAM_DIAG
+    void psramDiag();
+#endif
     void selftest();
 };
 

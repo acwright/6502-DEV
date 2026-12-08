@@ -115,10 +115,36 @@ void Agent::info() {
   out.printf(",\"psram\":%u,\"sd\":%s,\"time\":%u,\"network\":", (unsigned)hal_psram_size(),
              hal_sd_present() ? "true" : "false", (unsigned)hal_clock_get());
   network();
+#ifdef DBC_PSRAM_DIAG
+  psramDiag();
+#endif
   out.print(",\"registers\":");
   registersObject();
   out.print("}\n");
 }
+
+#ifdef DBC_PSRAM_DIAG
+// Diagnostic (Q12): FlexSPI2's chip-select sizes and state, the MPU's FlexSPI2
+// region, where the first PSRAM allocation went, and the core's crash record
+// (hal_teensy.cpp reads them).
+extern const char *dbcPsramMode;
+uint32_t dbcPsramDiag(uint32_t w[16]);
+uint32_t dbcCrashRecord(uint32_t w[16]);
+void Agent::psramDiag() {
+  static const char *const NAMES[16] = { "mb", "second", "first", "a1", "a2", "b1", "b2", "mcr0", "mcr1", "ahbcr",
+                                         "sts0", "sts1", "sts2", "intr", "mpuBase", "mpuAttr" };
+  uint32_t w[16];
+  const uint32_t n = dbcPsramDiag(w);
+  out.printf(",\"psdiag\":{\"mode\":\"%s\"", dbcPsramMode);
+  for (uint32_t i = 0; i < n; i++) out.printf(",\"%s\":\"%08lX\"", NAMES[i], (unsigned long)w[i]);
+  out.print(",\"crash\":");
+  const uint32_t c = dbcCrashRecord(w);
+  if (!c) { out.print("null}"); return; }
+  out.print("[");
+  for (uint32_t i = 0; i < c; i++) out.printf("%s\"%08lX\"", i ? "," : "", (unsigned long)w[i]);
+  out.print("]}");
+}
+#endif
 
 void Agent::selftest() {
   const SelfTestResult &r = cmd.selftestResult();

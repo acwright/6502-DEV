@@ -94,8 +94,65 @@ uint32_t hal_clock_get(void) { return (uint32_t)rtc_get(); }
 void hal_clock_set(uint32_t unix_seconds) { rtc_set(unix_seconds); }
 
 uint32_t hal_psram_size(void) { return (uint32_t)external_psram_size << 20; }
+#ifdef DBC_PSRAM_DIAG
+uint32_t dbcPsramFirstAlloc = 0;   // where the first PSRAM allocation landed
+void *hal_psram_alloc(uint32_t size) {
+  void *p = external_psram_size ? extmem_malloc(size) : nullptr;
+  if (!dbcPsramFirstAlloc) dbcPsramFirstAlloc = (uint32_t)p;
+  return p;
+}
+#else
 void *hal_psram_alloc(uint32_t size) { return external_psram_size ? extmem_malloc(size) : nullptr; }
+#endif
 void hal_psram_free(void *memory) { if (memory) extmem_free(memory); }
+
+#ifdef DBC_PSRAM_DIAG
+// Diagnostic (Q12): what Agent::psramDiag() prints.
+#ifdef DBC_PSRAM_UNSEALED
+const char *dbcPsramMode = "unsealed";
+#else
+const char *dbcPsramMode = "sealed";
+#endif
+extern bool psramOnSecondFootprint;
+uint32_t dbcPsramDiag(uint32_t w[16]) {
+  __disable_irq();
+  SCB_MPU_RNR = 9;
+  w[14] = SCB_MPU_RBAR;
+  w[15] = SCB_MPU_RASR;
+  __enable_irq();
+  w[0] = external_psram_size;
+  w[1] = psramOnSecondFootprint;
+  w[2] = dbcPsramFirstAlloc;
+  w[3] = FLEXSPI2_FLSHA1CR0;
+  w[4] = FLEXSPI2_FLSHA2CR0;
+  w[5] = FLEXSPI2_FLSHB1CR0;
+  w[6] = FLEXSPI2_FLSHB2CR0;
+  w[7] = FLEXSPI2_MCR0;
+  w[8] = FLEXSPI2_MCR1;
+  w[9] = FLEXSPI2_AHBCR;
+  w[10] = FLEXSPI2_STS0;
+  w[11] = FLEXSPI2_STS1;
+  w[12] = FLEXSPI2_STS2;
+  w[13] = FLEXSPI2_INTR;
+  return 16;
+}
+// The core's fault record (startup.c's unused_interrupt_vector) if its CRC
+// holds: len, ipsr, cfsr, hfsr, mmfar, bfar, ret, xpsr, temp, time, crc.
+uint32_t dbcCrashRecord(uint32_t w[16]) {
+  const arm_fault_info_struct *info = (const arm_fault_info_struct *)0x2027FF80u;
+  const uint32_t words = sizeof(*info) / 4;
+  if (info->len != words) return 0;
+  const uint32_t *p = (const uint32_t *)info;
+  uint32_t crc = 0xFFFFFFFF;
+  for (uint32_t i = 0; i + 1 < words; i++) {
+    crc ^= p[i];
+    for (int k = 0; k < 32; k++) crc = (crc >> 1) ^ (crc & 1) * 0xEDB88320;
+  }
+  if (crc != info->crc) return 0;
+  for (uint32_t i = 0; i < words; i++) w[i] = p[i];
+  return words;
+}
+#endif
 
 uint32_t hal_millis(void) { return millis(); }
 uint32_t hal_micros(void) { return micros(); }

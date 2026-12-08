@@ -1,0 +1,35 @@
+Q12, code against chip, on the DEV's own Teensy with its PSRAM chip left in place (psramab.mjs). Each run: the build
+uploaded, info's psdiag read (FlexSPI2's chip-select sizes a1 a2 b1 b2 in KB, the MPU's FlexSPI2 region, the crash
+record), then the GPIO stand-in to the bus, reset and 30 selftests (120 in run 10); a stall is a selftest over 1.5 s
+or a loop() pass over 0.5 s. The builds: control (runs 1, 5, 8) and unsealed (9, 11) are the remap as it was; unused
+finds and sets up the chip but never uses it; noremap leaves the chip at 0x70800000 as the core lays out two chips;
+sealed (4, 10) sizes port B's chip selects 0 and cuts the MPU's region to the chip's 8 MB (run 10 is the release's
+fix); sealspi does only the first, sealmpu only the second. A stray ordinary access past the chip would have faulted
+under sealed and sealmpu: crash null throughout.
+
+2026-12-08T05-47-00 the DEV's own Teensy is on USB: cu.usbmodem163125401 cu.usbmodem163125403 cu.usbmodem163125405
+2026-12-08T05-49-21 run 1 control: 30 selftests in 127 s: 8 over 1.5 s, 6 loop() passes over 0.5 s, 0 over 100% CPU, 2 errors | psram 8388608 first 7000000C a1 00000000 a2 00002000 b1 00010000 b2 00010000 mpu 70000009/130B002F crash null
+2026-12-08T05-50-25 run 2 unused: 30 selftests in 54 s: 8 over 1.5 s, 6 loop() passes over 0.5 s, 0 over 100% CPU, 0 errors | psram 0 first 00000000 a1 00000000 a2 00002000 b1 00010000 b2 00010000 mpu 70000009/130B002F crash null
+2026-12-08T05-51-05 run 3 noremap: 30 selftests in 30 s: 0 over 1.5 s, 0 loop() passes over 0.5 s, 0 over 100% CPU, 0 errors | psram 8388608 first 7080000C a1 00002000 a2 00002000 b1 00010000 b2 00010000 mpu 70000009/130B002F crash null
+2026-12-08T05-51-45 run 4 sealed: 30 selftests in 30 s: 0 over 1.5 s, 0 loop() passes over 0.5 s, 0 over 100% CPU, 0 errors | psram 8388608 first 7000000C a1 00000000 a2 00002000 b1 00000000 b2 00000000 mpu 70000009/130B002D crash null
+2026-12-08T05-52-49 run 5 control: 30 selftests in 54 s: 8 over 1.5 s, 6 loop() passes over 0.5 s, 0 over 100% CPU, 0 errors | psram 8388608 first 7000000C a1 00000000 a2 00002000 b1 00010000 b2 00010000 mpu 70000009/130B002F crash null
+2026-12-08T05-52-49 done
+2026-12-08T05-54-21 the DEV's own Teensy is on USB: cu.usbmodem163125401 cu.usbmodem163125403 cu.usbmodem163125405
+2026-12-08T05-55-07 run 6 sealmpu: 30 selftests in 30 s: 0 over 1.5 s, 0 loop() passes over 0.5 s, 0 over 100% CPU, 0 errors | psram 8388608 first 7000000C a1 00000000 a2 00002000 b1 00010000 b2 00010000 mpu 70000009/130B002D crash null
+2026-12-08T05-55-07 sealspi: UPLOAD FAILED core.mjs: /Users/acwright/Developer/Kicad/6502-DEV/Firmware/DB Controller/.pio/build/devboard_ps_sealspi/firmware.hex isn't built
+2026-12-08T05-55-07 done
+2026-12-08T05-55-32 the DEV's own Teensy is on USB: cu.usbmodem163125401 cu.usbmodem163125403 cu.usbmodem163125405
+2026-12-08T05-56-17 run 7 sealspi: 30 selftests in 30 s: 0 over 1.5 s, 0 loop() passes over 0.5 s, 0 over 100% CPU, 0 errors | psram 8388608 first 7000000C a1 00000000 a2 00002000 b1 00000000 b2 00000000 mpu 70000009/130B002F crash null
+2026-12-08T05-56-17 control: UPLOAD FAILED core.mjs: /Users/acwright/Developer/Kicad/6502-DEV/Firmware/DB Controller/.pio/build/devboard_ps_control/firmware.hex isn't built
+2026-12-08T05-56-17 done
+2026-12-08T05-57-12 the DEV's own Teensy is on USB: cu.usbmodem163125401 cu.usbmodem163125403 cu.usbmodem163125405
+2026-12-08T05-58-21 run 8 control: 30 selftests in 54 s: 8 over 1.5 s, 5 loop() passes over 0.5 s, 0 over 100% CPU, 0 errors | psram 8388608 first 7000000C a1 00000000 a2 00002000 b1 00010000 b2 00010000 mpu 70000009/130B002F crash null
+2026-12-08T05-58-21 done
+2026-12-08T06-00-36 the DEV's own Teensy is on USB: cu.usbmodem163125401 cu.usbmodem163125403 cu.usbmodem163125405
+2026-12-08T06-00-52 unsealed: BUILD FAILED
+2026-12-08T06-00-52 done
+2026-12-08T06-01-18 the DEV's own Teensy is on USB: cu.usbmodem163125401 cu.usbmodem163125403 cu.usbmodem163125405
+2026-12-08T06-02-29 run 9 unsealed: 30 selftests in 54 s: 8 over 1.5 s, 6 loop() passes over 0.5 s, 0 over 100% CPU, 0 errors | psram 8388608 first 7000000C a1 00000000 a2 00002000 b1 00010000 b2 00010000 mpu 70000009/130B002F crash null
+2026-12-08T06-04-44 run 10 sealed: 120 selftests in 121 s: 0 over 1.5 s, 0 loop() passes over 0.5 s, 0 over 100% CPU, 0 errors | psram 8388608 first 7000000C a1 00000000 a2 00002000 b1 00000000 b2 00000000 mpu 70000009/130B002D crash null
+2026-12-08T06-05-50 run 11 unsealed: 30 selftests in 54 s: 8 over 1.5 s, 4 loop() passes over 0.5 s, 0 over 100% CPU, 0 errors | psram 8388608 first 7000000C a1 00000000 a2 00002000 b1 00010000 b2 00010000 mpu 70000009/130B002F crash null
+2026-12-08T06-05-50 done
