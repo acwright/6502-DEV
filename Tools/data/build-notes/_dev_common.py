@@ -21,7 +21,7 @@ def boards_page(G):
 <p>The DEV Board has no jumper to set. J2, the SPI header, is free for your own use.</p>
 {h2(None, "The programmed parts")}
 {table(["Part", "Program it with", "How"], [
-    ["The DEV Board's Teensy 4.1", "The DB Controller firmware in this repository", "With PlatformIO, in <code>Firmware/DB Controller/</code>: <code>pio run -e devboard -t upload</code>. The upload also sets the board's clock to your computer's time. The firmware finds a PSRAM chip for itself, so it is the same build with or without one"],
+    ["The DEV Board's Teensy 4.1", "The DB Controller firmware in this repository", "<code>Firmware/DB Controller/DB Controller.hex</code>, version 1.0.0, in PJRC's Teensy Loader app: open it and press the Teensy's button. Or with PlatformIO, in that folder: <code>pio run -e devboard -t upload</code>. Either way the board's clock is set to your computer's time. The firmware finds a PSRAM chip for itself, so it is the same build with or without one"],
     ["A microSD card, for the Teensy 4.1", "<code>ROMs/BIOS.bin</code>: BIOS 1.x, from the <code>v1.x</code> branch of 6502-BIOS, which the DEV is tested with", "Format it FAT32, and make the folders <code>ROMs</code>, <code>Carts</code>, <code>Programs</code> and <code>Snapshots</code>. The firmware loads <code>ROMs/BIOS.bin</code> at start-up, and makes <code>Storage.bin</code>, the Storage Card's 256 MB, the first time: about half a minute, once"],
     ["The VGA Card's and the Sound Card's own chips", "As the COB's build guide says", "Program them before the cards go on the Backplane"],
 ], ["120pt", "150pt", None])}

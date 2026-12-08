@@ -1,6 +1,6 @@
 # DB Controller
 
-**The DEV Board's firmware, tested on the board.** It has passed the bench tests with cards on the bus, Ethernet and
+**The DEV Board's firmware, version 1.0.0, tested on the board.** It has passed the bench tests with cards on the bus, Ethernet and
 the page, and a whole DEV on BIOS 1.8: a USB keyboard and an Xbox controller, a flat cart and a banked one from the SD
 card, and a file, a setting and the time kept across a power-off. The bench scripts are in [`bench/`](bench/README.md),
 and every run is in 6502-DEV's [bench log](../../Bench/LOG.md).
@@ -105,6 +105,11 @@ asks for the state once a second while it is in view, and a browser keeps its co
 changing `page.html`, run `html/build.py`; the tests fail while `page.c` is out of date.
 
 ## On the DEV Board
+
+**`DB Controller.hex`** in this folder is the release, version 1.0.0, built with the network. Open it in PJRC's
+Teensy Loader app, which comes with Teensyduino, and press the Teensy's button: it is written, and the app sets the
+board's clock to the computer's local time. Or build and upload it with PlatformIO, as below. A new release is
+built with `pio run -e devboard` and copied over the tracked file from `.pio/build/devboard/firmware.hex`.
 
 ```
 pio run -e devboard -t upload       # the firmware, with the network

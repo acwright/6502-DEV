@@ -140,7 +140,7 @@ This repository contains the [PlatformIO](https://platformio.org/) firmware for 
 ### DB Controller
 `Firmware/DB Controller/`
 
-The DEV's firmware, which makes the Teensy 4.1 the CPU of an AC6502:
+The DEV's firmware, version 1.0.0, which makes the Teensy 4.1 the CPU of an AC6502. `DB Controller.hex` in the folder is the build to flash: open it in PJRC's Teensy Loader app and press the Teensy's button. It does this:
 
 - A W65C02S core of its own, run one clock cycle at a time, with `PHI2` from one of the Teensy's hardware timers at any speed from 1 Hz to 1 MHz.
 - The ROM, the RAM and most of the cards inside the Teensy: the RAM Card (512 KB with a PSRAM chip), the Storage Card (an image on the SD card), the RTC Card (the Teensy's clock chip, kept by the board's battery), the Serial Card (a USB serial port) and the GPIO Card (a USB keyboard, or an Xbox One or Xbox 360 controller as the joystick). Each can be switched off, so that a real card takes its window.
