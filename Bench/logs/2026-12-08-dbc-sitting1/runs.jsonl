@@ -82,3 +82,4 @@
 {"name":"sitting1","label":"1.1","started":"2026-12-08T18:50:13.950Z","finished":"2026-12-08T18:50:14.979Z","result":"fail","files":["sitting1-2026-12-08T18-50-13-1_1.txt","sitting1-2026-12-08T18-50-13-1_1.json"]}
 {"name":"sitting1","label":"1.5","started":"2026-12-08T18:52:30.402Z","finished":"2026-12-08T18:52:48.391Z","result":"fail","files":["sitting1-2026-12-08T18-52-30-1_5.txt","sitting1-2026-12-08T18-52-30-1_5.json"]}
 {"name":"sitting1","label":"1.5","started":"2026-12-08T18:52:48.475Z","finished":"2026-12-08T18:53:06.425Z","result":"fail","files":["sitting1-2026-12-08T18-52-48-1_5.txt","sitting1-2026-12-08T18-52-48-1_5.json"]}
+{"name":"timerpair","label":"backplane-fixed","started":"2026-12-08T18:54:02.699Z","finished":"2026-12-08T18:54:09.168Z","result":"fail","files":["timerpair-2026-12-08T18-54-02-backplane_fixed.txt","timerpair-2026-12-08T18-54-02-backplane_fixed.json"]}

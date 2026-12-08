@@ -236,3 +236,6 @@ What stands, with the firmware fixed and the same in both places, and the same t
 counts every pair 8; on the Backplane, through J5's ribbon, every pair 9, and the DEV's own record (bus log, 17:11)
 puts the two reads 8 periods apart, on time; a probe on PHI2 at the Backplane's J7 brings it to a few. The firmware
 cannot tell one slot from the other. No mechanism is named.
+- **timerpair on the logging build with the fix (18:53, the Backplane):** the DEV's record puts the two T1CL reads 8
+  periods apart, on time (address out 40-160 clocks into the period), the batch 222 clocks late (443-466 before the
+  fix); the 65C22 counted 9 on the first pair. The fixed guarded release (71f4d567) put back.

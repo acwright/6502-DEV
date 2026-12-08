@@ -24,7 +24,7 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
   - `viacatch` ×9: fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard)
   - `hwcheck` ×1: clean
   - `viapresent` ×1: clean
-  - `timerpair` ×5: fail (buslog), clean (j4), clean (j4-1), clean (j4-2), clean (j4-3)
+  - `timerpair` ×6: fail (buslog), clean (j4), clean (j4-1), clean (j4-2), clean (j4-3), fail (backplane-fixed)
   - `t1count` ×2: fail, clean
   - `viamove` ×3: clean (j4), clean (j4-fixed-1), clean (j4-fixed-2)
 - **Log:** [`logs/2026-12-08-dbc-sitting1/`](logs/2026-12-08-dbc-sitting1/)

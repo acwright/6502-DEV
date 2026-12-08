@@ -1,0 +1,18 @@
+firmware: dbc-guard, build f5e99f76
+the 65C22's count between the last pair's reads: 9 (first $fa, second $f1)
+the record, frozen at the marker; its last external cycles (clocks from each period's start; 600 a period):
+  period 15327523  $940d  read  $00  ahead 249  put 40-158  latch 579-604  idle 747-830  wakeLate 222  flags 36
+  period 15327776  $9c01  write $09  ahead -34  put 50-176  latch 579-604  idle 752-848  wakeLate 222  flags 36
+  period 15327786  $9c01  write $40  ahead 409  put 40-166  latch 579-604  idle 751-847  wakeLate 222  flags 36
+  period 15327794  $9c00  write $30  ahead 4  put 40-162  latch 579-604  idle 752-848  wakeLate 222  flags 36
+  period 15340763  $940d  read  $00  ahead -34  put 50-168  latch 579-604  idle 747-830  wakeLate 222  flags 36
+  period 15340772  $940d  read  $00  ahead 250  put 40-157  latch 579-604  idle 748-831  wakeLate 222  flags 36
+  period 15350997  $940b  write $00  ahead -34  put 50-176  latch 579-604  idle 751-847  wakeLate 222  flags 36
+  period 15351005  T1LL   write $ff  ahead 87  put 40-165  latch 579-604  idle 752-848  wakeLate 222  flags 36
+  period 15351010  T1CH   write $ff  ahead 262  put 40-164  latch 579-604  idle 751-847  wakeLate 222  flags 36
+  period 15351015  T1CL   read  $fa  ahead 186  put 40-157  latch 579-604  idle 748-831  wakeLate 222  flags 36
+  period 15351023  T1CL   read  $f1  ahead 152  put 40-159  latch 579-604  idle 747-830  wakeLate 222  flags 36
+  period 15351056  marker write $00  ahead -34  put 50-177  latch 577-602  idle 760-856  wakeLate 222  flags 36
+the last pair's two T1CL reads: 8 periods apart; the 65C22 counted 9
+pairs made: 1
+The DEV put them out 8 periods apart, and the 65C22 counted otherwise: on the bus side.
