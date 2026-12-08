@@ -44,8 +44,6 @@ FASTRUN __attribute__((unused)) static void batchInterrupt() {
 #ifdef DBC_BUSLOG
   if (dbcPitFlagLate) PIT_TFLG0 = 1;
 #endif
-  const int32_t clocks = (int32_t)(wake - ARM_DWT_CYCCNT);
-  const uint32_t ticks = clocks > 50 ? (uint32_t)clocks / 25u : 2u;
   PIT_TCTRL0 = 0;
   // The flag again, with the timer stopped, and the interrupt's pending state
   // in the NVIC with it: a batch longer than the last wait (BUS_BATCH_MAX's
@@ -57,6 +55,14 @@ FASTRUN __attribute__((unused)) static void batchInterrupt() {
   PIT_TFLG0 = 1;
   __asm__ volatile("dsb");
   NVIC_CLEAR_PENDING(IRQ_PIT);
+  // The wait counted from here, just before the timer starts: the stop, the
+  // flag and the barrier above take a few hundred clocks (2026-12-08, the
+  // guard's progClocks: 383-423), and a wait counted from before them woke
+  // every batch that much late, using up most of BUS_MARGIN: an access whose
+  // batch had a little work first missed its period and moved (1.5's timer
+  // pairs counted 9; the move record showed every batch 480-499 clocks late).
+  const int32_t clocks = (int32_t)(wake - ARM_DWT_CYCCNT);
+  const uint32_t ticks = clocks > 50 ? (uint32_t)clocks / 25u : 2u;
   PIT_LDVAL0 = ticks - 1;
   PIT_TCTRL0 = PIT_TCTRL_TIE | PIT_TCTRL_TEN;
   __asm__ volatile("dsb");
@@ -107,8 +113,6 @@ extern "C" FASTRUN void batchInterruptGuarded(const uint32_t *frame) {
     coreLongestBatchPc = machine.cpu.pc;
     coreLongestBatchAddr = machine.pins.addr;
   }
-  const int32_t clocks = (int32_t)(wake - ended);
-  const uint32_t ticks = clocks > 50 ? (uint32_t)clocks / 25u : 2u;
   PIT_TCTRL0 = 0;
   // The flag again, with the timer stopped, and the interrupt's pending state
   // in the NVIC with it: a batch longer than the last wait (BUS_BATCH_MAX's
@@ -120,6 +124,14 @@ extern "C" FASTRUN void batchInterruptGuarded(const uint32_t *frame) {
   PIT_TFLG0 = 1;
   __asm__ volatile("dsb");
   NVIC_CLEAR_PENDING(IRQ_PIT);
+  // The wait counted from here, just before the timer starts: the stop, the
+  // flag and the barrier above take a few hundred clocks (2026-12-08, the
+  // guard's progClocks: 383-423), and a wait counted from before them woke
+  // every batch that much late, using up most of BUS_MARGIN: an access whose
+  // batch had a little work first missed its period and moved (1.5's timer
+  // pairs counted 9; the move record showed every batch 480-499 clocks late).
+  const int32_t clocks = (int32_t)(wake - ARM_DWT_CYCCNT);
+  const uint32_t ticks = clocks > 50 ? (uint32_t)clocks / 25u : 2u;
   PIT_LDVAL0 = ticks - 1;
   PIT_TCTRL0 = PIT_TCTRL_TIE | PIT_TCTRL_TEN;
   guardExtra[0] = runner.period();
