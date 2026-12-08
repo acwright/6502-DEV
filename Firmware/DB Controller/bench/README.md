@@ -14,6 +14,28 @@ node bench/sitting.mjs 3 --session dbc-sitting3
 Every script runs against `devsim` first, with `--devsim`, from start to finish in a few minutes: that is how the
 scripts are tested. Steps for a person, the scope or a cable are passed over there, and say so.
 
+A sitting taken up again runs only some of its steps: `--from 1.5`, `--to 1.8`, or both (`--from 1.1 --to 1.1` for one).
+A step that needs a card an earlier step fitted asks for it when it comes first. Prove the range on devsim first too.
+
+```sh
+node bench/sitting.mjs 1 --devsim --from 1.5 --to 1.6
+node bench/sitting.mjs 1 --session dbc-sitting1 --from 1.5 --fitted --scope 192.168.0.124 --answers answers.txt --say
+```
+
+- `--fitted`: the cards the steps ask for are on the Backplane already, so no power-off is asked for to fit one.
+- `--answers FILE`: each question's answer is the next line added to FILE (`y`, `n` or `s`, then a note), for a sitting
+  run in the background while someone relays what the person at the bench says. `--say` speaks each question and
+  instruction aloud.
+- `--scope HOST`: the DS1054Z on the network, read by `scope.py` (run with `~/.venvs/scope/bin/python`, which has numpy).
+  Steps 1.2 to 1.4 then measure rather than ask: one capture of `dev-scope` running, 12 ms of the bus at 4 ns, gives
+  PHI2's periods, each external cycle's address and RWB set-up and hold, the written byte's, and the 65C22's, the video
+  chip's and the sound chip's reads against the moment the byte is taken; 1.4 asks for a probe on the Teensy's own D0
+  (the order of RWB and its data pins) and for RESB and VCC across a power-off. 1.9 times the PC while RDY is held, and
+  1.10 measures PHI2 at each slow clock. The captures are kept in 6502-WORKING `archive/dev/sitting1-scope/` (bulk,
+  not git); `scope.py analyse bus FILE` reads one again.
+- On the guarded release (`devboard_guard`), each step is watched by its guard: a reset or a watchdog warning during a
+  step fails it; late batches, slow seconds and moved cycles are noted.
+
 ## What to have out
 
 - The DEV Board, with its Teensy 4.1 (PSRAM fitted), the SD card and the coin cell. The SD card is FAT32, with
@@ -59,5 +81,7 @@ that repository is beside this one, or given with `--banked-cart FILE`.
 | `dev-via.asm` | the 65C22 at IO 6: five registers, every value, 80 passes (102,400 writes each); timer 1 read twice, 8 cycles apart, 256 times |
 | `dev-vdp.asm` | the video card at IO 8: 16 KB of VRAM written and read back, then 120 frames counted, which the script times |
 | `dev-sid.asm` | the sound card at IO 7: OSC3 moving, read 256 times; then a scale, C to C, to listen to |
+| `dev-scope.asm` | for the scope (1.2 to 1.4): two writes to the 65C22 and nine reads, the 65C22's, the video chip's and the sound chip's, each card read over a held 0 and a held 1, for ever |
+| `dev-memtest.asm` | the Memory Card's RAM with the DEV's switched to the bus (1.8): $2000-$7EFF written and read back, a pattern then inverted; POKEd in through BASIC at $1E00, as `load program` writes only the DEV's own RAM |
 
 The RAM Card's test is `test/devsim/programs/ramcard.s`, all 512 KB.

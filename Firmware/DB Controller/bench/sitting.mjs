@@ -24,6 +24,23 @@
 // VCS Output Board), fitted at the video step; --emulator DIR 6502-EMULATOR (for BIOS 1.8 and Wizards Lab with
 // --devsim, and the ROM file the checks compare against).
 //
+// --from STEP and --to STEP run only the steps from one to the other (1.5, say),
+// a sitting taken up again where it stopped. A step that needs a card an
+// earlier step fitted asks for it when it is the first run.
+// --fitted: the cards the steps ask for are already on the Backplane, so no
+// power-off is asked for to fit one.
+// --answers FILE: each question's answer is the next line added to FILE (y, n
+// or s, then a note), for a sitting run in the background while someone else
+// relays what the person at the bench says; --say speaks every question and
+// instruction aloud, for the person at the bench.
+// --scope HOST: the DS1054Z on the network, its CH1 on PHI2. 1.10 measures PHI2
+// at each slow clock with it (bench/scope.py), rather than asking.
+//
+// On the guarded release (devboard_guard) each step is watched by its guard: a
+// reset or a watchdog warning during a step fails it, with the guard's record;
+// late batches and moved cycles are noted. A board found in safe mode is
+// started again, so the next step can run.
+//
 // With --devsim, devsim serves a fresh card with a 65C22 at IO 6 and the COB
 // Memory Card on the bus as well as the video and sound test cards; a power-off
 // is devsim stopped and started again on the same card; the steps for a
@@ -32,7 +49,7 @@
 // in a few minutes, which is how the script itself is tested before the board.
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
@@ -67,6 +84,31 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const MINUTES = Number(option('--minutes', DEVSIM ? '1' : '60'))
 const COMMANDS = Number(option('--commands', DEVSIM ? '2000' : '100000'))
 const HOURS = Number(option('--hours', DEVSIM ? '0.01' : '24'))
+const FITTED = flag('--fitted')
+const ANSWERS = option('--answers')
+const SAY = flag('--say')
+const SCOPE = option('--scope')
+
+// Each sitting's steps, in order: --from and --to name one of them.
+const STEPS = {
+  1: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9', '1.10', '1.11'],
+  2: ['2.1', '2.2', '2.3', '2.4'],
+  3: ['3.1', '3.2', '3.3', '3.4', '3.5', '3.6', '3.7'],
+}[SITTING]
+const FROM = option('--from', STEPS[0])
+const TO = option('--to', STEPS[STEPS.length - 1])
+for (const [name, id] of [['--from', FROM], ['--to', TO]]) {
+  if (!STEPS.includes(id)) {
+    console.error(`${name} ${id}: sitting ${SITTING}'s steps are ${STEPS.join(', ')}`)
+    process.exit(2)
+  }
+}
+if (STEPS.indexOf(FROM) > STEPS.indexOf(TO)) {
+  console.error(`--from ${FROM} comes after --to ${TO}`)
+  process.exit(2)
+}
+const inRange = (id) => STEPS.indexOf(id) >= STEPS.indexOf(FROM) && STEPS.indexOf(id) <= STEPS.indexOf(TO)
+const PART = FROM !== STEPS[0] || TO !== STEPS[STEPS.length - 1]
 
 // --- The run's record: each step's result, and the lines printed. ---
 
@@ -76,8 +118,8 @@ function say(text) {
   console.log(text)
   lines.push(text)
 }
-function record(id, title, status, detail = '') {
-  results.push({ id, title, status, detail })
+function record(id, title, status, detail = '', data) {
+  results.push({ id, title, status, detail, ...(data ? { data } : {}) })
   say(`  ${status.toUpperCase().padEnd(6)} ${detail}`)
 }
 
@@ -131,25 +173,49 @@ const address = () => (DEVSIM ? readFileSync(join(ports, 'net'), 'utf8').trim() 
 let net = null
 const network = () => (net ??= DevNet.open(address()))
 
-// A question for the person at the bench: y, n, or s (skip), and a note.
-const rl = ASK_NOTHING ? null : createInterface({ input: process.stdin, output: process.stdout })
+// A question for the person at the bench: y, n, or s (skip), and a note. The
+// answer is typed here, or with --answers is the next line added to that file.
+const rl = ASK_NOTHING || ANSWERS ? null : createInterface({ input: process.stdin, output: process.stdout })
+const completeLines = () => (existsSync(ANSWERS) ? readFileSync(ANSWERS, 'utf8').split('\n').slice(0, -1) : [])
+let answersRead = ANSWERS ? completeLines().length : 0   // lines already there answer nothing
+function speak(text) {
+  if (!SAY) return
+  try { spawn('say', [text.replace(/\$/g, '')], { stdio: 'ignore', detached: true }).unref() } catch {}
+}
+async function hear(prompt) {
+  say(prompt)
+  speak(prompt.split('\n').map((l) => l.trim()).filter(Boolean)[0] ?? '')
+  if (!ANSWERS) return rl.question('  > ')
+  for (;;) {
+    const got = completeLines()
+    if (got.length > answersRead) {
+      const answer = got[answersRead++]
+      say(`  > ${answer}`)
+      return answer
+    }
+    await sleep(500)
+  }
+}
 async function ask(question, why = 'a person at the bench') {
   if (ASK_NOTHING) return { status: 'skip', detail: DEVSIM ? `devsim: ${why} does this on the board` : 'skipped (--yes)' }
-  const answer = (await rl.question(`\n  ${question}\n  Passed? y / n / s(kip), then a note: `)).trim()
+  const answer = (await hear(`\n  ${question}\n  Passed? y / n / s(kip), then a note:`)).trim()
   const status = /^y/i.test(answer) ? 'pass' : /^n/i.test(answer) ? 'fail' : 'skip'
   return { status, detail: answer.replace(/^[yns]\w*\s*/i, '') || (status === 'skip' ? 'skipped' : '') }
 }
-// Something only a person can do, then Enter: on devsim, done here if it can be.
+// Something only a person can do, then Enter (or any line, with --answers): on
+// devsim, done here if it can be.
 async function doThen(instruction, onDevsim) {
   if (DEVSIM) return onDevsim ? onDevsim() : undefined
   if (ASK_NOTHING) return undefined
-  await rl.question(`\n  ${instruction}\n  Press Enter when done. `)
+  await hear(`\n  ${instruction}\n  Press Enter${ANSWERS ? ' (any line)' : ''} when done.`)
 }
 
 // A power-off: on the board, by hand; on devsim, devsim stopped and started.
 // The DEV Board has no power switch: its USB cable is its power, so the ports
 // close first and open again once it is back.
+let poweredOff = false   // a power-off this step asked for: the guard's new boot is no fault
 async function powerCycle(work = 'Wait five seconds.') {
+  poweredOff = true
   closePorts()
   net?.close()
   net = null
@@ -165,10 +231,68 @@ async function powerCycle(work = 'Wait five seconds.') {
   openPorts()
 }
 // A card fitted or taken off: never with the power on. On devsim (its cards
-// are always there) and with --yes, nothing to do.
+// are always there) and with --yes, nothing to do; with --fitted, it's there.
 async function fitCard(instruction) {
   if (DEVSIM || ASK_NOTHING) return
+  if (FITTED) {
+    say(`  Already on the Backplane (--fitted): ${instruction}`)
+    return
+  }
   await powerCycle(instruction)
+}
+const OUTPUT_BOARD_FIT = 'Fit the VCS Output Board on the Backplane: J7 shunts beside $9800 (IO 7) and $9C00 (IO 8), J6 on IRQB, JP1 cut.'
+
+// The guarded release's guard (devboard_guard answers `guard`); null from any
+// other firmware, or devsim. After a reset the ports are opened again.
+async function guardNow() {
+  if (DEVSIM) return null
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const g = await agent.command('guard', 5000)
+      return g.ok && g.fw === 'dbc-guard' ? g : null
+    } catch {
+      // The board reset (its USB came and went), or is resetting: open the ports again.
+      closePorts()
+      for (let i = 0; i < 60 && !devPorts(); i++) await sleep(500)
+      await sleep(2000)
+      try { openPorts() } catch { return null }
+    }
+  }
+  return null
+}
+// What the guard saw between two of its answers: a reset or a warning (either
+// fails the step), late batches, slow seconds and moved cycles. A board left in
+// safe mode is started again and the BIOS waited for.
+async function guardSince(before) {
+  if (!before) return null
+  const after = await guardNow()
+  if (!after) return { failed: true, text: 'the guard stopped answering' }
+  const notes = []
+  let failed = false
+  if (after.boots !== before.boots && poweredOff && after.reason === 'power' && after.mode === 'normal') {
+    notes.push('powered off and on, as asked')
+  } else if (after.boots !== before.boots) {
+    failed = true
+    const w = after.lastWarning
+    notes.push(`the board reset (${after.reason}), into ${after.mode} mode` +
+      (w ? `; the warning: ${w.exc === 0 ? 'loop()' : w.exc === 138 ? `a batch, ${w.batchUs} us in` : `exception ${w.exc}`} at PC 0x${w.pc.toString(16)}` : ''))
+  } else {
+    if (after.warnings > before.warnings) { failed = true; notes.push(`${after.warnings - before.warnings} watchdog warning(s)`) }
+    if (after.lates > before.lates) {
+      const list = (await agent.command('lates', 5000).catch(() => null))?.lates ?? []
+      const fresh = list.slice(-Math.min(after.lates - before.lates, list.length))
+      notes.push(`${after.lates - before.lates} late batch(es)${fresh.length ? `, up to ${Math.max(...fresh.map((l) => l.us))} us` : ''}`)
+    }
+    if (after.slowSeconds > before.slowSeconds) notes.push(`${after.slowSeconds - before.slowSeconds} slow second(s)`)
+    if (after.moves > before.moves) notes.push(`${(after.moves - before.moves).toLocaleString()} moved cycles`)
+  }
+  if (after.mode === 'safe') {
+    await agent.command('start', 5000).catch(() => {})
+    await sleep(8000)
+    await guardNow()
+    notes.push((await basicReady(30000)) ? 'started again, BASIC at its prompt' : 'started again, but BASIC never reached its prompt')
+  }
+  return { failed, text: notes.length ? `guard: ${notes.join(', ')}` : 'guard: nothing' }
 }
 
 // A switch changed and the machine reset, so the BIOS sets up what is in the
@@ -224,6 +348,19 @@ function buildProgram(name) {
   }
   return { data: readFileSync(join(build, `${name}.prg`)), labels }
 }
+// dev-memtest, assembled at $1E00: its bytes, and where its mask and error count are.
+function memTest() {
+  mkdirSync(build, { recursive: true })
+  execFileSync('ca65', ['-o', join(build, 'dev-memtest.o'), '-l', join(build, 'dev-memtest.lst'), join(here, 'programs', 'dev-memtest.asm')])
+  execFileSync('ld65', ['-t', 'none', '-o', join(build, 'dev-memtest.bin'), join(build, 'dev-memtest.o')])
+  const bytes = readFileSync(join(build, 'dev-memtest.bin'))
+  const at = (name) => {
+    const m = readFileSync(join(build, 'dev-memtest.lst'), 'utf8').match(new RegExp(`^([0-9A-F]{6})\\s+1\\s+(?:[0-9A-F]{2}\\s+)*\\s*${name}:`, 'm'))
+    if (!m) throw new Error(`dev-memtest.lst has no ${name}`)
+    return parseInt(m[1], 16)
+  }
+  return { bytes, start: 0x1e00, mask: at('mask'), errors: at('errors') }
+}
 async function runProgram(name, { timeoutMs = 120000, onStarted } = {}) {
   const { data, labels } = buildProgram(name)
   const file = `${name.toUpperCase()}.PRG`
@@ -252,15 +389,31 @@ async function runProgram(name, { timeoutMs = 120000, onStarted } = {}) {
 
 const rom = existsSync(biosFile) ? readFileSync(biosFile) : null
 
+// bench/scope.py on the DS1054Z at --scope: its answer.
+const scopePython = process.env.SCOPE_PYTHON ?? join(homedir(), '.venvs/scope/bin/python')
+function scope(...args) {
+  const out = JSON.parse(execFileSync(scopePython, [join(here, 'scope.py'), '--host', SCOPE, ...args], { encoding: 'utf8', timeout: 300000, maxBuffer: 16 << 20 }))
+  if (out.error) throw new Error(`scope.py: ${out.error}`)
+  return out
+}
+
 // --- The steps. ---
 
 async function step(id, title, body) {
+  if (!inRange(id)) return
   say(`\n${id}. ${title}`)
+  poweredOff = false
+  const before = await guardNow()
+  let r
   try {
-    const r = await body()
-    if (r) record(id, title, r.status, r.detail)
+    r = await body()
   } catch (error) {
-    record(id, title, 'fail', error.message)
+    r = { status: 'fail', detail: error.message }
+  }
+  const guard = await guardSince(before)
+  if (r || guard?.failed) {
+    const status = guard?.failed ? 'fail' : r.status
+    record(id, title, status, [r?.detail, guard?.text].filter(Boolean).join('; '), r?.data)
   }
 }
 
@@ -269,19 +422,121 @@ async function selftest(label) {
   return { r, text: `${label}${r.cycles.toLocaleString()} cycles/s, CPU ${(r.cpuShare * 100).toFixed(1)}%, ${r.moves} moved, lead ≥ ${r.lowestLead}, PHI2 ${r.phi2Phase ?? '-'} clocks off${r.problems.length ? '; ' + r.problems.join('; ') : ''}` }
 }
 
+// --- The scope's steps (--scope): dev-scope's pattern on the bus, captured once and shared. ---
+
+const ns = (s) => (s ? (s.min === s.max ? `${s.min} ns` : `${s.min}-${s.max} ns (median ${s.median})`) : '-')
+const scopeArchive = resolve(option('--scope-archive', join(repo, '../../../Desktop/6502-WORKING/archive/dev/sitting1-scope')))
+const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+function saveTo(kind) {
+  mkdirSync(scopeArchive, { recursive: true })
+  return join(scopeArchive, `${stamp}-${kind}.npz`)
+}
+// dev-scope runs for ever with the GPIO Card's stand-in off; a reset ends it.
+async function startPattern() {
+  await switchAndReset('gpio', 'bus')
+  const { data } = buildProgram('dev-scope')
+  await agent.upload(data, '/Programs/DEV-SCOPE.PRG')
+  await agent.must('load program DEV-SCOPE.PRG')
+  await ace.type('SYS 2060\r')
+  await sleep(1000)
+}
+async function stopPattern() {
+  await agent.must('reset')
+  await sleep(3000)
+  await switchAndReset('gpio', 'internal')
+}
+let busCapture = null, scopeSelftest = null
+async function scopeBus() {
+  if (busCapture) return busCapture
+  await startPattern()
+  try {
+    busCapture = scope('bus', '--save', saveTo('bus'))
+    scopeSelftest = (await agent.must('selftest', 30000)).selftest
+  } finally {
+    await stopPattern()
+  }
+  if (!busCapture.captured) {
+    const why = busCapture.why
+    busCapture = null
+    throw new Error(`the bus not captured: ${why}`)
+  }
+  return busCapture
+}
+
 async function sitting1() {
   say('Sitting 1: the Teensy, then the bus with real cards')
   await step('1.1', "selftest's report", async () => {
     const { r, text } = await selftest('')
     const serious = r.problems.filter((p) => !/Storage\.bin|SD card/.test(p))
-    return { status: serious.length || r.lateIdles || r.lateLatches ? 'fail' : 'pass', detail: text }
+    return { status: serious.length || r.lateIdles || r.lateLatches ? 'fail' : 'pass', detail: text, data: { selftest: r } }
   })
-  await step('1.2', 'PHI2 on the scope at 1 MHz: the period, the high time, the spread', () =>
-    ask('Scope PHI2 (pin 13, or the bus): 1.000 µs period, 50% high, steady.', 'the scope'))
-  await step('1.3', "The margins: where a read's byte is taken, the latest the address goes out", () =>
-    ask('Scope an external read (IO 8): the address settles before PHI2 rises, the byte is taken before it falls. Note the margins in lib/bus/timing.h if they move.', 'the scope'))
-  await step('1.4', 'RWB and the data pins at each turn-round; set-up and hold; RESB low from power-on', () =>
-    ask('Scope RWB against D0 at a write after a read, and RESB from power-on: low before anything else moves.', 'the scope'))
+  await step('1.2', 'PHI2 on the scope at 1 MHz: the period, the high time, the spread', async () => {
+    if (!SCOPE) return ask('Scope PHI2 (pin 13, or the bus): 1.000 µs period, 50% high, steady.', 'the scope')
+    const b = await scopeBus()
+    const p = b.phi2
+    const ok = p.periods.min >= 995 && p.periods.max <= 1005 && p.high.min >= 490 && p.high.max <= 510
+    return { status: ok ? 'pass' : 'fail', detail: `at J7, ${p.periods.n.toLocaleString()} periods at ${b.sampleNs} ns a sample: ${ns(p.periods)}; high ${ns(p.high)}; ${p.bottom} to ${p.top} V`, data: { phi2: p } }
+  })
+  await step('1.3', "The margins: where a read's byte is taken, the latest the address goes out", async () => {
+    if (!SCOPE) return ask('Scope an external read (IO 8): the address settles before PHI2 rises, the byte is taken before it falls. Note the margins in lib/bus/timing.h if they move.', 'the scope')
+    const b = await scopeBus()
+    const r = b.reads
+    // The byte is taken 50 clocks (83 ns) before PHI2 falls. The 65C22 is read with D0 going up and down over
+    // what the bus held; each card's D0 has to be there and steady by the latch, with at least a W65C02S's
+    // read set-up (tDSR, 10 ns) to spare. The video and sound cards are each read over a held 0 and a held 1:
+    // reading anything but what was held shows the card driving D0. The address goes out at least BUS_SETUP
+    // (50 clocks, 83 ns) before PHI2 rises, by design.
+    const timed = (c) => c.edge && c.latchMargin.min >= 10 && c.changedAfter === 0
+    const viaOk = r.viaUp.n > 0 && r.viaUp.ones === r.viaUp.n && r.viaDown.ones === 0 && timed(r.viaUp) && timed(r.viaDown)
+    const cardOk = (c) => c.n > 0 && c.differFromHeld > 0 && timed(c)
+    const setupOk = b.address.setup && b.address.setup.min >= 75
+    const st = scopeSelftest
+    const ok = viaOk && cardOk(r.vdp) && cardOk(r.sid) && setupOk && st && !st.lateIdles && !st.lateLatches
+    const volts = (c) => `${c.voltsHigh ?? '-'} V high, ${c.voltsLow ?? '-'} V low at the latch`
+    const edge = (c) => (c.edge ? `D0 moved ${ns(c.edge)} after PHI2 rose, ${c.latchMargin.min} ns or more before the byte is taken${c.changedAfter ? `, ${c.changedAfter} changed again` : ''}` : 'no D0 edge to time')
+    const each = [
+      `the 65C22: read up ${r.viaUp.ones}/${r.viaUp.n} high, ${edge(r.viaUp)}; read down ${r.viaDown.n - r.viaDown.ones}/${r.viaDown.n} low, ${edge(r.viaDown)}; ${volts(r.viaUp)}`,
+      `the pico9918: ${r.vdp.differFromHeld} of ${r.vdp.n} reads not what the bus held (over 0: ${r.vdpOver0.ones} high of ${r.vdpOver0.n}; over 1: ${r.vdpOver1.ones} of ${r.vdpOver1.n}), ${edge(r.vdp)}; ${volts(r.vdp)}`,
+      `the ARMSID: ${r.sid.differFromHeld} of ${r.sid.n} not what was held (over 0: ${r.sidOver0.ones} high of ${r.sidOver0.n}; over 1: ${r.sidOver1.ones} of ${r.sidOver1.n}), ${edge(r.sid)}; ${volts(r.sid)}`,
+    ]
+    return {
+      status: ok ? 'pass' : 'fail',
+      detail: `${b.externals.toLocaleString()} external cycles in ${b.passes.toLocaleString()} passes of dev-scope (${b.unplaced} out of place); ` +
+        `the address (A14) out ${ns(b.address.out)} after PHI2 fell, ${ns(b.address.setup)} before it rose; ${each.join('; ')}; ` +
+        (st ? `selftest under the pattern: ${st.externals.toLocaleString()} externals, ${st.moves.toLocaleString()} moved, CPU ${(st.cpuShare * 100).toFixed(1)}%, late idles ${st.lateIdles}, late bytes ${st.lateLatches}` : 'no selftest'),
+      data: { address: b.address, reads: r, selftest: st },
+    }
+  })
+  await step('1.4', 'RWB and the data pins at each turn-round; set-up and hold; RESB low from power-on', async () => {
+    if (!SCOPE) return ask('Scope RWB against D0 at a write after a read, and RESB from power-on: low before anything else moves.', 'the scope')
+    const b = await scopeBus()
+    const w = b.writes
+    const notes = [`writes: RWB low ${ns(w.rwbSetup)} before PHI2 rose, high ${ns(w.rwbHold)} after it fell; ` +
+      `the byte on D0 ${ns(w.dataAfterRwbLow)} after RWB fell, ${ns(w.dataSetup)} before PHI2 fell, held ${ns(w.dataHold)} after; ` +
+      `the address held ${ns(b.address.hold)} after PHI2 fell (the W65C02S: tAH and tDHW 10 ns, tADS 30 ns)`]
+    // The W65C02S's figures, which the cards are built for: hold 10 ns, write data held 10 ns; a W65C22's RWB
+    // set-up (tACW) 10 ns.
+    let ok = b.address.hold?.min >= 10 && w.rwbHold?.min >= 10 && w.rwbSetup?.min >= 10 && w.dataSetup?.min >= 10 && w.dataAfterRwbLow?.min >= 0
+    const data = { address: b.address, writes: w }
+    // The Teensy's side of U5: its D0 pin driven only once RWB is low, and let go before it goes high.
+    await doThen("Move CH2 from J7 pin 10 (A14) to the Teensy's own D0: pin 19, the 8th pin from the USB end on the VIN side. Hold it there; ground stays on J7.")
+    await startPattern()
+    let turn
+    try { turn = scope('turnround', '--save', saveTo('turnround')) } finally { await stopPattern() }
+    data.turnround = turn
+    const turnOk = turn.captured && turn.teensyD0AfterRwbLow && turn.teensyD0AfterRwbLow.min > 0 && turn.midLevelBeforeRwbLow === 0 && turn.midLevelAroundRwbHigh === 0
+    notes.push(turn.captured ? `the Teensy's D0 (${turn.teensyTop} V): driven ${ns(turn.teensyD0AfterRwbLow)} after RWB fell; part-way before RWB fell ${turn.midLevelBeforeRwbLow} times, around its rise ${turn.midLevelAroundRwbHigh} of ${turn.rwbRises}` : `the turn-round not captured: ${turn.why}`)
+    // RESB from power-on, against VCC.
+    await doThen('Move CH2 to J7 pin 3 (RESB) and CH4 from pin 37 (D0) to pin 2 (VCC).')
+    scope('poweron-arm')
+    await powerCycle('Wait five seconds.')
+    const on = scope('poweron-read', '--save', saveTo('poweron'))
+    data.poweron = on
+    const onOk = on.captured && on.resbHighSamplesBeforeRelease === 0 && on.resbMaxBeforeRelease < 2.0
+    notes.push(on.captured ? `power-on: VCC to 4.5 V in ${on.vccTo4v5Ms} ms; RESB at most ${on.resbMaxBeforeRelease} V until released ${on.releaseMs} ms after VCC rose; PHI2's first edge at ${on.phi2FirstEdgeMs} ms` : `the power-on not captured: ${on.why}`)
+    ok = ok && turnOk && onOk
+    return { status: ok ? 'pass' : 'fail', detail: notes.join('; '), data }
+  })
 
   await step('1.5', "GPIO Card (65C22) at IO 6, its stand-in off: every register 100,000 times, timer 1's count", async () => {
     await fitCard('Fit the GPIO Card on the Backplane, its J2 shunt beside $9400 (IO 6).')
@@ -297,7 +552,7 @@ async function sitting1() {
     return { status: ok ? 'pass' : 'fail', detail: `${passes} passes of 5 registers x 256 values, ${misses} read back wrong; timer 1 read 8 cycles apart 256 times, ${timing} not 8 (the last ${diff}); IFR $${ifr.toString(16)}` }
   })
   await step('1.6', 'Video card at IO 8: VRAM written and read back, the frame rate', async () => {
-    await fitCard(OUTPUT_BOARD ? 'Fit the VCS Output Board on the Backplane: J7 shunts beside $9800 (IO 7) and $9C00 (IO 8), J6 on IRQB, JP1 cut.' : 'Fit the VGA Card at IO 8.')
+    await fitCard(OUTPUT_BOARD ? OUTPUT_BOARD_FIT : 'Fit the VGA Card at IO 8.')
     if (!(await basicReady())) throw new Error('BASIC is not at its prompt')
     const p = await runProgram('dev-vdp', { timeoutMs: 120000, onStarted: true })
     const misses = p.at('misses', 2)
@@ -309,7 +564,9 @@ async function sitting1() {
     return { status: ok && picture?.status !== 'fail' ? 'pass' : 'fail', detail: `16 KB of VRAM, ${misses} bytes wrong; ${hz.toFixed(2)} frames a second${picture ? '; ' + picture.detail : ''}` }
   })
   await step('1.7', 'Sound card at IO 7: OSC3, and a scale by ear', async () => {
+    // The Output Board was fitted at 1.6, unless this sitting starts here.
     if (!OUTPUT_BOARD) await fitCard('Fit the Sound Card at IO 7, with an amplified speaker on its AUDIO jack.')
+    else if (FROM === '1.7') await fitCard(OUTPUT_BOARD_FIT)
     if (!(await basicReady())) throw new Error('BASIC is not at its prompt')
     const p = await runProgram('dev-sid', { timeoutMs: 60000 })
     const changes = p.at('changes', 2)
@@ -322,14 +579,22 @@ async function sitting1() {
     const notes = []
     let errors = NaN, romOk = false
     try {
-      // RAM off: the BIOS runs from the card's RAM, and BASIC writes and reads
-      // back $2000-$7EFF, above itself (EhBASIC's lines are short: a program).
+      // RAM off: the BIOS runs from the card's RAM, and dev-memtest writes and
+      // reads back $2000-$7EFF, above BASIC, twice (its pattern, then inverted).
+      // It is POKEd in through BASIC: `load program` writes the DEV's own RAM.
+      // (A loop in BASIC took over ten minutes at 1 MHz.)
       await switchAndReset('ram', 'bus')
       await ace.query('NEW', 10000)
-      await ace.type('10 E=0:FORA=8192TO32511:B=(A+INT(A/256))AND255:POKEA,B:E=E-(PEEK(A)<>B):NEXT\r')
-      await ace.type('20 PRINT "ERRORS";E\r')
-      errors = Number((await typeAndWait('RUN', /ERRORS\s*(-?\d+)/, 600000))[1])
-      notes.push(`RAM off: the BIOS ran from the card's RAM; $2000-$7EFF written and read back, ${errors} wrong`)
+      const test = memTest()
+      await ace.poke(test.start, test.bytes)
+      const back = Buffer.from(await ace.peek(test.start, test.bytes.length))
+      if (!back.equals(test.bytes)) throw new Error("dev-memtest didn't read back as POKEd, through the card's RAM")
+      errors = 0
+      for (const mask of [0, 255]) {
+        await ace.query(`POKE ${test.errors},0:POKE ${test.errors + 1},0:POKE ${test.mask},${mask}:SYS ${test.start}`, 30000)
+        errors += await ace.value(`PEEK(${test.errors})+256*PEEK(${test.errors + 1})`)
+      }
+      notes.push(`RAM off: the BIOS ran from the card's RAM; $2000-$7EFF written and read back twice (a pattern, then inverted), ${errors} wrong`)
       await ace.query('NEW', 10000)
       // ROM off as well: the BIOS from the card's EEPROM.
       await switchAndReset('rom', 'bus')
@@ -348,11 +613,52 @@ async function sitting1() {
     const ok = errors === 0 && romOk
     return { status: ok ? 'pass' : 'fail', detail: notes.join('; ') }
   })
-  await step('1.9', 'RDY: pulled low by hand on an external read and an external write', () =>
-    ask('Hold RDY low (a wire to GND on the Backplane) while BASIC runs a loop reading and writing IO 8: the core waits, PHI2 does not stop; let go and it goes on.', 'a person with a wire'))
+  await step('1.9', 'RDY: pulled low by hand on an external read and an external write', async () => {
+    const question = 'Hold RDY low (a wire to GND on the Backplane) while BASIC runs a loop writing and reading IO 7: the core waits, PHI2 does not stop; let go and it goes on.'
+    if (DEVSIM || ASK_NOTHING) return ask(question, 'a person with a wire')
+    // The loop: the sound chip's volume written 0 and OSC3 read, over and over
+    // (IO 7, always the bus; nothing on the screen moves). The 6502's PC is
+    // sampled while RDY is held and after: held, it stays on the one access.
+    if (!(await basicReady())) throw new Error('BASIC is not at its prompt')
+    await ace.query('NEW', 10000)
+    await ace.type('10 POKE 38936,0:A=PEEK(38939):GOTO 10\r')
+    await ace.type('RUN\r')
+    await sleep(1000)
+    const sample = async (seconds) => {
+      const pcs = new Set()
+      let cycles = null
+      for (const until = Date.now() + seconds * 1000; Date.now() < until; ) {
+        const r = (await agent.must('registers')).registers
+        pcs.add(r.pc)
+        cycles ??= r.cycles
+        await sleep(200)
+      }
+      const r = (await agent.must('registers')).registers
+      return { pcs: pcs.size, cycles: r.cycles - cycles }
+    }
+    const running = await sample(2)
+    await doThen('Hold RDY low now (J7 pin 9 to GND, pin 1) and keep it there; the script samples for 5 s once you say so.')
+    const held = await sample(5)
+    const phi2 = SCOPE ? scope('freq', 'CHAN1', '1000000') : null
+    await doThen('Let RDY go.')
+    await sleep(1000)
+    const after = await sample(2)
+    await agent.must('reset')
+    await sleep(3000)
+    await basicReady(30000)
+    const heard = await ask(question, 'a person with a wire')
+    const ok = running.pcs > 1 && held.pcs === 1 && after.pcs > 1 && (!phi2 || Math.abs(phi2.freq - 1e6) < 1e4) && heard.status !== 'fail'
+    return {
+      status: ok ? 'pass' : 'fail',
+      detail: `the PC took ${running.pcs} values in 2 s running, ${held.pcs} in 5 s with RDY held, ${after.pcs} in 2 s after; ` +
+        `cycles counted ${running.cycles.toLocaleString()}, ${held.cycles.toLocaleString()}, ${after.cycles.toLocaleString()}` +
+        `${phi2 ? `; PHI2 ${(phi2.freq / 1e6).toFixed(4)} MHz on the scope while held` : ''}; ${heard.detail}`,
+    }
+  })
   await step('1.10', 'Slow clocks: 500 kHz down to 1 Hz, Run, Stop and Step', async () => {
     const notes = []
     let ok = true
+    const seen = []
     for (const hz of [500000, 100000, 10000, 1000, 100, 10, 1]) {
       await agent.must(`clock ${hz}`)
       const a = (await agent.must('registers')).registers.cycles
@@ -361,15 +667,26 @@ async function sitting1() {
       const b = (await agent.must('registers')).registers.cycles
       const rate = (b - a) / ((Date.now() - t) / 1000)
       const near = hz >= 100 ? Math.abs(rate - hz) / hz < 0.1 : Math.abs(rate - hz) <= 2
+      // PHI2 itself, on the scope: within 1% of the clock asked for, half high.
+      let onScope = ''
+      if (SCOPE) {
+        const m = scope('freq', 'CHAN1', String(hz))
+        const right = m.captured && m.freq && Math.abs(m.freq - hz) / hz < 0.01 && m.high && m.low && Math.abs(m.high - m.low) / (m.high + m.low) < 0.02
+        if (!right) ok = false
+        seen.push(right)
+        onScope = m.captured ? `, PHI2 ${m.freq?.toPrecision(5)} Hz, ${((m.high / (m.high + m.low)) * 100).toFixed(1)}% high${right ? '' : ' (off)'}` : ', PHI2 not captured'
+      }
       await agent.must('stop')
       const s = await agent.must('tick', 10000)
       await agent.must('run')
       if (!near || !s.cycles.length) ok = false
-      notes.push(`${hz} Hz: ${Math.round(rate)}/s${near ? '' : ' (off)'}`)
+      notes.push(`${hz} Hz: ${Math.round(rate)}/s${near ? '' : ' (off)'}${onScope}`)
     }
     await agent.must('clock 1000000')
-    const scope = await ask('Through those speeds, PHI2 was the only thing on the scope that changed rate.', 'the scope')
-    return { status: ok && scope.status !== 'fail' ? 'pass' : 'fail', detail: notes.join(', ') + (scope.detail ? '; ' + scope.detail : '') }
+    const scopeSaid = SCOPE
+      ? { status: seen.every(Boolean) ? 'pass' : 'fail', detail: 'PHI2 measured on the scope at each speed' }
+      : await ask('Through those speeds, PHI2 was the only thing on the scope that changed rate.', 'the scope')
+    return { status: ok && scopeSaid.status !== 'fail' ? 'pass' : 'fail', detail: notes.join(', ') + (scopeSaid.detail ? '; ' + scopeSaid.detail : '') }
   })
   await step('1.11', `All the cards on the Backplane, the BIOS at its prompt, for ${MINUTES} minutes`, async () => {
     await fitCard(`Fit every card: GPIO, ${OUTPUT_BOARD ? 'the VCS Output Board' : 'VGA, Sound'} and Memory.`)
@@ -384,7 +701,7 @@ async function sitting1() {
     const { r, text } = await selftest('then ')
     const screen = await ask('The screen showed the prompt throughout, clean.', 'a person looking at the screen')
     const ok = bad === 0 && !r.lateIdles && !r.lateLatches && screen.status !== 'fail'
-    return { status: ok ? 'pass' : 'fail', detail: `BASIC answered ${rounds - bad} of ${rounds} times; ${text}` }
+    return { status: ok ? 'pass' : 'fail', detail: `BASIC answered ${rounds - bad} of ${rounds} times; ${text}`, data: { selftest: r } }
   })
 }
 
@@ -596,6 +913,8 @@ if (!DEVSIM || argv.includes('--session')) {
   const logDir = option('--log-dir', DEVSIM ? join(work, 'Bench') : undefined)
   session = new Session(`sitting${SITTING}`, [...(logDir && !argv.includes('--log-dir') ? ['--log-dir', logDir] : []), ...argv])
 }
+const label = PART ? (FROM === TO ? FROM : `${FROM}-${TO}`) : ''
+if (PART) say(`Steps ${FROM === TO ? FROM : `${FROM} to ${TO}`} only (--from, --to)`)
 try {
   if (SITTING === 1) await sitting1()
   if (SITTING === 2) await sitting2()
@@ -608,13 +927,13 @@ try {
 }
 const counts = { pass: 0, fail: 0, skip: 0 }
 for (const r of results) counts[r.status] = (counts[r.status] ?? 0) + 1
-say(`\nSitting ${SITTING}${DEVSIM ? ' against devsim' : ''}: ${counts.pass} passed, ${counts.fail} failed, ${counts.skip} skipped`)
-const summary = { sitting: SITTING, devsim: DEVSIM, clean: counts.fail === 0, steps: results, counts }
+say(`\nSitting ${SITTING}${PART ? `, steps ${label}` : ''}${DEVSIM ? ' against devsim' : ''}: ${counts.pass} passed, ${counts.fail} failed, ${counts.skip} skipped`)
+const summary = { sitting: SITTING, devsim: DEVSIM, from: FROM, to: TO, clean: counts.fail === 0, steps: results, counts }
 const logDir = session?.dir ?? join(work, 'Bench')
 mkdirSync(logDir, { recursive: true })
-const base = session ? session.base(`sitting${SITTING}`, started) : join(logDir, `sitting${SITTING}`)
+const base = session ? session.base(`sitting${SITTING}`, started, label) : join(logDir, `sitting${SITTING}${label ? '-' + label : ''}`)
 writeFileSync(`${base}.txt`, lines.join('\n') + '\n')
 writeFileSync(`${base}.json`, JSON.stringify(summary, null, 2) + '\n')
-session?.addRun({ name: `sitting${SITTING}`, started, summary, files: [`${base}.txt`, `${base}.json`] })
+session?.addRun({ name: `sitting${SITTING}`, label, started, summary, files: [`${base}.txt`, `${base}.json`] })
 say(`The record: ${base}.txt`)
 process.exit(counts.fail ? 1 : 0)
