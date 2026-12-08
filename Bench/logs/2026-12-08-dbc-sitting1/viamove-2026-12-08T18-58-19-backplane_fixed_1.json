@@ -1,0 +1,50 @@
+{
+  "clean": false,
+  "misses": 0,
+  "timing": 256,
+  "offs": [
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+  ],
+  "frozen": true,
+  "written": 2,
+  "t1Moved": false,
+  "last": {
+    "period": 15719655,
+    "address": 37901,
+    "reason": 0,
+    "skip": 1,
+    "past": 212,
+    "batchLate": 226,
+    "sinceEntry": 25464,
+    "pc": 38984
+  },
+  "entries": [
+    {
+      "period": 15718603,
+      "address": 37901,
+      "reason": 0,
+      "skip": 255,
+      "past": 631293,
+      "batchLate": 226,
+      "sinceEntry": 25353,
+      "pc": 38984
+    },
+    {
+      "period": 15719655,
+      "address": 37901,
+      "reason": 0,
+      "skip": 1,
+      "past": 212,
+      "batchLate": 226,
+      "sinceEntry": 25464,
+      "pc": 38984
+    }
+  ]
+}

@@ -239,3 +239,14 @@ cannot tell one slot from the other. No mechanism is named.
 - **timerpair on the logging build with the fix (18:53, the Backplane):** the DEV's record puts the two T1CL reads 8
   periods apart, on time (address out 40-160 clocks into the period), the batch 222 clocks late (443-466 before the
   fix); the 65C22 counted 9 on the first pair. The fixed guarded release (71f4d567) put back.
+- **viamove on the Backplane with the fix (18:58, twice; the owner: is the timing different on the Backplane?):** rule
+  set first: a T1CL read moved just before the record stopped, the DEV's timing makes the 9 there; none, it put the
+  pair out on time. dev-via 256 of 256 counted 9 both runs; the record stopped at the first; **2 moves in each run,
+  both at the program's start after the reset, none in the register passes and none of a T1CL read.** So on the
+  Backplane the DEV moves nothing, as in J4 with the fix, and puts the pairs out on time (as the bus log showed).
+  The bus log's flags at the T1CL reads (17:11, 18:53) show RDY high and nothing held, so RDY, IRQB and NMIB, the
+  bus's inputs to the DEV, aren't changing what it does there either.
+- **How sure is the J4 fix (the owner's question)?** Two passing runs alone don't show it: before the fix some J4
+  runs had no 9s either. What the fix is shown to do: moves in a dev-via run 485 before, 1-2 after (twice each), every
+  recorded move from the same ~490-clock late wake it removes. Not shown yet: that a J4 9 is one of those moves (no 9
+  has been caught in the record), and enough fixed runs to rule out chance.

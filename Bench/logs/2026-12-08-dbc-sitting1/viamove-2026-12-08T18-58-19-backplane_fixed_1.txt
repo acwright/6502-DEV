@@ -1,0 +1,6 @@
+firmware: dbc-guard, build 34376ff6
+dev-via's results: 0 read back wrong; timer 256 of 256 not 8 (9, 9, 9, 9, 9, 9, 9, 9)
+the move record: 2 moves recorded in the run, stopped at the first pair not counted 8; its last 2:
+  period 15718603  address late  $940D  moved 255  631293 clocks past the period's start  batch 226 late, 25353 in  interrupted hal_buttons
+  period 15719655  address late  $940D  moved 1  212 clocks past the period's start  batch 226 late, 25464 in  interrupted hal_buttons
+No T1CL read moved just before the record stopped: the 9 is not a move.
