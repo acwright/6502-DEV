@@ -13,12 +13,37 @@
 
 #ifdef DBC_NET
 #include <QNEthernet.h>
+#include <lwip/dhcp.h>
+#include <lwip/netif.h>
+#include <lwip/prot/dhcp.h>
 using namespace qindesign::network;
 
 static EthernetServer server;
 static bool listening = false;
 static EthernetClient clients[HAL_NET_CONNECTIONS];
 static bool clientInUse[HAL_NET_CONNECTIONS];
+
+// DHCP's renewals. One is under way from RENEWING (or REBINDING) until BOUND
+// again, which only the server's ACK brings; a NAK or no answer goes to
+// another state, and isn't counted.
+static bool renewing = false;
+static uint32_t renewed = 0;
+
+static uint8_t dhcpState() {
+  struct netif *n = netif_default;
+  const struct dhcp *d = n != nullptr ? netif_dhcp_data(n) : nullptr;
+  return d != nullptr ? d->state : (uint8_t)DHCP_STATE_OFF;
+}
+
+static void followDhcp() {
+  const uint8_t s = dhcpState();
+  if (s == DHCP_STATE_RENEWING || s == DHCP_STATE_REBINDING) {
+    renewing = true;
+    return;
+  }
+  if (renewing && s == DHCP_STATE_BOUND) renewed++;
+  renewing = false;
+}
 
 bool hal_net_begin(void) {
   Ethernet.setHostname("6502");
@@ -29,7 +54,10 @@ bool hal_net_begin(void) {
   return true;
 }
 
-void hal_net_poll(void) { Ethernet.loop(); }
+void hal_net_poll(void) {
+  Ethernet.loop();
+  followDhcp();
+}
 
 uint32_t hal_net_address(void) {
   if (!Ethernet.linkState()) return 0;
@@ -90,6 +118,14 @@ void hal_net_close(int c) {
   clientInUse[c] = false;
 }
 
+bool hal_net_renew(void) {
+  if (!Ethernet.renewDHCP()) return false;   // DHCP not active, or the request not sent
+  renewing = true;                           // RENEWING now; BOUND again on the server's ACK
+  return true;
+}
+
+uint32_t hal_net_renewed(void) { return renewed; }
+
 #else
 
 bool hal_net_begin(void) { return false; }
@@ -102,5 +138,7 @@ int32_t hal_net_read(int, uint8_t *, uint32_t) { return -1; }
 int32_t hal_net_write(int, const uint8_t *, uint32_t) { return -1; }
 void hal_net_shutdown(int) {}
 void hal_net_close(int) {}
+bool hal_net_renew(void) { return false; }
+uint32_t hal_net_renewed(void) { return 0; }
 
 #endif

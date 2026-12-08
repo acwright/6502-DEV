@@ -7,7 +7,7 @@ Three sittings, each a script that does every step the tools can and asks for th
 cd "Firmware/DB Controller"
 pio run -e devboard -t upload                   # the DB Controller on the DEV Board's Teensy
 node bench/sitting.mjs 1 --session dbc-sitting1 --setup my-setup.json
-node bench/sitting.mjs 2 --session dbc-sitting2 --address 6502.local
+node bench/sitting.mjs 2 --session dbc-sitting2 --answers answers.txt
 node bench/sitting.mjs 3 --session dbc-sitting3
 ```
 
@@ -19,7 +19,7 @@ A step that needs a card an earlier step fitted asks for it when it comes first.
 
 ```sh
 node bench/sitting.mjs 1 --devsim --from 1.5 --to 1.6
-node bench/sitting.mjs 1 --session dbc-sitting1 --from 1.5 --fitted --scope 192.168.0.124 --answers answers.txt --say
+node bench/sitting.mjs 1 --session dbc-sitting1 --from 1.5 --fitted --scope 192.168.0.124 --answers answers.txt
 ```
 
 - `--fitted`: the cards the steps ask for are on the Backplane already, so no power-off is asked for to fit one.
@@ -62,9 +62,26 @@ node bench/sitting.mjs 1 --session dbc-sitting1 --from 1.5 --fitted --scope 192.
 
 ## Sitting 2: Ethernet, and the page
 
-The Ethernet cable in, the cards from sitting 1 fitted. The script asks for the cable to be pulled and put back.
-`--commands` (100,000) and `--hours` (0.1: a few minutes; there is no day's soak) set the two stability checks; the page is open in two headless browsers
-throughout. `--address` is the board's address: `6502.local` unless given.
+The Ethernet cable in; no card is needed. The script asks for the cable to be pulled and put back, five times, and
+goes on when the board sees it (the agent port's `network`), so there is nothing to answer.
+
+1. **The CPU check:** `dev-scope` running (its video and sound reads go out on the bus, a card there or not), and a
+   second at every clock speed, with the cable out, in, and with four clients sending commands as fast as the board
+   answers. Each second is timed by the board's `counts` at its start and end: selftest's own measures, PHI2's phase
+   among them, but read at once, as `selftest` holds every port while it measures and the commands would wait out
+   the very second measured. The same at every speed in all three: the cycles, nothing moved or late, PHI2 on its
+   schedule. The CPU's share at 1 MHz is reported for each.
+2. **The stability check:** 100,000 `read` commands (`--commands`), each answer checked against the ROM, the cable
+   pulled for ten seconds a third of the way through; a command not answered is sent again until it is.
+3. A command a second for a few minutes (`--hours`, 0.1; there is no day's soak), the cable pulled halfway; then a
+   DHCP renewal forced (`network renew`), sent and answered, and the board at the same address after it. Both
+   stability checks end with the machine running and the heap (`info`'s `heap`) no more than 4 KB up.
+4. `6502.local` answers, at the board's address, with `_http._tcp` on port 80 (`dns-sd`).
+5. to 7. **The page:** the CPU check, the 100,000 commands and the command a second again, with the page open in two
+   headless browsers and loaded again a second after each load.
+
+The commands go to the address the board gives on its agent port (`--address` sets another), so the checks measure
+the board rather than name lookups.
 
 ## Sitting 3: the bench test
 

@@ -76,6 +76,11 @@ void        hal_psram_pads(uint8_t mb[2]);
 void       *hal_psram_alloc(uint32_t size);   /* NULL with no chip or no room */
 void        hal_psram_free(void *memory);
 
+/* The heap's bytes in use (malloc's). The network's buffers come from it
+ * (QNEthernet's lwIP has MEM_LIBC_MALLOC), so memory the network loses shows
+ * here as a figure that keeps rising. */
+uint32_t    hal_heap_used(void);
+
 /* Milliseconds and microseconds since power-on. */
 uint32_t    hal_millis(void);
 uint32_t    hal_micros(void);
@@ -114,7 +119,10 @@ uint8_t     hal_buttons(void);
  *   hal_net_read       available(), then read(); -1 once !connected() and empty
  *   hal_net_write      write() of what availableForWrite() allows, then flush()
  *   hal_net_shutdown   closeOutput()
- *   hal_net_close      close(), never stop(), which waits */
+ *   hal_net_close      close(), never stop(), which waits
+ *   hal_net_renew      Ethernet.renewDHCP(): a DHCP renewal asked for now
+ *   hal_net_renewed    renewals the DHCP server has answered, from lwIP's
+ *                      DHCP state (RENEWING or REBINDING, then BOUND again) */
 #define HAL_NET_CONNECTIONS 4
 
 bool        hal_net_begin(void);               /* false if there is no network hardware */
@@ -127,6 +135,8 @@ int32_t     hal_net_read(int c, uint8_t *buffer, uint32_t length);         /* by
 int32_t     hal_net_write(int c, const uint8_t *buffer, uint32_t length);  /* bytes taken, -1 if it has ended */
 void        hal_net_shutdown(int c);           /* nothing more will be sent */
 void        hal_net_close(int c);
+bool        hal_net_renew(void);               /* false with no lease to renew, or if it couldn't be sent */
+uint32_t    hal_net_renewed(void);             /* since power-on: ours, and DHCP's own at half the lease when seen */
 
 #ifdef __cplusplus
 }

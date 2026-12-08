@@ -5,8 +5,8 @@
 
 const char *cmdWord(CmdStatus status) {
   static const char *const words[] = { "ok", "running", "no-sd", "not-found", "bad", "no-cart", "nothing-to-save",
-                                       "failed", "cart", "upload", "busy", "no-network" };
-  return status <= CMD_NO_NETWORK ? words[status] : "bad";
+                                       "failed", "cart", "upload", "busy", "no-network", "no-address" };
+  return status <= CMD_NO_ADDRESS ? words[status] : "bad";
 }
 
 const char *cmdSentence(CmdStatus status) {
@@ -23,8 +23,9 @@ const char *cmdSentence(CmdStatus status) {
     "The upload went wrong.",
     "Still busy with the last one.",
     "This build has no network.",
+    "The network is off, or has no address yet.",
   };
-  return status <= CMD_NO_NETWORK ? sentences[status] : "Not understood.";
+  return status <= CMD_NO_ADDRESS ? sentences[status] : "Not understood.";
 }
 
 const uint32_t FREQUENCY[FREQUENCIES] = {

@@ -29,7 +29,8 @@ bool hal_mac_open_ports(const char *folder);
 typedef int32_t (*hal_mac_port_fn)(int port, uint8_t *buffer, uint32_t length);
 void hal_mac_hook_ports(hal_mac_port_fn input, hal_mac_port_fn output);
 /* The network: sockets on 127.0.0.1. The address comes `ms` after
- * hal_net_begin(), as DHCP's would (0 unless set). */
+ * hal_net_begin(), as DHCP's would (0 unless set), and a renewal's answer
+ * `ms` after hal_net_renew(). */
 void hal_mac_net_delay(uint32_t ms);
 /* Connections open now, for the tests: none may be left behind. */
 int hal_mac_net_open(void);

@@ -12,6 +12,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <malloc/malloc.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <sys/socket.h>
@@ -250,6 +251,12 @@ void hal_psram_free(void *memory) {
   free(block);
 }
 
+uint32_t hal_heap_used(void) {
+  malloc_statistics_t stats;
+  malloc_zone_statistics(NULL, &stats);
+  return (uint32_t)stats.size_in_use;
+}
+
 uint32_t hal_millis(void) {
   struct timespec ts;
   clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -272,6 +279,8 @@ uint8_t hal_buttons(void) { return 0; }
  * accepted ones, every one non-blocking. */
 static bool net_begun = false;
 static uint32_t net_started = 0, net_delay = 0;
+static bool net_renewing = false;
+static uint32_t net_renew_at = 0, net_renewed = 0;
 static int net_listener = -1;
 static uint16_t net_port = 0;
 static int net_fd[HAL_NET_CONNECTIONS] = { -1, -1, -1, -1 };
@@ -373,4 +382,21 @@ void hal_net_close(int c) {
   if (!net_valid(c)) return;
   close(net_fd[c]);
   net_fd[c] = -1;
+}
+
+/* A renewal is answered as the address came, hal_mac_net_delay's ms after it
+ * is asked for, and the address stays. */
+bool hal_net_renew(void) {
+  if (hal_net_address() == 0) return false;
+  net_renewing = true;
+  net_renew_at = hal_millis();
+  return true;
+}
+
+uint32_t hal_net_renewed(void) {
+  if (net_renewing && hal_millis() - net_renew_at >= net_delay) {
+    net_renewing = false;
+    net_renewed++;
+  }
+  return net_renewed;
 }

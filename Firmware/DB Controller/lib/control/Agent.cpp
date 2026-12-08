@@ -19,7 +19,7 @@ static const char *const HELP[] = {
   "help", "info", "registers", "log [COUNT]", "run", "stop", "step", "tick", "reset",
   "clock", "clock HZ", "clock faster", "clock slower", "switches", "switch NAME internal|bus",
   "list roms|carts|programs", "load rom|cart|program NAME", "unload", "save", "read ADDRESS [COUNT]",
-  "snapshot", "upload SIZE CRC32 PATH", "data OFFSET HEX [CRC32]", "end", "cancel", "network", "network on|off", "selftest",
+  "snapshot", "upload SIZE CRC32 PATH", "data OFFSET HEX [CRC32]", "end", "cancel", "network", "network on|off|renew", "selftest", "counts [phase]",
 #ifdef DBC_BUSLOG
   "buslog [COUNT]", "buslog clear", "pinbench", "batchstats", "usbhost on|off", "pitflag early|late",
 #endif
@@ -117,8 +117,9 @@ void Agent::info() {
   string(cmd.programName());
   uint8_t pads[2];
   hal_psram_pads(pads);
-  out.printf(",\"psram\":%u,\"psramPads\":[%u,%u],\"sd\":%s,\"time\":%u,\"network\":", (unsigned)hal_psram_size(),
-             (unsigned)pads[0], (unsigned)pads[1], hal_sd_present() ? "true" : "false", (unsigned)hal_clock_get());
+  out.printf(",\"psram\":%u,\"psramPads\":[%u,%u],\"sd\":%s,\"time\":%u,\"heap\":%u,\"network\":", (unsigned)hal_psram_size(),
+             (unsigned)pads[0], (unsigned)pads[1], hal_sd_present() ? "true" : "false", (unsigned)hal_clock_get(),
+             (unsigned)hal_heap_used());
   network();
 #ifdef DBC_PSRAM_DIAG
   psramDiag();
@@ -182,8 +183,8 @@ void Agent::network() {
   out.printf("{\"on\":%s,\"listening\":%s,\"address\":", cmd.network() ? "true" : "false", n->listening ? "true" : "false");
   if (n->address) string(addressText(n->address, text, sizeof(text)));
   else out.print("null");
-  out.printf(",\"port\":%u,\"answered\":%u,\"refused\":%u,\"dropped\":%u}", (unsigned)n->port, (unsigned)n->answered,
-             (unsigned)n->refused, (unsigned)n->dropped);
+  out.printf(",\"port\":%u,\"answered\":%u,\"refused\":%u,\"dropped\":%u,\"renewals\":%u,\"renewed\":%u}", (unsigned)n->port,
+             (unsigned)n->answered, (unsigned)n->refused, (unsigned)n->dropped, (unsigned)n->renewals, (unsigned)n->renewed);
 }
 
 void Agent::clock(bool choices) {
@@ -525,11 +526,27 @@ void Agent::execute(char *text) {
     status = cmd.selftest();
     if (status != CMD_OK) return fail(status);
     waiting = W_SELFTEST;
+  } else if (!strcasecmp(verb, "counts")) {
+    const char *what = word(&rest);
+    if (what && strcasecmp(what, "phase")) return failWith("bad", "counts [phase]");
+    RunCounts c;
+    cmd.counts(c, what != NULL);
+    out.printf("{\"ok\":true,\"counts\":{\"running\":%s,\"frequency\":%u,\"millis\":%u,\"cpuHz\":%u,\"cycles\":%llu,"
+               "\"externals\":%llu,\"moves\":%llu,\"yields\":%llu,\"batches\":%llu,\"lateIdles\":%llu,\"lateLatches\":%llu,"
+               "\"busyClocks\":%llu,\"phi2Phase\":",
+               c.running ? "true" : "false", (unsigned)c.frequency, (unsigned)c.millis, (unsigned)c.cpuHz,
+               (unsigned long long)c.cycles, (unsigned long long)c.externals, (unsigned long long)c.moves,
+               (unsigned long long)c.yields, (unsigned long long)c.batches, (unsigned long long)c.lateIdles,
+               (unsigned long long)c.lateLatches, (unsigned long long)c.busyClocks);
+    if (c.phi2Measured) out.printf("%d", (int)c.phi2Phase);
+    else out.print("null");
+    out.print("}}\n");
   } else if (!strcasecmp(verb, "network")) {
     const char *how = word(&rest);
     if (how) {
-      if (strcasecmp(how, "on") && strcasecmp(how, "off")) return failWith("bad", "network on|off");
-      status = cmd.setNetwork(!strcasecmp(how, "on"));
+      if (!strcasecmp(how, "renew")) status = cmd.renewNetwork();
+      else if (!strcasecmp(how, "on") || !strcasecmp(how, "off")) status = cmd.setNetwork(!strcasecmp(how, "on"));
+      else return failWith("bad", "network on|off|renew");
       if (status != CMD_OK) return fail(status);
     }
     out.print("{\"ok\":true,\"network\":");

@@ -63,7 +63,7 @@ try {
   const verbs = new Set(help.commands.map((c) => c.split(' ')[0]))
 
   let a = await ask('info')
-  check(a.ok && a.firmware === 'DB Controller' && a.rom === 'BIOS.bin' && a.running && a.sd, `info: ${JSON.stringify(a)}`)
+  check(a.ok && a.firmware === 'DB Controller' && a.rom === 'BIOS.bin' && a.running && a.sd && a.heap > 0, `info: ${JSON.stringify(a)}`)
   await sleep(1500)   // BIOS 1.8 to its prompt
   a = await ask('registers')
   check(a.ok && a.registers.cycles > 1000000, `registers: ${JSON.stringify(a)}`)
@@ -137,6 +137,20 @@ try {
   check(a.ok && a.network.on && a.network.listening && a.network.address === '127.0.0.1', `network: ${JSON.stringify(a)}`)
   a = await ask('network on')
   check(a.ok && a.network.on, 'network on')
+  a = await ask('network renew')
+  check(a.ok && a.network.renewals === 0, `network renew: ${JSON.stringify(a)}`)
+  for (let i = 0; i < 50 && !(a.network.renewals === 1 && a.network.renewed > 0); i++) {
+    await new Promise((r) => setTimeout(r, 100))
+    a = await ask('network')
+  }
+  check(a.network.renewals === 1 && a.network.renewed > 0 && a.network.address === '127.0.0.1', `the renewal answered: ${JSON.stringify(a)}`)
+
+  a = await ask('counts')
+  const counted = a.counts
+  await new Promise((r) => setTimeout(r, 300))
+  a = await ask('counts phase')
+  check(a.ok && counted.running && a.counts.cycles > counted.cycles && a.counts.millis > counted.millis && a.counts.busyClocks > counted.busyClocks &&
+    a.counts.cpuHz === 600000000 && 'phi2Phase' in a.counts && a.counts.lateIdles === 0, `counts: ${JSON.stringify(a)}`)
 
   a = await ask('selftest')
   check(a.ok && a.selftest.running && a.selftest.cycles > 900000 && a.selftest.lateIdles === 0 && a.selftest.cpuHz === 600000000 &&

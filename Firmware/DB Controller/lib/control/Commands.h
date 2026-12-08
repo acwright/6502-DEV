@@ -49,6 +49,19 @@ struct SelfTestResult {
   uint32_t longestPass = 0;      // microseconds of the longest pass of loop()
 };
 
+// The runner's counts since power-on, read at once (`counts`): what selftest
+// takes the difference of over its second, for a window timed by whoever asks,
+// with other commands going on in it (selftest holds every port while it
+// measures). PHI2's phase only when asked for.
+struct RunCounts {
+  bool running = false;
+  uint32_t frequency = 0, millis = 0, cpuHz = 0;
+  uint64_t cycles = 0, externals = 0, moves = 0, yields = 0, batches = 0;
+  uint64_t lateIdles = 0, lateLatches = 0, busyClocks = 0;
+  bool phi2Measured = false;
+  int32_t phi2Phase = 0;
+};
+
 class Commands {
   public:
     Commands(Machine &machine, BusRunner &runner) : machine(machine), runner(runner) {}
@@ -117,6 +130,11 @@ class Commands {
     bool network() const { return net != nullptr && settings.network; }
     CmdStatus setNetwork(bool on);
     const NetState *net = nullptr;
+    // A DHCP renewal now, for phase 9's check that the address survives one:
+    // lib/net sends it on its next pass and clears renewWanted. NetState's
+    // renewals and renewed say when it has gone and been answered.
+    CmdStatus renewNetwork();
+    bool renewWanted = false;
 
     // selftest: SELFTEST_MS of measuring, then the result; settled() says
     // when. Each problem found is a sentence; none, and the board is as the
@@ -124,6 +142,10 @@ class Commands {
     CmdStatus selftest();
     const SelfTestResult &selftestResult() const { return testResult; }
     int selftestProblems(const char *problems[SELFTEST_PROBLEMS]) const;
+    // The counts now. PHI2's phase, when asked for, is measured after them, as
+    // selftest's is: it holds the batches for up to a period, which would
+    // spoil the counts of a window it fell inside.
+    void counts(RunCounts &c, bool phase);
     // loop()'s own length, for selftest: the firmware says each pass's.
     void notePass(uint32_t micros) { if (micros > longestPass) longestPass = micros; }
 

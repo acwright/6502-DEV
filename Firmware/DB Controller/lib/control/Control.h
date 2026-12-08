@@ -25,6 +25,7 @@ enum CmdStatus : uint8_t {
   CMD_UPLOAD,           // an upload went wrong: Commands::uploadProblem() says how
   CMD_BUSY,             // still doing the last one (a step, or a change of clock)
   CMD_NO_NETWORK,       // this build has no network
+  CMD_NO_ADDRESS,       // the network is off, or has no address yet
 };
 const char *cmdWord(CmdStatus status);
 const char *cmdSentence(CmdStatus status);
@@ -50,6 +51,8 @@ struct NetState {
   uint32_t answered = 0;    // requests answered, commands and refusals
   uint32_t refused = 0;     // of those, refused with an HTTP error
   uint32_t dropped = 0;     // connections dropped: too slow, or gone before the answer
+  uint32_t renewals = 0;    // DHCP renewals sent (`network renew`)
+  uint32_t renewed = 0;     // renewals the DHCP server answered: those, and its own at half the lease
 };
 // "192.168.1.5"
 const char *addressText(uint32_t address, char *buffer, unsigned size);

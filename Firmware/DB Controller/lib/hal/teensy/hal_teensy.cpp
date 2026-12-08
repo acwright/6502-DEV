@@ -4,6 +4,7 @@
 // include Arduino's headers or a library's. Called from loop() and setup(), never
 // from a batch.
 #include <Arduino.h>
+#include <malloc.h>
 #include <string.h>
 
 #include "../hal.h"
@@ -107,6 +108,8 @@ void *hal_psram_alloc(uint32_t size) {
 void *hal_psram_alloc(uint32_t size) { return external_psram_size ? extmem_malloc(size) : nullptr; }
 #endif
 void hal_psram_free(void *memory) { if (memory) extmem_free(memory); }
+
+uint32_t hal_heap_used(void) { return (uint32_t)mallinfo().uordblks; }
 
 #ifdef DBC_PSRAM_DIAG
 // Diagnostic (Q12): what Agent::psramDiag() prints.

@@ -169,7 +169,7 @@ later (run, stop, a step, a change of clock) answers when it has.
 
 | Command | Menu key | Agent line | Answer |
 |---|---|---|---|
-| Show the firmware, ROM, cart, program, PSRAM, clock, state and time | `F` | `info` | the same, and the registers |
+| Show the firmware, ROM, cart, program, PSRAM, clock, state and time | `F` | `info` | the same, the heap's bytes in use (`heap`), and the registers |
 | The commands | `F` (the menu is part of Info) | `help` | `commands`: every agent line |
 | Run, or stop | `R` | `run`, `stop` | `running` |
 | Step one instruction | `S` | `step` | `cycles`: each of its cycles, and `registers` |
@@ -185,8 +185,10 @@ later (run, stop, a step, a change of clock) answers when it has.
 | Read memory where that has no side effect: RAM, ROM, a cart | `D`; `[` and `]` page | `read ADDRESS [COUNT]` (1–256) | `bytes` in hexadecimal, `--` for the bus and the I/O windows |
 | RAM to `/Snapshots/` on the SD card | `P` | `snapshot` | `path` |
 | Measure the board for a second | `X` | `selftest` | `selftest`: the measures, and `problems`, each a sentence |
+| The counts selftest measures from, at once: for a window timed by the one asking, with other commands going on in it (a selftest holds every port while it measures) | | `counts`, `counts phase` | `counts`: `cycles`, `externals`, `moves`, `lateIdles`, `lateLatches`, `busyClocks` and more since power-on, `millis`; with `phase`, PHI2's phase against its schedule (`phi2Phase`), measured after the counts |
 | Upload a file to the SD card | `L`: the folder, the name, then XMODEM from the terminal | `upload SIZE CRC32 PATH`, `data OFFSET HEX [CRC32]` (up to 256 bytes a line, in order), `end`; `cancel` | `received`; `size` |
-| The network: its address, or turn it on or off | `F` shows it; `N` turns it on or off | `network`, `network on\|off` | `network`: `on`, `listening`, `address`, `port`, and the requests `answered`, `refused` and `dropped` (`null` in a build without the network) |
+| The network: its address, or turn it on or off | `F` shows it; `N` turns it on or off | `network`, `network on\|off` | `network`: `on`, `listening`, `address`, `port`, the requests `answered`, `refused` and `dropped`, and the DHCP `renewals` sent and `renewed` (answered) (`null` in a build without the network) |
+| Renew the DHCP lease now, to check the address survives one | | `network renew` | `network`; `renewed` goes up when the server answers (`no-address` with the network off or no address yet) |
 
 An upload is written beside its place and put there only when it is whole and checked, so a failed one leaves the
 old file as it was. A piece sent with its own CRC-32 that doesn't match is refused with the error `piece`, and the

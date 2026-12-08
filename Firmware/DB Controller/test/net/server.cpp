@@ -515,6 +515,38 @@ static void testOnAndOff() {
   CHECK(c.ended && c.got.empty(), "a half request survived network off");
 }
 
+// network renew: refused with no address, then sent and answered with the
+// address kept, from the agent port and over the network; refused when off.
+static void testRenew() {
+  freshCard();
+  Rig rig(300);
+  std::string s = rig.agent("network renew");
+  CHECK(has(s, "\"error\":\"no-address\""), "a renewal before the address: %s", s.c_str());
+  rig.port();
+  const uint32_t address = rig.fw->net.state.address, renewed = rig.fw->net.state.renewed;
+  CHECK(address != 0 && rig.fw->net.state.renewals == 0, "before the renewal: address %08x, %u renewals", (unsigned)address,
+        (unsigned)rig.fw->net.state.renewals);
+  s = rig.agent("network renew");
+  CHECK(has(s, "{\"ok\":true,\"network\":{\"on\":true") && has(s, "\"renewals\":"), "network renew: %s", s.c_str());
+  CHECK(rig.until([&] { return rig.fw->net.state.renewed > renewed; }, 2000), "the renewal was never answered");
+  CHECK(rig.fw->net.state.renewals == 1 && rig.fw->net.state.address == address && rig.fw->net.state.listening,
+        "after the renewal: %u sent, address %08x, listening %d", (unsigned)rig.fw->net.state.renewals,
+        (unsigned)rig.fw->net.state.address, rig.fw->net.state.listening);
+  s = rig.agent("network");
+  CHECK(has(s, "\"renewals\":1,\"renewed\":"), "network after a renewal: %s", s.c_str());
+
+  // Over the network: answered, then sent, then answered by the server.
+  Answer a = command(rig, "network renew");
+  CHECK(a.status == 200 && has(a.body, "{\"ok\":true,\"network\":{\"on\":true"), "network renew over the network: %s", a.body.c_str());
+  CHECK(rig.until([&] { return rig.fw->net.state.renewed > renewed + 1; }, 2000), "the renewal over the network was never answered");
+  CHECK(rig.fw->net.state.renewals == 2 && command(rig, "info").status == 200, "a request after the second renewal");
+
+  rig.agent("network off");
+  s = rig.agent("network renew");
+  CHECK(has(s, "\"error\":\"no-address\""), "a renewal with the network off: %s", s.c_str());
+  CHECK(has(rig.agent("info"), "\"heap\":"), "info has the heap");
+}
+
 static void testOffAtPowerOn() {
   freshCard("Network = off\n");
   Rig rig;
@@ -561,6 +593,7 @@ int main() {
   testSlowAndBroken();
   testPage();
   testOnAndOff();
+  testRenew();
   testOffAtPowerOn();
   testUpload();
   CHECK(openDescriptors() == fds, "descriptors: %d at the start, %d at the end", fds, openDescriptors());

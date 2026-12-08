@@ -17,8 +17,15 @@ void NetServer::begin(uint16_t listenOn) {
 void NetServer::pass() {
   if (begun) hal_net_poll();
   state.address = begun ? hal_net_address() : 0;
+  state.renewed = begun ? hal_net_renewed() : state.renewed;
   const uint32_t now = hal_millis();
   discard(now);
+
+  // A DHCP renewal asked for (`network renew`), sent if there's still a lease.
+  if (cmd.renewWanted) {
+    cmd.renewWanted = false;
+    if (begun && state.address != 0 && hal_net_renew()) state.renewals++;
+  }
 
   // Off: stop listening, once any answer still going has gone (it may be the
   // answer to `network off` itself). A request half read is dropped.

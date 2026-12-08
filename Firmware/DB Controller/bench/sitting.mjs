@@ -9,16 +9,21 @@
 //   1  the Teensy alone (selftest, PHI2), then each card on the bus: the GPIO
 //      Card's 65C22, the video card, the sound card, the COB Memory Card; RDY;
 //      slow clocks; all of them for --minutes (60)
-//   2  Ethernet: the CPU with the cable out, in, and flooded; 100,000 commands,
-//      each checked (--commands), then a command a second for --hours (0.1),
-//      with the page open in two browsers; 6502.local
+//   2  Ethernet: dev-scope timed at every clock speed (`counts`: selftest's
+//      measures, read without holding the ports), the cable
+//      out, in, and flooded with commands; 100,000 commands, each checked
+//      (--commands), then a command a second for --hours (0.1), the cable pulled
+//      and put back in both, then a DHCP renewal forced; 6502.local and its
+//      _http._tcp; then the page loaded over and over in two browsers through
+//      the CPU check and both stability checks again
 //   3  the bench test on the release build: the keyboard and joystick, a file
 //      kept across a power-off, the time kept across one, all 512 KB of the RAM
 //      Card, a flat cart and a banked one, a switch kept across a power-off, a
 //      run driven from the menu, the agent port and the network
 //
 // Options: --yes answers every question "skipped" (a dry run); --address ADDR
-// is the board's network address (6502.local unless given); --banked-cart FILE
+// is the board's network address (the one its agent port gives, unless
+// given; 6502.local for sitting 3); --banked-cart FILE
 // a banked cart to send (BankedDemo-512K is built from 6502-ASM when it's
 // there); --output-board: the video and the sound chip are on one board (the
 // VCS Output Board), fitted at the video step; --emulator DIR 6502-EMULATOR (for BIOS 1.8 and Wizards Lab with
@@ -95,7 +100,7 @@ const QUIET_MS = Number(option('--quiet', '0'))
 // Each sitting's steps, in order: --from and --to name one of them.
 const STEPS = {
   1: ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9', '1.10', '1.11'],
-  2: ['2.1', '2.2', '2.3', '2.4'],
+  2: ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7'],
   3: ['3.1', '3.2', '3.3', '3.4', '3.5', '3.6', '3.7'],
 }[SITTING]
 const FROM = option('--from', STEPS[0])
@@ -737,95 +742,392 @@ async function sitting1() {
   })
 }
 
-async function sitting2() {
-  say('Sitting 2: Ethernet, and the page')
-  const timed = async (label) => {
-    const { r, text } = await selftest(`${label}: `)
-    return { r, text }
+// --- Sitting 2's own: the board's address, the cable, the timed program, the
+// commands checked, the browsers. ---
+
+// The board's address for the commands: its IP from the agent port, so the
+// checks measure the board, not name lookups (2.4 checks 6502.local); --address
+// says otherwise. On devsim, devsim's own.
+let boardAddress = null
+async function target() {
+  if (DEVSIM || argv.includes('--address')) return address()
+  if (!boardAddress) {
+    for (let i = 0; i < 60 && !boardAddress; i++) {
+      boardAddress = (await agent.must('network')).network.address
+      if (!boardAddress) await sleep(500)
+    }
+    if (!boardAddress) throw new Error('the board has no network address: is the cable in, and the network on?')
   }
-  await step('2.1', 'The CPU, with the cable out, in, and with commands as fast as they go', async () => {
-    const notes = []
-    await doThen('Pull the Ethernet cable out.', async () => agent.must('network off'))
-    const out = await timed('cable out')
-    notes.push(out.text)
-    await doThen('Put the Ethernet cable back.', async () => agent.must('network on'))
-    if (DEVSIM) await sleep(1500)
-    const inn = await timed('cable in')
-    notes.push(inn.text)
-    // a flood from four clients while selftest measures
-    let flooding = true, sent = 0
-    const flood = async () => { const n = DevNet.open(address()); while (flooding) { await n.command('registers').catch(() => {}); sent++ } }
-    const floods = [flood(), flood(), flood(), flood()]
+  return boardAddress
+}
+
+// The cable out or back, then the board's own word for it on the agent port:
+// out when it has no address or isn't listening, back when it has both. The
+// person at the bench pulls it and puts it back; on devsim, and with --yes,
+// the network is turned off and on instead. Says which.
+async function cable(out) {
+  const byHand = !DEVSIM && !ASK_NOTHING
+  if (byHand) say(`\n  ${out ? 'Pull the Ethernet cable out of the DEV Board, and keep it out until the script asks for it back.' : 'Put the Ethernet cable back into the DEV Board.'} The script goes on when the board sees it.`)
+  else await agent.must(out ? 'network off' : 'network on')
+  const until = Date.now() + 300000
+  for (;;) {
+    const n = (await agent.must('network')).network
+    const up = n.listening && n.address !== null
+    if (out ? !up : up) {
+      if (!out && boardAddress && n.address !== boardAddress && !DEVSIM) throw new Error(`the board came back at ${n.address}, not ${boardAddress}`)
+      return byHand ? 'the cable' : 'the network turned off and on (no one to pull the cable)'
+    }
+    if (Date.now() > until) throw new Error(out ? 'the board never lost its link: was the cable pulled?' : 'the board never got its address back')
     await sleep(500)
-    const busy = await timed('commands flooding')
-    flooding = false
-    await Promise.all(floods)
-    notes.push(`${busy.text} (${sent} commands)`)
-    const same = [out, inn, busy].every((t) => t.r.cycles > 0.99 * t.r.frequency * t.r.millis / 1000 && !t.r.lateIdles)
-    const scope = await ask('PHI2 on the scope at 1 MHz: unchanged through all three.', 'the scope')
-    return { status: same && scope.status !== 'fail' ? 'pass' : 'fail', detail: notes.join('; ') }
+  }
+}
+// Out for ten seconds, with whatever is going on, then back: started, and
+// left to run beside the traffic. It never rejects: a pull that went wrong
+// ends with `failed` and says why. `at` is when it was asked for, `backAt`
+// when it ended.
+function startPull() {
+  const pull = { at: Date.now(), backAt: null, done: false, result: null }
+  pull.promise = (async () => {
+    const how = await cable(true)
+    const t = Date.now()
+    await sleep(10000)
+    await cable(false)
+    return { how, outMs: Date.now() - t }
+  })()
+    .catch((e) => ({ how: `the cable (${e.message})`, outMs: 0, failed: true }))
+    .then((result) => Object.assign(pull, { result, done: true, backAt: Date.now() }).result)
+  return pull
+}
+const pullSaid = (pull) => (pull ? (pull.result.failed ? pull.result.how : `${pull.result.how} out for ${(pull.result.outMs / 1000).toFixed(0)} s`) : 'the cable never pulled')
+
+// The timed program: dev-scope's endless pattern, run at every clock speed.
+// Its reads of the video and sound windows (IO 8, IO 7) go out on the bus with
+// or without a card there; its 65C22 is the GPIO stand-in's, inside the DEV.
+// A reset ends it.
+async function startTimed() {
+  await agent.must('clock 1000000')
+  if (!(await basicReady(30000))) throw new Error('BASIC is not at its prompt')
+  const { data } = buildProgram('dev-scope')
+  await agent.upload(data, '/Programs/DEV-SCOPE.PRG')
+  await agent.must('load program DEV-SCOPE.PRG')
+  await ace.type('SYS 2060\r')
+  await sleep(1000)
+}
+async function stopTimed() {
+  await agent.must('clock 1000000')
+  await agent.must('reset')
+  await sleep(3000)
+  if (!(await basicReady(30000))) throw new Error('after the timed program, BASIC never reached its prompt')
+}
+// One second at the clock's speed now, timed by the board's own counts: the
+// counts at its start, and at its end with PHI2's phase (measured after them,
+// as selftest's is). Unlike selftest, which holds every port while it measures,
+// commands go on inside the window.
+async function counted(ms = 1000) {
+  const a = (await agent.must('counts')).counts
+  await sleep(ms)
+  const b = (await agent.must('counts phase')).counts
+  const d = (k) => b[k] - a[k]
+  return {
+    running: a.running && b.running, frequency: b.frequency, millis: d('millis'), cycles: d('cycles'), externals: d('externals'),
+    moves: d('moves'), lateIdles: d('lateIdles'), lateLatches: d('lateLatches'),
+    cpuShare: d('busyClocks') / ((d('millis') * b.cpuHz) / 1000), phi2Phase: b.phi2Phase,
+  }
+}
+// A second at each of the clock's speeds, 1 MHz first, and 1 MHz again after.
+async function atEachSpeed() {
+  const speeds = ((await agent.must('clock')).choices ?? [1000000]).slice().sort((a, b) => b - a)
+  const results = []
+  try {
+    for (const hz of speeds) {
+      await agent.must(`clock ${hz}`)
+      results.push(await counted())
+    }
+  } finally {
+    await agent.must('clock 1000000')
+  }
+  return results
+}
+const hzLabel = (hz) => (hz >= 1000000 ? `${hz / 1000000} MHz` : hz >= 1000 ? `${hz / 1000} kHz` : `${hz} Hz`)
+// Why a run at one speed isn't on time, against the first case's run at that
+// speed: null when it is. PHI2's phase against the DEV's own periods is
+// selftest's measure, held to selftest's own limit (30 clocks).
+function offTime(r, first) {
+  const want = (r.frequency * r.millis) / 1000
+  if (!r.running) return 'not running'
+  if (Math.abs(r.cycles - want) > Math.max(2, want * 0.01)) return `${r.cycles.toLocaleString()} cycles in ${r.millis} ms`
+  if (r.lateIdles || r.lateLatches) return `${r.lateIdles} late idles, ${r.lateLatches} late latches`
+  if (r.moves > first.moves) return `${r.moves} moved, against ${first.moves}`
+  if (r.phi2Phase !== null && Math.abs(r.phi2Phase) > 30) return `PHI2 ${r.phi2Phase} clocks from its schedule`
+  return null
+}
+// The cases' runs side by side: the same at every speed, or what differed.
+function sameInEvery(runs, note) {
+  const names = Object.keys(runs)
+  const first = runs[names[0]]
+  const off = []
+  for (const name of names) runs[name].forEach((r, i) => {
+    const why = offTime(r, first[i])
+    if (why) off.push(`${name} at ${hzLabel(r.frequency)}: ${why}`)
   })
-  await step('2.2', `${COMMANDS.toLocaleString()} commands over the network, each checked, with the page open in two browsers`, async () => {
-    const { openChrome } = await import(join(firmware, 'test/net/chrome.mjs'))
-    const tabs = []
-    for (let i = 0; i < 2; i++) {
-      const tab = await openChrome(join(work, `chrome-${i}`))
-      await tab.cdp('Page.navigate', { url: `http://${address()}/` })
-      if (!(await tab.until(`document.getElementById('state').textContent === 'Running'`, 15000))) throw new Error(`browser ${i} never showed the page`)
-      tabs.push(tab)
+  const firstMoves = first.reduce((n, r) => n + r.moves, 0)
+  const phases = names.flatMap((n) => runs[n].map((r) => r.phi2Phase)).filter((p) => p !== null)
+  const shares = names.map((n) => `${n} ${(runs[n][0].cpuShare * 100).toFixed(1)}%`).join(', ')
+  const said = off.length ? `${off.slice(0, 6).join('; ')}${off.length > 6 ? `, and ${off.length - 6} more` : ''}` : 'every one on time'
+  return {
+    status: off.length ? 'fail' : 'pass',
+    detail: `${names.length} cases at ${first.length} speeds: ${said}${firstMoves ? ` (${firstMoves} moved with ${names[0]})` : ''}; ` +
+      `PHI2 ${phases.length ? `${Math.min(...phases)} to ${Math.max(...phases)}` : 'not measured'} clocks from its schedule; ` +
+      `the CPU at ${hzLabel(first[0].frequency)}: ${shares}${note ? `; ${note}` : ''}`,
+    data: { runs },
+  }
+}
+
+// Four clients sending `registers` as fast as the board answers, until stopped.
+function flood(where) {
+  let going = true, sent = 0
+  const one = async () => {
+    const n = DevNet.open(where)
+    while (going) {
+      await n.command('registers', 5000).then(() => sent++, () => sleep(50))
     }
-    const romStart = Math.max(0x10000 - rom.length, 0xA000)
-    let done = 0, ok = 0, wrong = 0, lost = 0
-    const worker = async () => {
-      const n = DevNet.open(address())
-      while (done < COMMANDS) {
-        done++
-        const at = romStart + Math.floor(Math.random() * (0x10000 - romStart - 64)), count = 1 + Math.floor(Math.random() * 64)
-        const want = rom.subarray(at - (0x10000 - rom.length), at - (0x10000 - rom.length) + count).toString('hex').toUpperCase()
-        try {
-          const a = await n.command(`read ${at} ${count}`, 20000)
-          if (a.ok && a.bytes === want) ok++
-          else wrong++
-        } catch { lost++ }
-      }
-    }
-    await Promise.all([worker(), worker(), worker(), worker()])
-    const pages = []
-    for (const [i, tab] of tabs.entries()) {
-      pages.push((await tab.until(`document.getElementById('state').textContent === 'Running' && document.getElementById('message').className === ''`, 5000)) && !tab.problems.length)
+  }
+  const all = [one(), one(), one(), one()]
+  return { async stop() { going = false; await Promise.all(all); return sent } }
+}
+
+// The page open in two browsers, each loaded again a second after its last
+// load came. At the end each is waited for to show the machine running, with
+// no message up; a script error is a failure, a failed load (the cable out)
+// isn't.
+async function openPages(where) {
+  const { openChrome } = await import(join(firmware, 'test/net/chrome.mjs'))
+  const tabs = []
+  for (let i = 0; i < 2; i++) {
+    const tab = await openChrome(join(work, `chrome-${i}-${Date.now()}`))
+    await tab.cdp('Page.navigate', { url: `http://${where}/` })
+    if (!(await tab.until(`document.getElementById('state').textContent === 'Running'`, 15000))) {
       tab.close()
+      for (const t of tabs) t.close()
+      throw new Error(`browser ${i} never showed the page`)
     }
-    const pass = wrong === 0 && lost === 0 && pages.every(Boolean)
-    return { status: pass ? 'pass' : 'fail', detail: `${ok} right, ${wrong} wrong, ${lost} lost; the two pages ${pages.every(Boolean) ? 'fine' : 'not fine'} at the end` }
-  })
-  await step('2.3', `A command a second for ${HOURS} hours, the cable pulled and put back on the way`, async () => {
-    const until = Date.now() + HOURS * 3600000
-    let n = 0, failed = 0, pulled = false
-    const before = (await agent.must('info')).network
-    while (Date.now() < until) {
-      const a = await network().command('registers', 10000).catch(() => null)
-      n++
-      if (!a?.ok) failed++
-      if (!pulled && Date.now() > until - HOURS * 1800000) {
-        pulled = true
-        if (!DEVSIM) {
-          await doThen('Pull the Ethernet cable for ten seconds, then put it back.')
-          await sleep(15000)
-        }
-      }
+    tabs.push(tab)
+  }
+  let going = true, loads = 0
+  const loops = tabs.map(async (tab) => {
+    while (going) {
+      const n = tab.statuses.length
+      await tab.cdp('Page.reload').catch(() => {})
+      for (let i = 0; i < 100 && tab.statuses.length === n && going; i++) await sleep(100)
+      if (tab.statuses.length > n) loads++
       await sleep(1000)
     }
-    const { r, text } = await selftest('then ')
-    const after = (await agent.must('info')).network
-    const ok = (DEVSIM ? failed === 0 : failed <= 30) && after.listening && !r.lateIdles
-    return { status: ok ? 'pass' : 'fail', detail: `${n - failed} of ${n} answered (${failed} not, the cable out among them); answered ${after.answered - before.answered}, dropped ${after.dropped - before.dropped}; ${text}` }
   })
-  await step('2.4', '6502.local', async () => {
+  return {
+    async close() {
+      going = false
+      await Promise.all(loops)
+      const fine = [], errors = []
+      for (const tab of tabs) {
+        await tab.cdp('Page.reload').catch(() => {})
+        fine.push(await tab.until(`document.getElementById('state').textContent === 'Running' && document.getElementById('message').className === ''`, 15000))
+        errors.push(...tab.problems.filter((p) => p.startsWith('exception:')))
+        tab.close()
+      }
+      const ok = fine.every(Boolean) && !errors.length
+      return { ok, text: `the page loaded ${loads.toLocaleString()} times in two browsers, ${ok ? 'both fine at the end' : `${fine.filter(Boolean).length} of 2 fine at the end${errors.length ? `, script errors: ${errors.slice(0, 2).join('; ')}` : ''}`}` }
+    },
+  }
+}
+
+// The heap in use, as the board says (info's `heap`), with nothing going on:
+// the least of three looks a second apart.
+async function heapNow() {
+  let least = Infinity
+  for (let i = 0; i < 3; i++) {
+    await sleep(1000)
+    least = Math.min(least, (await agent.must('info')).heap)
+  }
+  return least
+}
+const HEAP_SLACK = 4096   // bytes: a leak of a byte a command over 100,000 is far past it
+function heapSaid(before, after) {
+  const grew = after - before
+  return { ok: grew <= HEAP_SLACK, text: `the heap ${before.toLocaleString()} bytes before, ${after.toLocaleString()} after (${grew >= 0 ? '+' : ''}${grew.toLocaleString()})` }
+}
+// How the machine and the network ended: running, listening, at its address.
+async function endedWell(where) {
+  const info = await agent.must('info')
+  const n = info.network
+  const answers = await DevNet.open(where).command('info', 10000).then((a) => a.ok, () => false)
+  const ok = info.running && n.listening && answers && (DEVSIM || !boardAddress || n.address === boardAddress)
+  return { ok, text: ok ? `the machine running, the board answering at ${n.address}` : `running ${info.running}, listening ${n.listening}, at ${n.address}, answering ${answers}` }
+}
+
+// Phase 5's commands: `read` of the ROM at random, each answer checked against
+// the ROM file, from four clients, with the cable pulled and put back a third of
+// the way through. A command not answered is sent again until it is, the run
+// going on until the cable is back; one not answered in three minutes is lost.
+async function commandsChecked(total, withPages) {
+  const where = await target()
+  const romStart = Math.max(0x10000 - rom.length, 0xA000)
+  const warm = DevNet.open(where)
+  for (let i = 0; i < 1000; i++) await warm.must('registers')
+  const heapBefore = await heapNow()
+  const pages = withPages ? await openPages(where) : null
+  let done = 0, ok = 0, wrong = 0, lost = 0, resent = 0, pull = null, paged = null
+  const worker = async () => {
+    const n = DevNet.open(where)
+    while (done < total || (pull && !pull.done)) {
+      done++
+      if (!pull && done >= total / 3) pull = startPull()
+      const at = romStart + Math.floor(Math.random() * (0x10000 - romStart - 64)), count = 1 + Math.floor(Math.random() * 64)
+      const want = rom.subarray(at - (0x10000 - rom.length), at - (0x10000 - rom.length) + count).toString('hex').toUpperCase()
+      const sent = Date.now()
+      for (;;) {
+        try {
+          const a = await n.command(`read ${at} ${count}`, 10000)
+          if (a.ok && a.bytes === want) ok++
+          else wrong++
+          break
+        } catch {
+          if (Date.now() - sent > 180000) { lost++; break }
+          resent++
+          await sleep(250)
+        }
+      }
+    }
+  }
+  try {
+    await Promise.all([worker(), worker(), worker(), worker()])
+    await pull?.promise
+  } finally {
+    if (pages) paged = await pages.close()
+  }
+  const heap = heapSaid(heapBefore, await heapNow())
+  const end = await endedWell(where)
+  const pass = wrong === 0 && lost === 0 && pull && !pull.result.failed && heap.ok && end.ok && (!paged || paged.ok)
+  return {
+    status: pass ? 'pass' : 'fail',
+    detail: `${done.toLocaleString()} commands: ${ok.toLocaleString()} right, ${wrong} wrong, ${lost} lost, ${resent.toLocaleString()} sent again; ` +
+      `${pullSaid(pull)}; ${heap.text}; ${end.text}${paged ? `; ${paged.text}` : ''}`,
+  }
+}
+
+// A command a second for --hours, the cable pulled and put back halfway; then a
+// DHCP renewal forced from the agent port, and the board answering at the same
+// address after it. A command unanswered outside the cable's time out, and up
+// to half a minute after, fails it.
+async function steadyAndRenewed(withPages) {
+  const where = await target()
+  const heapBefore = await heapNow()
+  const pages = withPages ? await openPages(where) : null
+  const n = DevNet.open(where)
+  const until = Date.now() + HOURS * 3600000
+  let sent = 0, missed = 0, pull = null
+  const misses = []
+  try {
+    while (Date.now() < until || (pull && !pull.done)) {
+      if (!pull && Date.now() > until - HOURS * 1800000) pull = startPull()
+      const t = Date.now()
+      const a = await n.command('registers', 5000).catch(() => null)
+      sent++
+      if (!a?.ok) { missed++; misses.push(t) }
+      await sleep(Math.max(0, 1000 - (Date.now() - t)))
+    }
+  } finally {
+    await pull?.promise
+  }
+  const outside = misses.filter((t) => !pull || t < pull.at || t > pull.backAt + 30000).length
+
+  // The renewal, from the agent port: sent, answered, the address the same.
+  const was = (await agent.must('network')).network
+  await agent.must('network renew')
+  let now = was
+  for (let i = 0; i < 60 && !(now.renewals > was.renewals && now.renewed > was.renewed); i++) {
+    await sleep(500)
+    now = (await agent.must('network')).network
+  }
+  const renewed = now.renewals > was.renewals && now.renewed > was.renewed
+  const kept = now.address === was.address
+  const after = await n.command('info', 10000).then((a) => a.ok, () => false)
+
+  const paged = pages ? await pages.close() : null
+  const heap = heapSaid(heapBefore, await heapNow())
+  const end = await endedWell(where)
+  const pass = outside === 0 && pull && !pull.result.failed && renewed && kept && after && heap.ok && end.ok && (!paged || paged.ok)
+  return {
+    status: pass ? 'pass' : 'fail',
+    detail: `${sent - missed} of ${sent} answered, a second apart (${missed - outside} unanswered with the cable out, ${outside} not); ` +
+      `${pullSaid(pull)}; ` +
+      `the DHCP renewal ${renewed ? 'sent and answered' : now.renewals > was.renewals ? 'sent, never answered' : 'never sent'}, ` +
+      `the address ${kept ? `kept (${now.address})` : `${was.address} then ${now.address}`}, ${after ? 'answering after it' : 'not answering after it'}; ` +
+      `${heap.text}; ${end.text}${paged ? `; ${paged.text}` : ''}`,
+  }
+}
+
+async function sitting2() {
+  say('Sitting 2: Ethernet, and the page')
+  // The board's address first, so a pull's return is checked against it.
+  if (!DEVSIM) await target().catch((e) => say(`  ${e.message}`))
+  await step('2.1', 'The CPU at every clock speed: the cable out, in, and commands as fast as they go', async () => {
+    await startTimed()
+    try {
+      const runs = {}
+      const how = await cable(true)
+      runs['out'] = await atEachSpeed()
+      await cable(false)
+      runs['in'] = await atEachSpeed()
+      const f = flood(await target())
+      let sent = 0
+      await sleep(500)
+      try {
+        runs['flooded'] = await atEachSpeed()
+      } finally {
+        sent = await f.stop()
+      }
+      return sameInEvery(runs, `out by ${how}; ${sent.toLocaleString()} commands answered while flooded`)
+    } finally {
+      await stopTimed()
+    }
+  })
+  await step('2.2', `${COMMANDS.toLocaleString()} commands over the network, each checked, the cable pulled and put back`, async () => commandsChecked(COMMANDS, false))
+  await step('2.3', `A command a second for ${HOURS} hours, the cable pulled and put back; then a DHCP renewal forced`, async () => steadyAndRenewed(false))
+  await step('2.4', '6502.local, with _http._tcp on port 80', async () => {
     if (DEVSIM) return { status: 'skip', detail: 'devsim: mDNS is the board\'s' }
     const { address: ip } = await lookup('6502.local', { family: 4 })
-    const a = await DevNet.open(ip).command('info')
-    return { status: a.ok ? 'pass' : 'fail', detail: `6502.local is ${ip}` }
+    const a = await DevNet.open(ip).command('info').catch(() => null)
+    // dns-sd runs until stopped: five seconds of it.
+    const browse = await new Promise((resolve) => {
+      const p = spawn('dns-sd', ['-L', '6502', '_http._tcp', 'local.'], { stdio: ['ignore', 'pipe', 'ignore'] })
+      let text = ''
+      p.stdout.on('data', (d) => { text += d })
+      setTimeout(() => { p.kill(); resolve(text) }, 5000)
+    })
+    const service = /can be reached at 6502\.local\.?:80\b/.test(browse)
+    const same = !boardAddress || ip === boardAddress
+    return { status: a?.ok && service && same ? 'pass' : 'fail', detail: `6502.local is ${ip}${same ? '' : `, not the board's ${boardAddress}`}; ${a?.ok ? 'it answers' : 'no answer'}; _http._tcp ${service ? 'on port 80' : `not found: ${browse.trim().split('\n').pop()}`}` }
   })
+  await step('2.5', 'The page: the CPU at every clock speed, with it loaded over and over in two browsers', async () => {
+    await startTimed()
+    try {
+      const runs = {}
+      runs['no page'] = await atEachSpeed()
+      const pages = await openPages(await target())
+      let paged = null
+      try {
+        runs['the page'] = await atEachSpeed()
+      } finally {
+        paged = await pages.close()
+      }
+      const r = sameInEvery(runs, paged.text)
+      return paged.ok ? r : { ...r, status: 'fail' }
+    } finally {
+      await stopTimed()
+    }
+  })
+  await step('2.6', `The page: ${COMMANDS.toLocaleString()} commands again, with it loaded over and over in two browsers`, async () => commandsChecked(COMMANDS, true))
+  await step('2.7', `The page: a command a second again, and a renewal, with it loaded over and over in two browsers`, async () => steadyAndRenewed(true))
 }
 
 async function sitting3() {

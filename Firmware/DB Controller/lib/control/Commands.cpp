@@ -297,6 +297,27 @@ static void runnerCounts(const BusRunner &r, SelfTestResult &s) {
   s.lateLatches = r.lateLatches;
 }
 
+void Commands::counts(RunCounts &c, bool phase) {
+  c = RunCounts();
+  c.millis = hal_millis();
+  c.cycles = runner.cyclesRun;
+  c.externals = runner.externals;
+  c.moves = runner.moves;
+  c.yields = runner.yields;
+  c.batches = runner.batches;
+  c.lateIdles = runner.lateIdles;
+  c.lateLatches = runner.lateLatches;
+  c.busyClocks = runner.busyClocks;
+  c.running = wantRunning;
+  c.frequency = settings.frequency;
+  c.cpuHz = hal_cpu_hz();
+  if (phase && wantRunning) {
+    c.phi2Phase = runner.phi2Phase();
+    c.phi2Measured = c.phi2Phase != INT32_MIN;
+    if (!c.phi2Measured) c.phi2Phase = 0;
+  }
+}
+
 CmdStatus Commands::selftest() {
   if (!settled()) return CMD_BUSY;
   runnerCounts(runner, testStart);
@@ -372,6 +393,13 @@ CmdStatus Commands::setNetwork(bool on) {
     settings.network = on;
     save();
   }
+  return CMD_OK;
+}
+
+CmdStatus Commands::renewNetwork() {
+  if (net == nullptr) return CMD_NO_NETWORK;
+  if (!network() || net->address == 0) return CMD_NO_ADDRESS;
+  renewWanted = true;
   return CMD_OK;
 }
 
