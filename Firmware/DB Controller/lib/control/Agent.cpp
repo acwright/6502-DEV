@@ -6,6 +6,14 @@
 #include <strings.h>
 
 #include "../hal/hal.h"
+#ifdef DBC_GUARD
+#include "../../core/guard.h"
+#include "../../core/lates.h"
+extern "C" void usb_serial3_flush_output(void);
+extern volatile bool dbcHangInBatch;
+extern uint32_t dbcGuardSeconds, dbcGuardSlowSeconds, dbcGuardMinRate, dbcGuardRate, dbcGuardMaxGapUs, dbcGuardMaxGapAt;
+void dbcGuardClear();
+#endif
 
 static const char *const HELP[] = {
   "help", "info", "registers", "log [COUNT]", "run", "stop", "step", "tick", "reset",
@@ -14,6 +22,9 @@ static const char *const HELP[] = {
   "snapshot", "upload SIZE CRC32 PATH", "data OFFSET HEX [CRC32]", "end", "cancel", "network", "network on|off", "selftest",
 #ifdef DBC_BUSLOG
   "buslog [COUNT]", "buslog clear", "pinbench", "batchstats", "usbhost on|off", "pitflag early|late",
+#endif
+#ifdef DBC_GUARD
+  "guard", "guardclear", "lates", "bootloader", "reboot", "hang loop|isr",
 #endif
 };
 
@@ -470,6 +481,63 @@ void Agent::execute(char *text) {
     out.print("{\"ok\":true,\"network\":");
     network();
     out.print("}\n");
+#ifdef DBC_GUARD
+  // The guarded release's (src/main.cpp, DBC_GUARD): the guard and the figures a soak watches.
+  } else if (!strcasecmp(verb, "guard")) {
+    const GuardState &g = guard();
+    out.printf("{\"ok\":true,\"fw\":\"dbc-guard\",\"build\":\"%08lx\",\"mode\":\"%s\",\"reason\":\"%s\",\"srsr\":%lu,\"boots\":%lu,"
+               "\"watchdogResets\":%lu,\"faultResets\":%lu,\"warnings\":%lu,\"warningsThisBoot\":%lu,", (unsigned long)g.build,
+               g.safe ? "safe" : "normal", g.reason, (unsigned long)g.srsr, (unsigned long)g.boots, (unsigned long)g.watchdogResets,
+               (unsigned long)g.faultResets, (unsigned long)g.warnings, (unsigned long)g.warningsThisBoot);
+    if (g.haveLast) {
+      out.printf("\"lastWarning\":{\"pc\":%lu,\"lr\":%lu,\"exc\":%lu,\"cyccnt\":%lu,\"uptimeMs\":%lu,\"boot\":%lu,\"batchUs\":%lu},",
+                 (unsigned long)g.last.pc, (unsigned long)g.last.lr, (unsigned long)(g.last.xpsr & 0x1FF), (unsigned long)g.last.cyccnt,
+                 (unsigned long)g.last.uptimeMs, (unsigned long)g.last.boot, (unsigned long)(g.last.batchClocks / 600u));
+    } else {
+      out.print("\"lastWarning\":null,");
+    }
+    out.printf("\"running\":%s,\"hz\":%lu,\"cycles\":%llu,\"seconds\":%lu,\"slowSeconds\":%lu,\"rate\":%lu,\"minRate\":%lu,",
+               cmd.runner.stopped() ? "false" : "true", (unsigned long)(600000000u / cmd.runner.period()),
+               (unsigned long long)cmd.runner.cyclesRun, (unsigned long)dbcGuardSeconds, (unsigned long)dbcGuardSlowSeconds,
+               (unsigned long)dbcGuardRate, (unsigned long)(dbcGuardMinRate == UINT32_MAX ? 0 : dbcGuardMinRate));
+    out.printf("\"maxGapUs\":%lu,\"maxGapAtCyccnt\":%lu,\"lates\":%lu,\"longestBatchUs\":%lu,\"longestBatchPc6502\":%u,\"moves\":%llu,"
+               "\"worstWakeLate\":%lu,\"lowestLead\":%ld}\n",
+               (unsigned long)dbcGuardMaxGapUs, (unsigned long)dbcGuardMaxGapAt, (unsigned long)coreLateCount,
+               (unsigned long)(coreLongestBatch / 600u), (unsigned)coreLongestBatchPc, (unsigned long long)cmd.runner.moves,
+               (unsigned long)cmd.runner.worstWakeLate, (long)cmd.runner.lowestLead);
+  } else if (!strcasecmp(verb, "guardclear")) {
+    dbcGuardClear();
+    guardClear();
+    cmd.runner.clearWorst();
+    out.print("{\"ok\":true}\n");
+  } else if (!strcasecmp(verb, "lates")) {
+    const uint32_t total = coreLateCount, n = total < CORE_LATES ? total : CORE_LATES;
+    out.printf("{\"ok\":true,\"count\":%lu,\"lates\":[", (unsigned long)total);
+    for (uint32_t i = 0; i < n; i++) {
+      const volatile CoreLate &l = coreLate[(total - n + i) % CORE_LATES];
+      out.printf("%s{\"us\":%lu,\"pc\":%lu,\"lr\":%lu,\"exc\":%lu,\"cyccnt\":%lu,\"progClocks\":%lu}", i ? "," : "",
+                 (unsigned long)(l.clocks / 600u), (unsigned long)l.pc, (unsigned long)l.lr, (unsigned long)(l.xpsr & 0x1FF),
+                 (unsigned long)l.cyccnt, (unsigned long)l.progClocks);
+    }
+    out.print("]}\n");
+  } else if (!strcasecmp(verb, "bootloader") || !strcasecmp(verb, "reboot") || !strcasecmp(verb, "hang")) {
+    const char *how = !strcasecmp(verb, "hang") ? word(&rest) : nullptr;
+    if (!strcasecmp(verb, "hang") && (!how || (strcasecmp(how, "loop") && strcasecmp(how, "isr")))) return failWith("bad", "hang loop or isr.");
+    out.printf("{\"ok\":true,\"%s\":true}\n", how ? how : verb);
+    // The answer out of the port before what doesn't come back.
+    const uint32_t from = hal_millis();
+    while (hal_millis() - from < 200) {
+      guardFeed();
+      out.flush();
+    }
+    usb_serial3_flush_output();
+    const uint32_t settle = hal_millis();
+    while (hal_millis() - settle < 50) guardFeed();
+    if (!strcasecmp(verb, "bootloader")) guardBootloader();
+    if (!strcasecmp(verb, "reboot")) guardReboot();
+    if (!strcasecmp(how, "isr")) dbcHangInBatch = true;
+    for (;;) __asm__ volatile("");
+#endif
   } else {
     failWith("bad", "Not a command: help lists them.");
   }

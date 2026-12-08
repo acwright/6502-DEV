@@ -15,6 +15,8 @@
 //                                          the SD card are used all the while
 //   node bench/core.mjs prove              the recovery proven: a hang in loop(), in a batch and a fault,
 //                                          each ended by the watchdog; then an upload onto a hung board
+//   ... soak --release, prove --release    the same for the guarded release (devboard_guard): the release
+//                                          itself with the guard, its agent on the third port
 //
 // soak and prove are bench runs, logged in 6502-DEV's Bench/ (--session NAME, --setup FILE on a session's
 // first run, --log-dir DIR), as every runner in Tools/bench is.
@@ -194,7 +196,7 @@ async function askForBootloader() {
   if (answer?.ok && answer.bootloader === true) { silentAsks = 0; return 'the agent' }
   // A firmware that answers but has no bootloader command (the release): Teensyduino's request at once,
   // once its info confirms it isn't a core build (a stale line from an earlier command could say no).
-  if (answer && answer.error === 'unknown') {
+  if (answer && !answer.ok) {   // the release says "bad", the core builds "unknown"; info decides
     const info = await withAgent((a) => a.command('info', 3000), agent)
     if (info?.ok && info.fw !== 'dbc-core') return rebootRequest(ports[0]) ? 'the reboot request (134 baud)' : 'no answer'
     return 'an unclear answer: asking again shortly'
@@ -250,6 +252,13 @@ async function flash() {
   say('building')
   execFileSync(PIO, ['run', '-e', ENV], { cwd: project, stdio: 'pipe', maxBuffer: 64 << 20 })
   await upload()
+  if (ENV === 'devboard_guard') {
+    let g = null
+    for (const until = Date.now() + 40000; !g && Date.now() < until; ) { g = await guardOf(3000); if (!g) await sleep(1000) }
+    if (!g) throw new Error('the guarded release never answered after the upload')
+    say(`running: the guarded release, build ${g.build}, ${g.mode} mode, reason ${g.reason}, running ${g.running}`)
+    return g
+  }
   const info = await waitInfo(30000)
   if (!info) throw new Error('the core build never answered after the upload')
   say(`running: build ${info.build}, ${info.mode} mode, reason ${info.reason}, workload ${info.workload}`)
@@ -394,6 +403,145 @@ async function soakRun(minutes, workload) {
   return { summary, samples }
 }
 
+// --- The guarded release (devboard_guard): the release with the core build's guard ---
+//
+// The agent is the release's own, on the third port; `guard` gives the guard and the figures. Safe mode's
+// small agent answers guard, bootloader and start (a restart into normal mode). The release boots the
+// card's BIOS itself; the storage workload's BASIC loop is typed on the console port, the second.
+
+async function guardOf(timeoutMs = 4000) {
+  const port = corePort()
+  if (!port) return null
+  const answer = await withAgent((a) => a.command('guard', timeoutMs), port)
+  return answer?.ok && answer.fw === 'dbc-guard' ? answer : null
+}
+
+async function typeOnConsole(lines) {
+  drainConsole()
+  if (!consolePort) return false
+  for (const line of lines) {
+    consolePort.write(`${line}\r`)
+    await sleep(300)
+  }
+  return true
+}
+
+async function soakRelease(minutes, workload) {
+  try {
+    return await soakReleaseRun(minutes, workload)
+  } finally {
+    try { consolePort?.close() } catch {}
+    consolePort = null
+  }
+}
+
+async function soakReleaseRun(minutes, workload) {
+  const until = Date.now() + minutes * 60000
+  const events = [], samples = []
+  const totals = { resets: {}, safe: 0, silent: 0, typed: 0 }
+  say(`soak of the guarded release: ${minutes} min, ${workload}`)
+  let g = await guardOf()
+  if (!g) throw new Error('the guarded release is not answering: core.mjs flash --env devboard_guard')
+  if (g.mode === 'safe') {
+    await withAgent((a) => a.command('start', 3000), corePort())
+    await sleep(8000)
+  }
+  await withAgent((a) => a.command('guardclear', 4000), corePort())
+  const prepare = async () => {
+    if (workload !== 'storage') return
+    await sleep(6000)   // the BIOS's boot, from the card
+    if (await typeOnConsole(STORAGE_PROGRAM)) totals.typed++
+  }
+  await prepare()
+  let last = null, latesSeen = 0, silentSince = null
+  while (Date.now() < until) {
+    drainConsole()
+    g = await guardOf()
+    if (!g) {
+      silentSince ??= Date.now()
+      await sleep(1000)
+      continue
+    }
+    if (silentSince) {
+      const ms = Date.now() - silentSince
+      if (ms > 4000) { totals.silent++; events.push({ at: new Date().toISOString(), kind: 'silent', ms }); say(`no answer for ${(ms / 1000).toFixed(1)} s`) }
+      silentSince = null
+    }
+    if (last && g.boots !== last.boots) {
+      totals.resets[g.reason] = (totals.resets[g.reason] ?? 0) + 1
+      events.push({ at: new Date().toISOString(), kind: 'reset', reason: g.reason, mode: g.mode, lastWarning: g.lastWarning, before: last })
+      say(`RESET (${g.reason}), now in ${g.mode} mode; the last warning: ${describeWarning(g.lastWarning)}`)
+      latesSeen = 0
+      drainConsole(true)
+    }
+    if (g.mode === 'safe') {
+      totals.safe++
+      say('safe mode: restarting into normal mode')
+      await withAgent((a) => a.command('start', 3000), corePort())
+      await sleep(8000)
+      await prepare()
+      last = g
+      continue
+    }
+    if (g.lates > latesSeen) {
+      const list = await withAgent((a) => a.command('lates', 4000), corePort())
+      const fresh = (list?.lates ?? []).slice(-Math.min(g.lates - latesSeen, 16))
+      for (const l of fresh) {
+        events.push({ at: new Date().toISOString(), kind: 'late', ...l })
+        say(`late batch: ${l.us} us, interrupting 0x${l.pc.toString(16)} (exc ${l.exc})`)
+      }
+      latesSeen = g.lates
+    }
+    samples.push({ t: Date.now(), boots: g.boots, rate: g.rate, gap: g.maxGapUs, cycles: g.cycles, lates: g.lates })
+    last = g
+    await sleep(1000)
+  }
+  drainConsole()
+  const resets = Object.values(totals.resets).reduce((a, b) => a + b, 0)
+  const clean = !!last && resets === 0 && totals.silent === 0 && last.slowSeconds === 0 && last.warnings === 0
+  say(`the console port read ${consoleRead.length} characters; the last: ${JSON.stringify(consoleRead.slice(-200))}`)
+  const summary = {
+    clean, minutes, workload, rung: 'guarded release', totals, resets, consoleTail: consoleRead.slice(-1000),
+    last: last && { seconds: last.seconds, slowSeconds: last.slowSeconds, minRate: last.minRate, maxGapUs: last.maxGapUs,
+      lates: last.lates, longestBatchUs: last.longestBatchUs, moves: last.moves, warnings: last.warnings, worstWakeLate: last.worstWakeLate,
+      lowestLead: last.lowestLead, hz: last.hz, running: last.running },
+    events,
+  }
+  say(`soak done: ${clean ? 'CLEAN' : 'NOT CLEAN'}. ${resets} resets; slow seconds ${last?.slowSeconds}; min rate ${last?.minRate}; ` +
+    `longest loop() gap ${last?.maxGapUs} us; late batches ${last?.lates}; warnings ${last?.warnings}`)
+  return { summary, samples }
+}
+
+/** The guarded release's recovery: a hang in loop() and in a batch, each back by the watchdog in safe mode,
+ *  then started again. */
+async function proveRelease() {
+  const steps = []
+  const step = (name, ok, detail) => { steps.push({ name, ok, detail }); say(`${ok ? 'PASS' : 'FAIL'}  ${name}: ${detail}`); return ok }
+  for (const how of ['loop', 'isr']) {
+    const before = await guardOf()
+    if (!before) { step(`hang ${how}`, false, 'not answering'); break }
+    if (before.mode === 'safe') { await withAgent((a) => a.command('start', 3000), corePort()); await sleep(8000); continue }
+    await withAgent((a) => a.command(`hang ${how}`, 3000), corePort())
+    const t0 = Date.now()
+    let after = null
+    while (Date.now() - t0 < 25000) {
+      after = await guardOf(2000)
+      if (after && after.boots > before.boots) break
+      after = null
+      await sleep(500)
+    }
+    const w = after?.lastWarning
+    const ok = !!after && after.reason === 'watchdog' && after.mode === 'safe' && !!w && w.boot === before.boots &&
+      (how === 'loop' ? (w.exc === 0 || (w.exc === 138 && w.batchUs < 1000)) : (w.exc === 138 && w.batchUs > 400000))
+    step(`hang ${how}`, ok, after ? `back in ${((Date.now() - t0) / 1000).toFixed(1)} s, ${after.reason}, ${after.mode} mode; warning ${describeWarning(w)}` : 'no reset within 25 s')
+    await withAgent((a) => a.command('start', 3000), corePort())
+    await sleep(8000)
+    const g = await guardOf()
+    step(`started again after hang ${how}`, g?.mode === 'normal' && g?.running === true, `${g?.mode} mode, running ${g?.running}`)
+  }
+  return { summary: { clean: steps.every((s) => s.ok), steps } }
+}
+
 // --- The proof ---
 
 async function waitForReset(boots, ms = 20000) {
@@ -490,8 +638,12 @@ try {
   else if (verb === 'soak') {
     const workload = option('--workload', 'klaus')
     if (!['klaus', 'bios', 'storage'].includes(workload)) throw new Error('--workload klaus, bios or storage')
-    process.exitCode = (await logged(`soak-${workload}`, () => soak(Number(option('--minutes', '10')), workload))) ? 0 : 1
+    const minutes = Number(option('--minutes', '10'))
+    process.exitCode = argv.includes('--release')
+      ? ((await logged(`soak-release-${workload}`, () => soakRelease(minutes, workload))) ? 0 : 1)
+      : ((await logged(`soak-${workload}`, () => soak(minutes, workload))) ? 0 : 1)
   }
+  else if (verb === 'prove' && argv.includes('--release')) process.exitCode = (await logged('prove-release', proveRelease)) ? 0 : 1
   else if (verb === 'prove') process.exitCode = (await logged('prove', prove)) ? 0 : 1
   else if (verb === 'ports') console.log(JSON.stringify(teensyPorts()))
   else if (verb) {
