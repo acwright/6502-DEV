@@ -4,17 +4,23 @@
     python scope.py --host ADDR bus [--save F]     sitting 1's probes on the Backplane's J7 (CH1 PHI2, CH2 A14,
                                                    CH3 RWB, CH4 D0), 12 ms of the bus at 4 ns while dev-scope runs:
                                                    PHI2's periods, and each external cycle's timing (below)
-    python scope.py --host ADDR turnround [--save F]   CH2 moved to the Teensy's own D0 (pin 19, U5's Teensy side):
-                                                   at each write, which came first, RWB low or the Teensy's pin driven
-    python scope.py --host ADDR poweron-arm        CH2 on RESB (J7 pin 3), CH4 on VCC (pin 2): armed for the power-on
-    python scope.py --host ADDR poweron-read [--save F]   ...then read: RESB from VCC's rise to its release
+    python scope.py --host ADDR start-catch [--save F]   the same probes, 24 ms at 8 ns from A14's first fall after a
+                                                   silence: a test program's start (viacatch, in 6502-DEV's Bench/logs/
+                                                   2026-12-08-dbc-sitting1/), each external cycle timed
+    python scope.py --host ADDR poweron [--save F] CH3 moved to RESB (J7 pin 3): 6 s either side of RESB's first rise
+                                                   after a power-on, against PHI2
+    python scope.py analyse bus|poweron|tail F     a saved capture again
 
 Run with ~/.venvs/scope/bin/python (numpy). The scope's client is 6502-DEV's Bench/tools/scope/rigol.py, over
 the network: deep reads over USB come back damaged. --save keeps the samples (numpy's .npz) for a second look;
 they are bulk, not for git.
 
-Times are from the edges' 2.5 V crossings (1.65 V for the Teensy's own 3.3 V pin), found with hysteresis so the
-15 cm ground clips' ringing is not taken for an edge; at 250 MS/s a time is good to a sample, 4 ns.
+Arming and reading are done in one connection: an arming left by a closed connection never triggered. rigol.py
+takes 50 ms a command, so arming takes about 3 s. The scope's timeout and pulse-width triggers, tried as markers,
+never fired here; the edge trigger does.
+
+Times are from the edges' 2.5 V crossings, found with hysteresis so the 15 cm ground clips' ringing is not taken
+for an edge; at 250 MS/s a time is good to a sample, 4 ns.
 """
 import json, os, sys, time
 
@@ -40,7 +46,11 @@ def timebase_for(hz, periods=3):
 
 
 def number(text):
-    v = float(text)
+    """A measurement, or None for one the scope couldn't make ("measure error!", or 9.9E37)."""
+    try:
+        v = float(text)
+    except ValueError:
+        return None
     return None if v > 1e37 else v
 
 
@@ -58,6 +68,7 @@ def freq(s, chan, hz):
     s.w(f":{chan}:DISP 1")
     s.w(f":{chan}:SCAL 2")
     s.w(f":{chan}:OFFS -4")
+    s.w(":ACQ:MDEP AUTO")
     tb = timebase_for(hz)
     s.w(f":TIM:MAIN:SCAL {tb}")
     s.w(":TIM:MAIN:OFFS 0")
@@ -74,6 +85,15 @@ def freq(s, chan, hz):
         out["freq"] = number(s.q(f":MEAS:ITEM? FREQ,{chan}"))
         out["high"] = number(s.q(f":MEAS:ITEM? PWID,{chan}"))
         out["low"] = number(s.q(f":MEAS:ITEM? NWID,{chan}"))
+        if None in (out["freq"], out["high"], out["low"]):
+            # the scope's own measurement failed ("measure error!"): the screen's waveform, its rising edges
+            v, dt = s.wave(chan)
+            hi = np.array(v) > 2.5
+            rises = np.flatnonzero(~hi[:-1] & hi[1:])
+            if len(rises) >= 2:
+                period = (rises[-1] - rises[0]) * dt / (len(rises) - 1)
+                share = float(hi[rises[0]:rises[-1]].mean())
+                out.update({"freq": 1 / period, "high": period * share, "low": period * (1 - share), "fromScreen": True})
     s.w(":TRIG:SWE AUTO")
     s.w(":RUN")
     return out
@@ -318,108 +338,78 @@ def analyse_bus(v, dt, srate=None):
     return out
 
 
-# --- The Teensy's side of U5, at each write ---
-
-def turnround(s, save=None):
-    # CH2 on the Teensy's pin 19 (3.3 V); triggered on RWB falling: a write.
-    arm(s, 0.001, 3000000, "CHAN3", "NEG", 2.5)
-    if not wait_stop(s, 20):
-        s.w(":TRIG:SWE AUTO")
-        s.w(":RUN")
-        return {"captured": False, "why": "no write (RWB never fell) in 20 s"}
-    v, dt = capture(s)
-    if save:
-        np.savez_compressed(save, dt=dt, **{k: v[k] for k in v})
-    return analyse_turnround(v, dt)
-
-
-def analyse_turnround(v, dt):
-    ns = dt * 1e9
-    p_r, p_f, _ = edges(v["CHAN1"], 1.2, 3.3, 2.5)
-    t_r, t_f, t_lv = edges(v["CHAN2"], 0.8, 2.3, 1.65)
-    w_r, w_f, _ = edges(v["CHAN3"], 1.2, 3.3, 2.5)
-    b_r, b_f, b_lv = edges(v["CHAN4"], 1.2, 3.3, 2.5)
-    out = {"captured": True, "sampleNs": round(ns, 3), "writes": int(len(w_f)),
-           "teensyTop": round(float(np.percentile(v["CHAN2"], 99.9)), 2)}
-    # A write starts with RWB falling. The Teensy's pin may change only after it (U5 then takes its A side as
-    # input); before it, U5 is driving that side from the bus, and the two would fight.
-    starts, fights, ends = [], 0, []
-    for f in w_f:
-        r_end = after(w_r, f)
-        if r_end is None:
-            continue
-        # the Teensy's D0 rising during the write (a write of 1 over a bus at 0)
-        up = after(t_r, f - 400 / ns)
-        if up is not None and up < r_end:
-            starts.append((up - f) * ns)
-            # a fight: the Teensy side part-way (0.8-2.3 V) for 8 ns or more just before RWB fell
-            seg = v["CHAN2"][max(0, int(f - 60 / ns)):int(f)]
-            if np.sum((seg > 0.8) & (seg < 2.3)) >= int(8 / ns):
-                fights += 1
-        # at the write's end: RWB rising, then U5 drives the Teensy side from the bus
-        ends.append((r_end - f) * ns)
-    out["teensyD0AfterRwbLow"] = stats(starts)
-    out["midLevelBeforeRwbLow"] = fights
-    out["rwbLowFor"] = stats(ends)
-    # What the Teensy side does as RWB rises: any part-way level (a fight) in the 60 ns before it
-    mids = 0
-    for r in w_r:
-        seg = v["CHAN2"][max(0, int(r - 60 / ns)):int(r + 20 / ns)]
-        if np.sum((seg > 0.8) & (seg < 2.3)) >= int(8 / ns):
-            mids += 1
-    out["midLevelAroundRwbHigh"] = mids
-    out["rwbRises"] = int(len(w_r))
-    return out
-
-
 # --- RESB from power-on ---
 
-def poweron_arm(s):
-    # 500 ms a division, the trigger (VCC rising past 2.5 V) half a division from the left: 5.75 s after it.
-    arm(s, 0.5, 3000000, "CHAN4", "POS", 2.5, offset=0.5 * 5.5)
-    return {"armed": s.q(":TRIG:STAT?").strip()}
-
-
-def poweron_read(s, save=None, wait=120):
+def poweron(s, save=None, wait=180):
+    """CH3 moved to RESB (J7 pin 3), CH1 on PHI2: armed for RESB's first rise, 6 s either side of it, and read in
+    the same connection. Before the power comes back every line is at 0 V; RESB should then stay low until the
+    firmware releases it, PHI2 already running."""
+    arm(s, 1.0, 3000000, "CHAN3", "POS", 2.5)
     if not wait_stop(s, wait):
         s.w(":TRIG:SWE AUTO")
         s.w(":RUN")
-        return {"captured": False, "why": f"VCC never rose in {wait} s"}
-    v, dt = capture(s)
+        return {"captured": False, "why": f"RESB never rose in {wait} s"}
+    v, dt = capture(s, ("CHAN1", "CHAN3"))
     if save:
         np.savez_compressed(save, dt=dt, **{k: v[k] for k in v})
     return analyse_poweron(v, dt)
 
 
 def analyse_poweron(v, dt):
-    vcc, resb, phi2 = v["CHAN4"], v["CHAN2"], v["CHAN1"]
-    up = np.flatnonzero(vcc > 2.5)
-    if len(up) == 0:
-        return {"captured": True, "why": "VCC never above 2.5 V"}
-    t0 = up[0]
-    on = np.flatnonzero(vcc > 4.5)
-    t45 = on[0] if len(on) else None
-    ms = lambda i: round(float((i - t0) * dt * 1e3), 3)  # noqa: E731
-    after_on = resb[t0:]
-    high = np.flatnonzero(after_on > 2.0)
-    # the release: RESB high and staying high for 10 ms
-    hold = max(1, int(0.01 / dt))
-    release = None
-    for i in high:
-        if np.all(after_on[i:i + hold] > 2.0):
-            release = int(i)
-            break
-    early = high[high < release] if release is not None else high
-    phi2_moves = np.flatnonzero(np.abs(np.diff((phi2[t0:] > 2.5).astype(np.int8))))
-    return {"captured": True, "sampleUs": round(dt * 1e6, 3),
-            "vccTo4v5Ms": ms(t45) if t45 is not None else None,
-            "vccTop": round(float(np.percentile(vcc[t0:], 99)), 2),
-            "resbMaxBeforeRelease": round(float(after_on[:release].max()), 2) if release else round(float(after_on.max()), 2),
-            "resbHighSamplesBeforeRelease": int(len(early)),
-            "resbFirstHighMs": ms(t0 + early[0]) if len(early) else None,
-            "releaseMs": ms(t0 + release) if release is not None else None,
-            "phi2FirstEdgeMs": ms(t0 + phi2_moves[0]) if len(phi2_moves) else None,
-            "windowAfterMs": round(float((len(vcc) - t0) * dt * 1e3), 1)}
+    phi2, resb = v["CHAN1"], v["CHAN3"]
+    ms = lambda i: round(float(i * dt * 1e3), 3)  # noqa: E731
+    moves = np.flatnonzero(np.abs(np.diff((phi2 > 2.5).astype(np.int8))))
+    first_phi2 = int(moves[0]) if len(moves) else None
+    hold = max(1, int(0.01 / dt))   # the release: RESB high and staying high for 10 ms
+    high = np.flatnonzero(resb > 2.0)
+    release = next((int(i) for i in high if np.all(resb[i:i + hold] > 2.0)), None)
+    before_release = resb[:release] if release is not None else resb
+    early = np.flatnonzero(before_release > 2.0)
+    return {"captured": True, "sampleUs": round(dt * 1e6, 3), "windowMs": ms(len(resb)),
+            "startVolts": {"phi2": round(float(phi2[:100].max()), 2), "resb": round(float(resb[:100].max()), 2)},
+            "phi2FirstEdgeMs": ms(first_phi2) if first_phi2 is not None else None,
+            "releaseMs": ms(release) if release is not None else None,
+            "resbMaxBeforeRelease": round(float(before_release.max()), 2) if len(before_release) else None,
+            "resbHighBeforeRelease": int(len(early)), "resbFirstHighMs": ms(early[0]) if len(early) else None}
+
+
+# --- The last accesses before the bus went quiet (a program that stops at a fault) ---
+
+def analyse_tail(v, dt, last=14):
+    """Every external cycle in the capture, timed; the last `last` of them in full, and any that broke a rule."""
+    ns = dt * 1e9
+    p_r, p_f, _ = edges(v["CHAN1"], 1.2, 3.3, 2.5)
+    a_r, a_f, a_lv = edges(v["CHAN2"], 1.2, 3.3, 2.5)
+    w_r, w_f, w_lv = edges(v["CHAN3"], 1.2, 3.3, 2.5)
+    d_r, d_f, d_lv = edges(v["CHAN4"], 1.2, 3.3, 2.5)
+    rows = []
+    for k in range(len(p_f) - 1):
+        f0, f1 = p_f[k], p_f[k + 1]
+        r = after(p_r, f0)
+        if r is None or r > f1:
+            continue
+        ri = int(round(r))
+        if a_lv[ri] != 0:
+            continue
+        a_fall, a_rise = before(a_f, r), after(a_r, f0)
+        row = {"atUs": round(float(f0 * dt * 1e6), 3), "write": bool(w_lv[ri] == 0),
+               "a14Out": round((a_fall - f0) * ns, 1) if a_fall is not None and a_fall > f0 - 20 / ns else None,
+               "setup": round((r - a_fall) * ns, 1) if a_fall is not None and a_fall > f0 - 20 / ns else None,
+               "a14Back": round((a_rise - f1) * ns, 1) if a_rise is not None else None,
+               "d0AtRise": int(d_lv[ri - 3]), "d0AtLatch": int(d_lv[int(round(f1 - LATCH_NS / ns))]),
+               "periodNs": round((f1 - f0) * ns, 1)}
+        # anything moving while PHI2 is high (r to f1): the address, RWB
+        row["a14EdgesHigh"] = int(np.sum((a_r > r) & (a_r < f1)) + np.sum((a_f > r) & (a_f < f1)))
+        row["rwbEdgesHigh"] = int(np.sum((w_r > r) & (w_r < f1)) + np.sum((w_f > r) & (w_f < f1)))
+        d_edges = np.sort(np.concatenate([d_r[(d_r > r) & (d_r < f1)], d_f[(d_f > r) & (d_f < f1)]]))
+        row["d0EdgesHigh"] = [round((e - r) * ns, 1) for e in d_edges]
+        rows.append(row)
+    odd = [r for r in rows if (r["setup"] is not None and r["setup"] < 60) or r["a14EdgesHigh"] or r["rwbEdgesHigh"]]
+    setups = [r["setup"] for r in rows if r["setup"] is not None]
+    return {"captured": True, "sampleNs": round(ns, 3), "externals": len(rows),
+            "setup": stats(setups), "out": stats([r["a14Out"] for r in rows if r["a14Out"] is not None]),
+            "broke": odd[-20:], "brokeCount": len(odd), "last": rows[-last:],
+            "periods": stats(np.diff(p_f) * ns)}
 
 
 def main(argv):
@@ -439,18 +429,27 @@ def main(argv):
         out = freq(s, argv[1], float(argv[2]))
     elif verb == ["bus"]:
         out = bus(s, save)
-    elif verb == ["turnround"]:
-        out = turnround(s, save)
-    elif verb == ["poweron-arm"]:
-        out = poweron_arm(s)
-    elif verb == ["poweron-read"]:
-        out = poweron_read(s, save)
-    elif verb == ["analyse"] and len(argv) == 3:   # analyse bus|turnround|poweron FILE.npz: a saved capture again
+    elif verb == ["start-catch"]:   # 24 ms either side of A14's first fall (a program's start, after a silence),
+        # armed and read in one connection: an arming left by a closed connection never triggered. 6M points at
+        # 8 ns: 24 ms after the start, two passes of viacatch
+        arm(s, 0.002, 6000000, "CHAN2", "NEG", 2.5)
+        if not wait_stop(s, 60):
+            s.w(":TRIG:SWE AUTO")
+            s.w(":RUN")
+            out = {"captured": False, "why": "A14 never fell in 60 s"}
+        else:
+            v, dt = capture(s)
+            if save:
+                np.savez_compressed(save, dt=dt, **{k: v[k] for k in v})
+            out = analyse_tail(v, dt)
+    elif verb == ["poweron"]:
+        out = poweron(s, save)
+    elif verb == ["analyse"] and len(argv) == 3:   # analyse bus|poweron|tail FILE.npz: a saved capture again
         z = np.load(argv[2])
         v = {k: z[k] for k in z.files if k.startswith("CHAN")}
-        out = {"bus": analyse_bus, "turnround": analyse_turnround, "poweron": analyse_poweron}[argv[1]](v, float(z["dt"]))
+        out = {"bus": analyse_bus, "poweron": analyse_poweron, "tail": analyse_tail}[argv[1]](v, float(z["dt"]))
     else:
-        out = {"error": "scope.py --host ADDR freq CHAN HZ | bus | turnround | poweron-arm | poweron-read [--save F.npz] | analyse KIND F.npz"}
+        out = {"error": "scope.py --host ADDR freq CHAN HZ | bus | start-catch | poweron [--save F.npz] | analyse KIND F.npz"}
     print(json.dumps(out))
     return 2 if "error" in out else 0
 

@@ -47,7 +47,7 @@
 // person, a scope or a cable are passed over and say so; the run is logged in
 // a scratch folder unless --log-dir says where. It runs from start to finish
 // in a few minutes, which is how the script itself is tested before the board.
-import { execFileSync, spawn } from 'node:child_process'
+import { execFile, execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -240,7 +240,7 @@ async function fitCard(instruction) {
   }
   await powerCycle(instruction)
 }
-const OUTPUT_BOARD_FIT = 'Fit the VCS Output Board on the Backplane: J7 shunts beside $9800 (IO 7) and $9C00 (IO 8), J6 on IRQB, JP1 cut.'
+const OUTPUT_BOARD_FIT = "Take the scope's probes off the Backplane's J7 and plug the VCS Output Board's ribbon into it: the Output Board's own J7 shunts beside $9800 (IO 7) and $9C00 (IO 8), J6 on IRQB, JP1 cut. A VGA monitor on its video, an amplified speaker on its AUDIO jack."
 
 // The guarded release's guard (devboard_guard answers `guard`); null from any
 // other firmware, or devsim. After a reset the ports are opened again.
@@ -389,12 +389,16 @@ async function runProgram(name, { timeoutMs = 120000, onStarted } = {}) {
 
 const rom = existsSync(biosFile) ? readFileSync(biosFile) : null
 
-// bench/scope.py on the DS1054Z at --scope: its answer.
+// bench/scope.py on the DS1054Z at --scope: its answer; scopeAsync's while the bench does something else.
 const scopePython = process.env.SCOPE_PYTHON ?? join(homedir(), '.venvs/scope/bin/python')
 function scope(...args) {
   const out = JSON.parse(execFileSync(scopePython, [join(here, 'scope.py'), '--host', SCOPE, ...args], { encoding: 'utf8', timeout: 300000, maxBuffer: 16 << 20 }))
   if (out.error) throw new Error(`scope.py: ${out.error}`)
   return out
+}
+function scopeAsync(...args) {
+  return new Promise((resolve, reject) => execFile(scopePython, [join(here, 'scope.py'), '--host', SCOPE, ...args],
+    { encoding: 'utf8', timeout: 400000, maxBuffer: 16 << 20 }, (error, stdout) => (error ? reject(error) : resolve(JSON.parse(stdout)))))
 }
 
 // --- The steps. ---
@@ -518,23 +522,21 @@ async function sitting1() {
     // set-up (tACW) 10 ns.
     let ok = b.address.hold?.min >= 10 && w.rwbHold?.min >= 10 && w.rwbSetup?.min >= 10 && w.dataSetup?.min >= 10 && w.dataAfterRwbLow?.min >= 0
     const data = { address: b.address, writes: w }
-    // The Teensy's side of U5: its D0 pin driven only once RWB is low, and let go before it goes high.
-    await doThen("Move CH2 from J7 pin 10 (A14) to the Teensy's own D0: pin 19, the 8th pin from the USB end on the VIN side. Hold it there; ground stays on J7.")
-    await startPattern()
-    let turn
-    try { turn = scope('turnround', '--save', saveTo('turnround')) } finally { await stopPattern() }
-    data.turnround = turn
-    const turnOk = turn.captured && turn.teensyD0AfterRwbLow && turn.teensyD0AfterRwbLow.min > 0 && turn.midLevelBeforeRwbLow === 0 && turn.midLevelAroundRwbHigh === 0
-    notes.push(turn.captured ? `the Teensy's D0 (${turn.teensyTop} V): driven ${ns(turn.teensyD0AfterRwbLow)} after RWB fell; part-way before RWB fell ${turn.midLevelBeforeRwbLow} times, around its rise ${turn.midLevelAroundRwbHigh} of ${turn.rwbRises}` : `the turn-round not captured: ${turn.why}`)
-    // RESB from power-on, against VCC.
-    await doThen('Move CH2 to J7 pin 3 (RESB) and CH4 from pin 37 (D0) to pin 2 (VCC).')
-    scope('poweron-arm')
+    // The order of RWB and the data pins at each turn-round shows on the bus as the byte arriving after RWB
+    // falls (above). Whether the Teensy lets go of its pins before U5 drives them is on U5's other side, which
+    // isn't probed: the code turns them in the safe order, and devsim's board model checks it (rule FIGHT).
+    // RESB from power-on, against PHI2: armed and read in one connection, in the background, while the power is off.
+    await doThen('Move CH3 from J7 pin 13 (RWB) to J7 pin 3 (RESB).')
+    const resb = scopeAsync('poweron', '--save', saveTo('poweron'))
+    await sleep(6000)   // arming takes about 3 s
     await powerCycle('Wait five seconds.')
-    const on = scope('poweron-read', '--save', saveTo('poweron'))
+    const on = await resb
     data.poweron = on
-    const onOk = on.captured && on.resbHighSamplesBeforeRelease === 0 && on.resbMaxBeforeRelease < 2.0
-    notes.push(on.captured ? `power-on: VCC to 4.5 V in ${on.vccTo4v5Ms} ms; RESB at most ${on.resbMaxBeforeRelease} V until released ${on.releaseMs} ms after VCC rose; PHI2's first edge at ${on.phi2FirstEdgeMs} ms` : `the power-on not captured: ${on.why}`)
-    ok = ok && turnOk && onOk
+    const onOk = on.captured && on.resbHighBeforeRelease === 0 && on.phi2FirstEdgeMs !== null && on.releaseMs !== null && on.phi2FirstEdgeMs < on.releaseMs
+    notes.push(on.captured
+      ? `power-on: at the window's start PHI2 ${on.startVolts.phi2} V and RESB ${on.startVolts.resb} V; PHI2 started at ${on.phi2FirstEdgeMs} ms, RESB at most ${on.resbMaxBeforeRelease} V until it was released at ${on.releaseMs} ms (${on.resbHighBeforeRelease} samples over 2 V before)`
+      : `the power-on not captured: ${on.why}`)
+    ok = ok && onOk
     return { status: ok ? 'pass' : 'fail', detail: notes.join('; '), data }
   })
 
@@ -639,7 +641,10 @@ async function sitting1() {
     const running = await sample(2)
     await doThen('Hold RDY low now (J7 pin 9 to GND, pin 1) and keep it there; the script samples for 5 s once you say so.')
     const held = await sample(5)
-    const phi2 = SCOPE ? scope('freq', 'CHAN1', '1000000') : null
+    // PHI2 on the scope while RDY is still held: three readings, two of them 1 MHz to count as running (one
+    // reading of 0 Hz on 2026-12-08 came while the scope read 1 MHz three times out of three with RDY free)
+    const readings = SCOPE ? [0, 1, 2].map(() => scope('freq', 'CHAN1', '1000000').freq ?? 0) : []
+    const phi2 = SCOPE ? { freq: readings.filter((f) => Math.abs(f - 1e6) < 1e4).length >= 2 ? 1e6 : 0, readings } : null
     await doThen('Let RDY go.')
     await sleep(1000)
     const after = await sample(2)
@@ -652,37 +657,41 @@ async function sitting1() {
       status: ok ? 'pass' : 'fail',
       detail: `the PC took ${running.pcs} values in 2 s running, ${held.pcs} in 5 s with RDY held, ${after.pcs} in 2 s after; ` +
         `cycles counted ${running.cycles.toLocaleString()}, ${held.cycles.toLocaleString()}, ${after.cycles.toLocaleString()}` +
-        `${phi2 ? `; PHI2 ${(phi2.freq / 1e6).toFixed(4)} MHz on the scope while held` : ''}; ${heard.detail}`,
+        `${phi2 ? `; PHI2 on the scope while held: ${phi2.readings.map((f) => `${(f / 1e6).toFixed(4)} MHz`).join(', ')}` : ''}; ${heard.detail}`,
     }
   })
   await step('1.10', 'Slow clocks: 500 kHz down to 1 Hz, Run, Stop and Step', async () => {
     const notes = []
     let ok = true
     const seen = []
-    for (const hz of [500000, 100000, 10000, 1000, 100, 10, 1]) {
-      await agent.must(`clock ${hz}`)
-      const a = (await agent.must('registers')).registers.cycles
-      const t = Date.now()
-      await sleep(hz >= 100 ? 1000 : 3000)
-      const b = (await agent.must('registers')).registers.cycles
-      const rate = (b - a) / ((Date.now() - t) / 1000)
-      const near = hz >= 100 ? Math.abs(rate - hz) / hz < 0.1 : Math.abs(rate - hz) <= 2
-      // PHI2 itself, on the scope: within 1% of the clock asked for, half high.
-      let onScope = ''
-      if (SCOPE) {
-        const m = scope('freq', 'CHAN1', String(hz))
-        const right = m.captured && m.freq && Math.abs(m.freq - hz) / hz < 0.01 && m.high && m.low && Math.abs(m.high - m.low) / (m.high + m.low) < 0.02
-        if (!right) ok = false
-        seen.push(right)
-        onScope = m.captured ? `, PHI2 ${m.freq?.toPrecision(5)} Hz, ${((m.high / (m.high + m.low)) * 100).toFixed(1)}% high${right ? '' : ' (off)'}` : ', PHI2 not captured'
+    try {
+      for (const hz of [500000, 100000, 10000, 1000, 100, 10, 1]) {
+        await agent.must(`clock ${hz}`)
+        const a = (await agent.must('registers')).registers.cycles
+        const t = Date.now()
+        await sleep(hz >= 100 ? 1000 : 3000)
+        const b = (await agent.must('registers')).registers.cycles
+        const rate = (b - a) / ((Date.now() - t) / 1000)
+        const near = hz >= 100 ? Math.abs(rate - hz) / hz < 0.1 : Math.abs(rate - hz) <= 2
+        // PHI2 itself, on the scope: within 1% of the clock asked for, half high.
+        let onScope = ''
+        if (SCOPE) {
+          const m = scope('freq', 'CHAN1', String(hz))
+          const right = m.captured && m.freq && Math.abs(m.freq - hz) / hz < 0.01 && m.high && m.low && Math.abs(m.high - m.low) / (m.high + m.low) < 0.02
+          if (!right) ok = false
+          seen.push(right)
+          onScope = m.captured ? `, PHI2 ${m.freq?.toPrecision(5)} Hz, ${((m.high / (m.high + m.low)) * 100).toFixed(1)}% high${right ? '' : ' (off)'}` : ', PHI2 not captured'
+        }
+        await agent.must('stop')
+        const s = await agent.must('tick', 10000)
+        await agent.must('run')
+        if (!near || !s.cycles.length) ok = false
+        notes.push(`${hz} Hz: ${Math.round(rate)}/s${near ? '' : ' (off)'}${onScope}`)
       }
-      await agent.must('stop')
-      const s = await agent.must('tick', 10000)
+    } finally {
+      await agent.must('clock 1000000')   // whatever happened, the machine back at 1 MHz
       await agent.must('run')
-      if (!near || !s.cycles.length) ok = false
-      notes.push(`${hz} Hz: ${Math.round(rate)}/s${near ? '' : ' (off)'}${onScope}`)
     }
-    await agent.must('clock 1000000')
     const scopeSaid = SCOPE
       ? { status: seen.every(Boolean) ? 'pass' : 'fail', detail: 'PHI2 measured on the scope at each speed' }
       : await ask('Through those speeds, PHI2 was the only thing on the scope that changed rate.', 'the scope')

@@ -29,9 +29,10 @@ node bench/sitting.mjs 1 --session dbc-sitting1 --from 1.5 --fitted --scope 192.
 - `--scope HOST`: the DS1054Z on the network, read by `scope.py` (run with `~/.venvs/scope/bin/python`, which has numpy).
   Steps 1.2 to 1.4 then measure rather than ask: one capture of `dev-scope` running, 12 ms of the bus at 4 ns, gives
   PHI2's periods, each external cycle's address and RWB set-up and hold, the written byte's, and the 65C22's, the video
-  chip's and the sound chip's reads against the moment the byte is taken; 1.4 asks for a probe on the Teensy's own D0
-  (the order of RWB and its data pins) and for RESB and VCC across a power-off. 1.9 times the PC while RDY is held, and
-  1.10 measures PHI2 at each slow clock. The captures are kept in 6502-WORKING `archive/dev/sitting1-scope/` (bulk,
+  chip's and the sound chip's reads against the moment the byte is taken; 1.4 then asks for CH3 on RESB and a
+  power-off, and keeps RESB against PHI2 from the power coming back to RESB's release. 1.9 times the PC while RDY is
+  held, and 1.10 measures PHI2 at each slow clock. Probes go on J7 only: with the VCS Output Board on its ribbon in J7,
+  there are none, so the scope's steps come before it. The captures are kept in 6502-WORKING `archive/dev/sitting1-scope/` (bulk,
   not git); `scope.py analyse bus FILE` reads one again.
 - On the guarded release (`devboard_guard`), each step is watched by its guard: a reset or a watchdog warning during a
   step fails it; late batches, slow seconds and moved cycles are noted.
