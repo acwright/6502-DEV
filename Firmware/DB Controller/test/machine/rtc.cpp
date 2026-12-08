@@ -120,7 +120,7 @@ int main() {
   // A BIOS start, three times, as BIOS 1.8's ProbeRTC does at every reset:
   // TE off, the month register written with E32K set and EOSC clear (the
   // oscillator running), TE on, which commits the user registers. They hold
-  // the time now, so the chip keeps counting (phase 10, 2026-12-08: with EOSC
+  // the time now, so the chip keeps counting (found on the bench, 2026-12-08: with EOSC
   // read the other way round, each start set the chip back to one moment).
   for (int start = 0; start < 3; start++) {
     hal_mac_advance_clock(30);

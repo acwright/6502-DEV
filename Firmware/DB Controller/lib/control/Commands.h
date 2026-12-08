@@ -26,8 +26,8 @@
 #define SELFTEST_MS    1000    // how long selftest measures
 #define SELFTEST_PROBLEMS 8
 
-// What selftest measured over SELFTEST_MS, as DEV.md's "what only the board
-// can tell" asks: the share of the CPU the core and the bus take, how late
+// What selftest measured over SELFTEST_MS, the figures the design assumes
+// and only the board can show: the share of the CPU the core and the bus take, how late
 // the batches were woken, the core's lead on PHI2, the bus's margins, PHI2's
 // phase against its schedule, the clocks, PSRAM, the SD card and loop().
 struct SelfTestResult {
@@ -130,7 +130,7 @@ class Commands {
     bool network() const { return net != nullptr && settings.network; }
     CmdStatus setNetwork(bool on);
     const NetState *net = nullptr;
-    // A DHCP renewal now, for phase 9's check that the address survives one:
+    // A DHCP renewal now, for the bench's check that the address survives one:
     // lib/net sends it on its next pass and clears renewWanted. NetState's
     // renewals and renewed say when it has gone and been answered.
     CmdStatus renewNetwork();

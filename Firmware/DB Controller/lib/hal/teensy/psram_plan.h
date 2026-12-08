@@ -1,7 +1,6 @@
 // psram_plan.h: what psram.cpp decides about the Teensy 4.1's PSRAM chips, kept
 // apart from the registers so that it can be tested on a computer (the DB
-// Controller's test/psram). Identical in the DB Controller (lib/hal/teensy/)
-// and the DB Emulator (src/).
+// Controller's test/psram).
 //
 // The two footprints under the Teensy: [0] the smaller pads (FlexSPI2 chip
 // select 0), meant for PSRAM, and [1] the larger pads (chip select 1), meant

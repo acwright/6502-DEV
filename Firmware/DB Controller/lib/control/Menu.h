@@ -1,6 +1,6 @@
 /*
  * Menu.h: the menu port, for a person at a terminal. One key a command, as the
- * DB Emulator's menu has always been, with Configure I/O back.
+ * DB Emulator's menu was, with Configure I/O back.
  *
  * Every key calls the command layer and prints what comes back. A command that
  * ends later (run, stop, a step) is printed when it has; meanwhile the menu

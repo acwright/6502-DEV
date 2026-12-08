@@ -71,7 +71,7 @@ FASTRUN __attribute__((unused)) static void batchInterrupt() {
 static void say(const char *text) { hal_port_write(HAL_PORT_MENU, (const uint8_t *)text, strlen(text)); }
 
 #ifdef DBC_GUARD
-// THE GUARDED RELEASE (devboard_guard), the top of phase 8's ladder: this
+// THE GUARDED RELEASE (devboard_guard), the top of the bring-up ladder: this
 // release, with the core build's guard (core/guard.h: the watchdog, its warning
 // at 0.5 s, safe mode after a reset by it or a fault) and its late-batch
 // recorder (core/lates.h), the batches at priority 16 under the warning, and

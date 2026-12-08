@@ -1,5 +1,4 @@
 // psram.h: the PSRAM chips, wherever a Teensy 4.1 has them (psram.cpp).
-// Identical in the DB Controller (lib/hal/teensy/) and the DB Emulator (src/).
 #ifndef PSRAM_H
 #define PSRAM_H
 

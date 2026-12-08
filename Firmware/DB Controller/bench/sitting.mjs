@@ -966,7 +966,7 @@ async function endedWell(where) {
   return { ok, text: ok ? `the machine running, the board answering at ${n.address}` : `running ${info.running}, listening ${n.listening}, at ${n.address}, answering ${answers}` }
 }
 
-// Phase 5's commands: `read` of the ROM at random, each answer checked against
+// The network test's commands (test/net's stability check): `read` of the ROM at random, each answer checked against
 // the ROM file, from four clients, with the cable pulled and put back early in
 // the run (3,000 commands in, or a third of a shorter run), so the person at
 // the bench is done in a minute. A command not answered is sent again until it
@@ -1133,7 +1133,7 @@ async function sitting2() {
   })
 }
 
-// Sitting 3 is phase 10's bench test, cut down by the owner (2026-12-08) to what
+// Sitting 3 is the bench test of the whole machine, cut down by the owner (2026-12-08) to what
 // sittings 1 and 2 hadn't shown: the release build, the DEV Board with the VCS
 // Output Board on J5 (or a Backplane with a VGA and a Sound Card), BIOS 1.8.
 // The person at the bench is needed for the keyboard and joystick, a look and a

@@ -567,7 +567,7 @@ static void testReset() {
 
 // Run, stop and step at any cycle, against one straight run. Up to 500 kHz PHI2
 // stops with the core, so the 65C22 counts the same and the program ends the
-// same (DEV.md phase 8: "1 Hz to 500 kHz, Run/Stop and Step on any cycle"). At
+// same (the design's promise: "1 Hz to 500 kHz, Run/Stop and Step on any cycle"). At
 // 1 MHz a stop decided just after a card's access is too late for that period's
 // low half (on the board the core and the stand-ins end a cycle in ~390 of the
 // 600 clocks), so PHI2 runs one idle period first, as RDY holding a CPU would

@@ -15,7 +15,7 @@ Machine::Machine() {
 
   serial.attach(&serialIn, &serialOut);
 
-  // The GPIO Card's attachments, as the DB Emulator has them: the keyboard
+  // The GPIO Card's attachments, as the DB Emulator had them: the keyboard
   // matrix first, then the keyboard encoder, then the joysticks.
   gpio.attachToPortA(&keyboardMatrix);
   gpio.attachToPortB(&keyboardMatrix);
@@ -191,7 +191,7 @@ FASTRUN void Machine::endCycle(uint8_t busData, uint8_t busLines) {
 
   uint8_t in = (uint8_t)((busLines & (W65C02_IRQB | W65C02_NMIB)) | W65C02_RDY | resb);
   if (irq & 0x80) in &= (uint8_t)~W65C02_IRQB;
-  if (external && !(busLines & W65C02_RDY)) in &= (uint8_t)~W65C02_RDY;  // ruling 15: RDY on external cycles
+  if (external && !(busLines & W65C02_RDY)) in &= (uint8_t)~W65C02_RDY;  // RDY holds external cycles only
 
   p.ctrl = (uint8_t)((p.ctrl & W65C02_OUTPUTS) | in);
   pins = w65c02_tick(&cpu, p);

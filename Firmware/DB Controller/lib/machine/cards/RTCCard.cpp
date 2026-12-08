@@ -247,7 +247,7 @@ uint8_t RTCCard::tickBy(uint32_t cpuFrequency, uint32_t cycles) {
   // EOSC (bit 7 of the month register) is active low, as the DS1511's datasheet
   // has it: 0 runs the oscillator, 1 stops it. BIOS 1.8 writes 0 at every start;
   // read the other way round, each start stopped this card's clock and the next
-  // committed its frozen time to the chip (phase 10, 2026-12-08).
+  // committed its frozen time to the chip (found on the bench, 2026-12-08).
   bool running = (monthControl & 0x80) == 0;
   uint32_t now = clockSeconds.load(std::memory_order_acquire);
   uint32_t elapsed = 0;

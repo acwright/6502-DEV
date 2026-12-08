@@ -37,7 +37,7 @@ __attribute__((weak)) void halSdSlowEnd() {}
 // and it isn't asked while a file is open: on the Teensy 4.1 mediaPresent() is
 // a SEND_STATUS (CMD13) with no sync before it, and SdFat streams a file's
 // sectors as one open multi-block write, which a status command in its middle
-// broke (phase 10, 2026-12-08: every long upload failed part way, at a
+// broke (found on the bench, 2026-12-08: every long upload failed part way, at a
 // different place each time; the Storage Card, which closes Storage.bin after
 // each sector, never did). A card taken out meanwhile fails the file's next
 // read or write instead.

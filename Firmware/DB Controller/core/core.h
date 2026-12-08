@@ -1,6 +1,6 @@
 /*
- * core.h: the core build (pio run -e devboard_core): the first rung of phase 8's
- * ladder (DEV.md, ruling 25). Only the 6502 core, its RAM and ROM, the batches
+ * core.h: the core build (pio run -e devboard_core): the first rung of the
+ * bring-up ladder. Only the 6502 core, its RAM and ROM, the batches
  * that run it against PHI2, and the agent, on the Teensy's one USB serial port.
  * No SD card, no PSRAM, no stand-in cards, no cart, no USB host, no network, no
  * menu. Each later rung adds one of those back.

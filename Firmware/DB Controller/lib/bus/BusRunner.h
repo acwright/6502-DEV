@@ -1,7 +1,7 @@
 /*
  * BusRunner.h: the machine on the DEV Board's pins, run ahead of PHI2.
  *
- * PHI2 comes from a hardware timer and never waits for anything (ruling 24).
+ * PHI2 comes from a hardware timer and never waits for anything.
  * The core runs in batches, each woken by a timer interrupt (the PIT on the
  * Teensy), up to BUS_LEAD ahead of PHI2. Every core cycle has its own PHI2
  * period, B, counted from power-on: periods = cycles run + cycles moved.

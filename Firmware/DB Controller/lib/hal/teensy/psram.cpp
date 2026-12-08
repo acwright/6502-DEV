@@ -1,6 +1,6 @@
-// psram.cpp: the PSRAM chips, wherever a Teensy 4.1 has them. Identical in the
-// DB Controller (lib/hal/teensy/) and the DB Emulator (src/); the DB
-// Controller's test/psram checks that, and tests psram_plan.h.
+// psram.cpp: the PSRAM chips, wherever a Teensy 4.1 has them. The DB Emulator,
+// the DEV's earlier firmware, had the same file until it was retired;
+// test/psram tests psram_plan.h.
 //
 // The Teensy has two footprints under it for memory chips: the smaller pads,
 // meant for PSRAM, and the larger pads, meant for flash or a second PSRAM chip.
@@ -28,8 +28,9 @@
 // to the chips the same way.
 //
 // With no PSRAM, the core's layout stays as it is: its region then holds only
-// the two footprints, whose pins answer at once, and the DB Emulator's EXTMEM
-// RAM Card, in a build made for a chip, writes there without one.
+// the two footprints, whose pins answer at once, and a firmware built to put
+// its memory there without asking (as the DB Emulator's EXTMEM RAM Card was)
+// writes there without a chip.
 
 #include <Arduino.h>
 #include "smalloc.h"

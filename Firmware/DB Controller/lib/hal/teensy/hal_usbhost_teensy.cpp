@@ -17,10 +17,10 @@
 
 static USBHost usb;
 static USBHub hub1(usb), hub2(usb);
-// The HID parsers, as the DB Emulator has them: USBHost_t36's KeyboardController
+// The HID parsers, as the DB Emulator had them: USBHost_t36's KeyboardController
 // is only a HID input, given a keyboard by a parser's claim_collection(), so
-// without them no keyboard is ever claimed (phase 10, 2026-12-08: three
-// keyboards the DB Emulator reads, none read). Three, for a keyboard's two
+// without them no keyboard is ever claimed (found on the bench, 2026-12-08: three
+// keyboards the DB Emulator read, none read). Three, for a keyboard's two
 // interfaces and a joystick.
 static USBHIDParser hid1(usb), hid2(usb), hid3(usb);
 static KeyboardController keyboard(usb);
@@ -49,7 +49,7 @@ static void onKeyUp(uint8_t keycode) { pushEvent(1 /* INPUT_KEY_UP */, hidCode(k
 // bits 4-7 and the D-pad in 8-11; the Xbox 360's (XInput's wButtons) the D-pad
 // in 0-3 and A, B, X, Y in 12-15. Both left sticks read -32768 to 32767, up
 // positive, and count as pushed past a quarter of the way (XInput's own dead
-// zone for the left stick is 7,849). Phase 10, 2026-12-08: as the DB Emulator
+// zone for the left stick is 7,849). Found on the bench, 2026-12-08: as the DB Emulator
 // had it, A, B, X and Y came from bits 0-3, the stick's up and down were the
 // wrong way round, and a stick at rest crossed its 128 and showed directions.
 static const int STICK_PUSHED = 8192;
