@@ -54,7 +54,7 @@ How to build each board, where it needs more than its parts list.
 **Fitting the Teensy 4.1 (Rev 1.0 and Rev 1.1):** it plugs into two 1×24 sockets. Its USB host, Ethernet and clock battery (`VBAT`) are on pads inside its edge rows, so J6, J8 and BT1 do nothing until those pads are joined to the board, in one of two ways. Both build guides have the steps, the figures, the pin-to-pin wiring and the meter checks.
 - **Option 1, under the Teensy (tested: the tested Rev 1.0 is built this way):** pin headers under it and 8.5 mm sockets on the board, for the edge rows, the USB host and the row with `VBAT`. For Ethernet, PJRC's [pins and socket](https://www.pjrc.com/store/header_socket_3x2.html), the socket under the Teensy and the longer pins on the board; J9's header is too short for this. The two boards end up about 11 mm apart. Choose this for a board with its top on, or in a case. J1, J7 and J9 aren't needed.
 - **Option 2, jumper wires:** headers on top of the Teensy, wired to J7 (`USB HOST`), J9 (`ETHERNET`) and J1 (`VBAT`, its `+`). The wiring comes from the schematic, and has no test on record. It needs a second 2×3 2 mm header like J9, a 1×5 header and a single pin cut from the strip, six 2.54 mm female-to-female jumper wires, and six 2 mm ones or the ribbon cable from PJRC's [Ethernet kit](https://www.pjrc.com/store/ethernet_kit.html). Allow about 30 mm above the board for the plugs.
-- **The PSRAM chip** is optional, soldered to the smaller pads on the Teensy's underside before any header. With it, the RAM Card has its full 512 KB and every cartridge image loads, to 1 MB. Without it, the RAM Card has 32 KB, the 512 KB and 1 MB images are refused, and `-D MEM_EXTMEM` has to come out of `platformio.ini` before you build the firmware. It clears the board and option 1's headers: the tested Rev 1.0 has a PSRAM chip and option 1 together.
+- **The PSRAM chip** is optional, soldered to the smaller pads on the Teensy's underside before any header. With it, the RAM Card has its full 512 KB and every cartridge image loads, to 1 MB. Without it, the RAM Card has 32 KB and the 512 KB and 1 MB images won't load. The firmware finds out at start-up: it is the same build either way. It clears the board and option 1's headers: the tested Rev 1.0 has a PSRAM chip and option 1 together.
 - **A Teensy with memory already fitted**, as some sellers offer it, needs no chip from this list. The firmware finds one or two PSRAM chips, 8 or 16 MB each (AP Memory's APS6404L and its equivalents, or ISSI's IS66WVS16M8FBLL), on either set of pads, and leaves a flash chip on the larger pads unused. It uses less than 2 MB, so a second chip or a 16 MB chip adds nothing. Only a single 8 MB chip has been tried on a DEV Board, on the larger pads.
 
 **What it connects to:**
@@ -66,14 +66,7 @@ How to build each board, where it needs more than its parts list.
   - **Blinkenlights Card:** the DEV's CPU and memory are inside the Teensy and their traffic stays there, so the LEDs wouldn't show the program running.
   - **Mega Helper:** its Arduino Mega is wired to drive the bus, and the DEV Board can't let go of it.
 - **`BE`:** unsupported, because the DEV Board can't release the bus.
-
-**DEV LCD Board**
-
-**Building a Rev 1.0:** nothing to do. Rev 1.1 changes only the silkscreen: the logo carries the DEV's name and JLCPCB's order-number marker is gone; a Rev 1.0 is built and used the same way.
-
-**DEV Output Board**
-
-**Building a Rev 1.0:** nothing to do. Rev 1.1 changes only the silkscreen. J1 reads `AUDIO`, with a `+` beside pin 1, where a Rev 1.0's reads `SPEAKER`. On both revisions J1 is an audio output for an amplified speaker or a line input, not for a bare speaker, and pin 1 is the signal, pin 2 ground.
+- **The Backplane and its cards:** a standard passive Backplane, a VGA Card and a Sound Card, from [6502-COB](https://github.com/acwright/6502-COB)'s parts lists, on a 40-way ribbon from J5. The VCS Output Board, on the ribbon in the Backplane's place, also gives the picture and the sound.
 
 <!-- End of build notes. -->
 
