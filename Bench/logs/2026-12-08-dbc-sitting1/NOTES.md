@@ -257,3 +257,8 @@ The card back in the DEV Board's J4, no ribbon. Rule set first: all ten with no 
 unfixed build's last eight runs in J4 all had 5-17); any 9, it hasn't removed them all. **All ten pass: 0 reads
 wrong, 0 pairs off, every run** (12 of 12 with the two before). The fix holds. The Backplane difference (256 of 256
 there with the same build, the DEV's timing and inputs the same by its records) is open, with no cause named.
+
+## Closed
+
+The owner closed phase 8 (19:20) and carried the Backplane item to phase 9. Left on the bench: the GPIO Card in the
+DEV Board's J4, no ribbon, the fixed guarded release (71f4d567).
