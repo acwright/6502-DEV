@@ -65,8 +65,13 @@ try {
   const reads = log.entries.filter((e) => e.address === 0x9404)
   const apart = reads.length >= 2 ? reads[reads.length - 1].period - reads[reads.length - 2].period : null
   say(`the last pair's two T1CL reads: ${apart} periods apart; the 65C22 counted ${r[2]}`)
-  say(apart === 9 ? 'The DEV moved the second read: see its entry.' : apart === 8 ? 'The DEV put them out 8 periods apart: the extra count is on the bus side.' : 'Neither, by the rule.')
-  summary = { clean: apart === 8 && r[2] === 8, count: r[2], apart, entries: log.entries }
+  const trials = parseInt((await agent.must(`read ${labels.trials} 1`)).bytes, 16) || 256
+  say(`pairs made: ${trials}${r[2] === 8 ? ', every one counted 8' : ''}`)
+  say(r[2] === 8 && apart === 8 ? 'On time, and counted right.'
+    : apart === 9 ? 'The DEV moved the second read: see its entry.'
+    : apart === 8 ? 'The DEV put them out 8 periods apart, and the 65C22 counted otherwise: on the bus side.'
+    : 'Neither, by the rule.')
+  summary = { clean: apart === 8 && r[2] === 8, count: r[2], apart, trials, entries: log.entries }
 } finally {
   await agent.must('switch gpio internal')
   await agent.must('reset')

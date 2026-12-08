@@ -77,8 +77,13 @@ timerLoop:
   sbc second
   sta lastDiff
   cmp #EXPECT
-  beq :+
-  inc timingMisses
+  beq :++
+  ldx offCount               ; the first 8 counts that weren't EXPECT, kept in offs
+  cpx #8
+  bcs :+
+  sta offs, x
+  inc offCount
+: inc timingMisses
   bne :+
   inc timingMisses + 1
 : dey
@@ -108,6 +113,8 @@ results:
 misses:       .word 0        ; registers that read back wrong
 passes:       .word 0        ; passes made
 timingMisses: .word 0        ; timer pairs not EXPECT apart
+offCount:     .byte 0        ; ...and the first 8 of their counts, in offs
+offs:         .res 8
 lastDiff:     .byte 0
 ifr:          .byte 0
 pass:         .byte 0

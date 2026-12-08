@@ -390,7 +390,8 @@ async function runProgram(name, { timeoutMs = 120000, onStarted } = {}) {
   const r = await agent.command(`read ${labels.results} ${size}`)
   const bytes = Buffer.from(r.bytes, 'hex')
   const at = (label, n = 1) => (n === 2 ? bytes.readUInt16LE(labels[label] - labels.results) : bytes[labels[label] - labels.results])
-  return { at, startedAt, doneAt }
+  const atOffset = (label, i) => bytes[labels[label] - labels.results + i]
+  return { at, atOffset, startedAt, doneAt }
 }
 
 const rom = existsSync(biosFile) ? readFileSync(biosFile) : null
@@ -556,8 +557,9 @@ async function sitting1() {
       await switchAndReset('gpio', 'internal')
     }
     const misses = p.at('misses', 2), passes = p.at('passes', 2), timing = p.at('timingMisses', 2), diff = p.at('lastDiff'), ifr = p.at('ifr')
+    const offs = Array.from({ length: Math.min(p.at('offCount'), 8) }, (_, i) => p.atOffset('offs', i))   // the first 8 counts not 8
     const ok = misses === 0 && passes === 80 && timing === 0 && (ifr & 0x40) !== 0
-    return { status: ok ? 'pass' : 'fail', detail: `${passes} passes of 5 registers x 256 values, ${misses} read back wrong; timer 1 read 8 cycles apart 256 times, ${timing} not 8 (the last ${diff}); IFR $${ifr.toString(16)}` }
+    return { status: ok ? 'pass' : 'fail', detail: `${passes} passes of 5 registers x 256 values, ${misses} read back wrong; timer 1 read 8 cycles apart 256 times, ${timing} not 8${offs.length ? ` (${offs.join(', ')}${timing > offs.length ? ', ...' : ''})` : ''}, the last ${diff}; IFR $${ifr.toString(16)}` }
   })
   await step('1.6', 'Video card at IO 8: VRAM written and read back, the frame rate', async () => {
     await fitCard(OUTPUT_BOARD ? OUTPUT_BOARD_FIT : 'Fit the VGA Card at IO 8.')

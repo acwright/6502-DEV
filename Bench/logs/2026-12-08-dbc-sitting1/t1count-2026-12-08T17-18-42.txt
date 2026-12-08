@@ -1,0 +1,6 @@
+firmware: dbc-guard, build ed6faa6d
+quiet: the 65C22 counted 84; the record: 85 periods from the T1CH write to the T1CL read, 8 writes to $9C00 between; count less periods -1
+busy : the 65C22 counted 125; the record: 126 periods from the T1CH write to the T1CL read, 28 writes to $9C00 between; count less periods -1
+quiet: the 65C22 counted 84; the record: 85 periods from the T1CH write to the T1CL read, 8 writes to $9C00 between; count less periods -1
+busy : the 65C22 counted 125; the record: 126 periods from the T1CH write to the T1CL read, 28 writes to $9C00 between; count less periods -1
+count less periods: quiet -1, busy -1. Accesses don't add counts.

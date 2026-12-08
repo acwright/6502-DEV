@@ -70,3 +70,31 @@ J7, and the USB unplugged and plugged in again), so neither can be named.
   to a window the 65C22 isn't even in. Its timer counts only PHI2, so at the GPIO Card PHI2 has an extra edge each
   time the bus switches for an access. Not the DEV's PHI2 timer (the record and selftest see it steady): the signal
   on the way, or at the card.
+
+## The GPIO Card in the DEV Board's own slot, J4, the ribbon off J5 (the owner, 17:15)
+
+No ribbon, no Backplane: the card and the DEV Board only.
+
+- **t1count (17:17), on the logging build:** 84 counts in 85 periods quiet, 125 in 126 busy, twice each: the same
+  constant -1 (the timer's load) both ways, so **no extra count per access** here. On the Backplane it was +20.
+- **timerpair (17:18, 17:21 x3):** 8 periods apart in the record, counted 8; 768 pairs, every one 8.
+- **1.5 on the guarded release, ten runs (17:20 to 17:35):** **0 reads wrong in every run.** The timer: 6 runs right,
+  4 runs each with **one pair of 256 counted 9** (dev-via now keeps the first 8 counts that aren't 8). On the logging
+  build, two runs: 0 wrong, every pair 8 (that build moves far more cycles: 2.2 million in the step).
+- So the card on the DEV Board's own slot reads and writes right, and counts PHI2 right whether the bus is busy or
+  quiet. The rare single 9 on the release is not the per-access count (that would be hundreds); whether it is the DEV
+  putting one read a period late (its design does, when a batch is late) or the card is not shown yet.
+
+## What the schematics show (the owner: explain from the schematic, facts only)
+
+- DEV Board Rev 1.0: PHI2 leaves U3 (SN74LVC4245A, its 5 V side, pin 3; RESB, RWB and SYNC on pins 4-6 of the same
+  chip) to J4 pin 17 and J5 pin 17 in parallel, with no series resistor or termination. Ground on J4 and J5 is pins 1
+  and 40 only.
+- GPIO Card Rev 1.0: PHI2 from the card edge straight to the 65C22's pin 25, no buffer.
+- Backplane Rev 1.0: five card slots (J1-J5) and two bus headers (J6, J7) in parallel; ground pours on both layers,
+  joined to each connector at pins 1 and 40 only.
+- So the card in J4 has the DEV Board's own ground beside U3. Through J5 its PHI2 and its ground travel a 40-wire
+  ribbon in which only wires 1 and 40 are ground, shared by the return current of every line that switches; PHI2 is
+  wire 17, between A11 (16) and A10 (18).
+- The data so far: the extra count comes with that path and not without it, once per access, and it came with IO 8
+  writes, which leave A10 and A11 (the wires either side of PHI2) unchanged. It does not yet show the mechanism.
