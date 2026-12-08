@@ -1,0 +1,24 @@
+{
+  "title": "DB Controller sitting 3, cut down: the bench test on the release build (taken up later)",
+  "machine": "DEV",
+  "boards": [
+    {
+      "board": "DEV Board",
+      "rev": "1.0",
+      "repo": "DEV",
+      "note": "its own Teensy 4.1, one 8 MB PSRAM chip on the larger (second) footprint; the release build (devboard, 1.0.0), flashed three times as the fixes went in; the SD card DBCONTROL; a new coin cell in BT1 (the old one measured flat; the new one measured good, the owner); Ethernet to the router at 192.168.0.125; USB host: one of three keyboards (two wired, one wireless) or an official Xbox controller, one at a time (no hub)"
+    },
+    {
+      "board": "Output Board",
+      "rev": "1.0",
+      "repo": "VCS",
+      "note": "pico9918 at IO 8, ARMSID at IO 7, on the DEV Board's J5 ribbon, no Backplane (the owner has no VGA Card or Sound Card); a VGA monitor and a speaker"
+    }
+  ],
+  "parts": "Three USB keyboards and an official Xbox controller; a VGA monitor (it sleeps, and once needed a reset to wake)",
+  "supply": "the Teensy's USB from the Mac",
+  "jumpers": "none changed; every stand-in inside the DEV",
+  "clock": "1 MHz",
+  "rom": "BIOS 1.8 (6502-BIOS v1.x) from the SD card's ROMs/BIOS.bin",
+  "conclusion": "Taken up later. So far: the USB keyboard and the Xbox controller work after two firmware fixes found here (no HID parsers, so no keyboard was ever claimed; the Xbox One's buttons, stick direction and dead zone wrong); WizardsLab from the SD card looks and sounds right, running at 84.7% of 1 MHz (each bus access costs about two PHI2 periods). Left: the banked cart, and one power-off for the clock, a file and a switch."
+}

@@ -4,7 +4,8 @@
 //   node bench/core.mjs images             BIOS 1.8 and Klaus Dormann's tests into bench/build/core/
 //   node bench/core.mjs flash [--env E]    images, build, upload; recovers a hung board by itself
 //                                          (E: devboard_core, the default, or any of core/core.h's rungs:
-//                                          devboard_core_sd, _cards, _usbhost, _net)
+//                                          devboard_core_sd, _cards, _usbhost, _net; or the release itself,
+//                                          devboard or devboard_nonet, or the guarded release, devboard_guard)
 //   node bench/core.mjs info               ...or any agent command (core/agent.cpp lists them); the agent is the
 //                                          Teensy's one serial port, or the third of three (the ports rung)
 //   node bench/core.mjs soak --minutes N [--workload klaus|bios|storage]
@@ -251,7 +252,7 @@ async function uploadOnce(hex, limitMs) {
 }
 
 async function flash() {
-  const needsImages = !ENV.startsWith('devboard_guard')   // the guarded release (and its diagnostic builds) carries none
+  const needsImages = ENV.startsWith('devboard_core')   // only the core builds carry the images
   if (needsImages && !['6502_functional_test.bin', '65C02_extended_opcodes_test.bin', 'bios-1.8.bin'].every((f) => existsSync(join(IMAGES, f)))) images()
   say('building')
   execFileSync(PIO, ['run', '-e', ENV], { cwd: project, stdio: 'pipe', maxBuffer: 64 << 20 })
@@ -262,6 +263,17 @@ async function flash() {
     if (!g) throw new Error('the guarded release never answered after the upload')
     say(`running: the guarded release, build ${g.build}, ${g.mode} mode, reason ${g.reason}, running ${g.running}`)
     return g
+  }
+  if (ENV === 'devboard' || ENV === 'devboard_nonet') {   // the release: its own agent, on the third port
+    let info = null
+    for (const until = Date.now() + 40000; !info && Date.now() < until; ) {
+      const port = corePort()
+      info = port ? await withAgent((a) => a.command('info', 3000), port) : null
+      if (!(info?.ok && info.firmware === 'DB Controller')) { info = null; await sleep(1000) }
+    }
+    if (!info) throw new Error('the release never answered after the upload')
+    say(`running: the release (${ENV}), version ${info.version}, running ${info.running}`)
+    return info
   }
   const info = await waitInfo(30000)
   if (!info) throw new Error('the core build never answered after the upload')

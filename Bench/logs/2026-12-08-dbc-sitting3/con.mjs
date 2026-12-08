@@ -1,0 +1,12 @@
+// The DEV's console (the Serial Card stand-in, the second USB port): type a line, then show what comes back for
+// SECONDS. node con.mjs "LINE" SECONDS   ("" types nothing, and only listens)
+const { devPorts } = await import('/Users/acwright/Developer/Kicad/6502-DEV/Tools/bench/lib/dev.mjs')
+const { Ace } = await import('/Users/acwright/Developer/Kicad/6502-DEV/Tools/bench/lib/ace.mjs')
+const [line = '', seconds = '3'] = process.argv.slice(2)
+const ace = Ace.open(devPorts().console)
+ace.drain()
+if (line) await ace.type(line + '\r')
+await new Promise((r) => setTimeout(r, Number(seconds) * 1000))
+process.stdout.write(ace.rx.toString('latin1').replace(/\r/g, '') + '\n')
+ace.close()
+process.exit(0)

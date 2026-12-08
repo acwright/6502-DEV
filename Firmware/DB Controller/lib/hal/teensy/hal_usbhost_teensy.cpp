@@ -17,6 +17,12 @@
 
 static USBHost usb;
 static USBHub hub1(usb), hub2(usb);
+// The HID parsers, as the DB Emulator has them: USBHost_t36's KeyboardController
+// is only a HID input, given a keyboard by a parser's claim_collection(), so
+// without them no keyboard is ever claimed (phase 10, 2026-12-08: three
+// keyboards the DB Emulator reads, none read). Three, for a keyboard's two
+// interfaces and a joystick.
+static USBHIDParser hid1(usb), hid2(usb), hid3(usb);
 static KeyboardController keyboard(usb);
 static JoystickController joystick(usb);
 
@@ -38,18 +44,29 @@ static void onKeyDown(uint8_t keycode) { pushEvent(0 /* INPUT_KEY_DOWN */, hidCo
 static void onKeyUp(uint8_t keycode) { pushEvent(1 /* INPUT_KEY_UP */, hidCode(keycode)); }
 
 // An Xbox controller as the DB joystick: bits A, B, X, Y, up, down, left,
-// right, from the buttons and the left stick or the D-pad.
+// right, from the buttons and the left stick or the D-pad. USBHost_t36 gives
+// each controller's own button word: the Xbox One's (GIP) has A, B, X, Y in
+// bits 4-7 and the D-pad in 8-11; the Xbox 360's (XInput's wButtons) the D-pad
+// in 0-3 and A, B, X, Y in 12-15. Both left sticks read -32768 to 32767, up
+// positive, and count as pushed past a quarter of the way (XInput's own dead
+// zone for the left stick is 7,849). Phase 10, 2026-12-08: as the DB Emulator
+// had it, A, B, X and Y came from bits 0-3, the stick's up and down were the
+// wrong way round, and a stick at rest crossed its 128 and showed directions.
+static const int STICK_PUSHED = 8192;
+
 static void readJoystick() {
   if (!joystick.available()) return;
   const uint32_t buttons = joystick.getButtons();
-  if (joystick.joystickType() == JoystickController::XBOX360 || joystick.joystickType() == JoystickController::XBOXONE) {
-    uint8_t b = (uint8_t)(buttons & 0x0F);
+  const JoystickController::joytype_t type = joystick.joystickType();
+  if (type == JoystickController::XBOXONE || type == JoystickController::XBOX360) {
+    const bool one = type == JoystickController::XBOXONE;
+    uint8_t b = (uint8_t)(((one ? buttons >> 4 : buttons >> 12)) & 0x0F);   // A, B, X, Y
+    const uint32_t up = one ? 0x0100 : 0x0001, down = up << 1, left = up << 2, right = up << 3;
     const int x = joystick.getAxis(0), y = joystick.getAxis(1);
-    const int t = 128;
-    if ((buttons & 0x0100) || y < -t) b |= 0x10;
-    if ((buttons & 0x0200) || y > t) b |= 0x20;
-    if ((buttons & 0x0400) || x < -t) b |= 0x40;
-    if ((buttons & 0x0800) || x > t) b |= 0x80;
+    if ((buttons & up) || y > STICK_PUSHED) b |= 0x10;
+    if ((buttons & down) || y < -STICK_PUSHED) b |= 0x20;
+    if ((buttons & left) || x < -STICK_PUSHED) b |= 0x40;
+    if ((buttons & right) || x > STICK_PUSHED) b |= 0x80;
     pushEvent(2 /* INPUT_JOYSTICK */, b);
   }
   joystick.joystickDataClear();

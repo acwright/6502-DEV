@@ -7,6 +7,23 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 
 ---
 
+## 2026-12-08 · DB Controller sitting 3, cut down: the bench test on the release build (taken up later)
+<!-- bench session: logs/2026-12-08-dbc-sitting3/ -->
+
+- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, one 8 MB PSRAM chip on the larger (second) footprint; the release build (devboard, 1.0.0), flashed three times as the fixes went in; the SD card DBCONTROL; a new coin cell in BT1 (the old one measured flat; the new one measured good, the owner); Ethernet to the router at 192.168.0.125; USB host: one of three keyboards (two wired, one wireless) or an official Xbox controller, one at a time (no hub); the Output Board Rev 1.0 (6502-VCS), pico9918 at IO 8, ARMSID at IO 7, on the DEV Board's J5 ribbon, no Backplane (the owner has no VGA Card or Sound Card); a VGA monitor and a speaker
+- **Parts:** Three USB keyboards and an official Xbox controller; a VGA monitor (it sleeps, and once needed a reset to wake)
+- **Supply:** the Teensy's USB from the Mac
+- **Jumpers and switches:** none changed; every stand-in inside the DEV
+- **Clock:** 1 MHz
+- **ROM:** BIOS 1.8 (6502-BIOS v1.x) from the SD card's ROMs/BIOS.bin
+- **Program:** by hand: `con.mjs`, `joy.mjs`, `cart.mjs` (in the folder)
+- **Result**, in order:
+  - the keyboard: none of three read, then (HID parsers back) `PRINT 6*7` gives 42
+  - the Xbox controller: directions only and stray readings, then (its layout fixed) every direction and button right
+  - WizardsLab: looks and sounds right; 84.7% of 1 MHz, about 760,000 periods moved in 5 s, nothing late
+- **Log:** [`logs/2026-12-08-dbc-sitting3/`](logs/2026-12-08-dbc-sitting3/)
+- **Conclusion:** Taken up later. So far: the USB keyboard and the Xbox controller work after two firmware fixes found here (no HID parsers, so no keyboard was ever claimed; the Xbox One's buttons, stick direction and dead zone wrong); WizardsLab from the SD card looks and sounds right, running at 84.7% of 1 MHz (each bus access costs about two PHI2 periods). Left: the banked cart, and one power-off for the clock, a file and a switch.
+
 ## 2026-12-08 · DB Controller sitting 2: Ethernet, and the page
 <!-- bench session: logs/2026-12-08-dbc-sitting2/ -->
 
