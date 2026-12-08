@@ -1,0 +1,4 @@
+{
+  "clean": false,
+  "result": "The release as of d8b0baa (before the fixes), PSRAM on: 30 selftests in 77 s: 9 slower than 1.5 s, 2 over 100% CPU, 6 with a loop() pass over 0.5 s."
+}

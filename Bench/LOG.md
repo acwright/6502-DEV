@@ -7,6 +7,19 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 
 ---
 
+## 2026-12-07 · DB Controller: the hang fixed, and the stall traced to the PSRAM chip (Q12)
+<!-- bench session: logs/2026-12-07-dbc-stall-psram/ -->
+
+- **Machine:** DEV: the DEV Board Rev 1.0, its own Teensy 4.1, PSRAM on the larger (second) footprint; the SD card DBCONTROL; coin cell BT1 out for these runs; the Backplane Rev 1.0 (6502-COB), with the GPIO Card, the VCS Output Board and the Memory Card as sitting 1 left them
+- **Supply:** USB from the Mac
+- **Clock:** 1 MHz
+- **ROM:** BIOS 1.8 from the SD card
+- **Program:** `stallcount`
+- **Result**, run by run in order:
+  - `stallcount` ×4: fail (old-release), fail (fixed-release), clean (no-psram), fail (fixed-release-again)
+- **Log:** [`logs/2026-12-07-dbc-stall-psram/`](logs/2026-12-07-dbc-stall-psram/)
+- **Conclusion:** The 1.78 s stall comes with the PSRAM chip: present, 7-9 stalls in 30 selftests; left alone (devboard_nopsram), none in 120. The hang (a long batch left the PIT pending) is a different bug, fixed in ee081fb.
+
 ## 2026-12-07 · DB Controller core build, the ladder's rung 1, on the loose Teensy
 <!-- bench session: logs/2026-12-07-dbc-core/ -->
 

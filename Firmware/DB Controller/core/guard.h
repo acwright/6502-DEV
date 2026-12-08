@@ -87,6 +87,10 @@ void guardFeed();
 const GuardState &guard();
 // The counts and the last warning forgotten.
 void guardClear();
+// The Teensy core's own crash record (its fault handler writes it at
+// 0x2027FF80, kept through a reset), if one is there and whole: its CFSR,
+// HFSR, MMFAR, BFAR, the faulting PC and xPSR, and the RTC's time. False if none.
+bool guardCrash(uint32_t out[7]);
 // Leave safe mode for this boot.
 void guardLeaveSafe();
 // Something known to take long (starting the SD card): the watchdog's time-out

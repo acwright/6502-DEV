@@ -1,0 +1,2 @@
+Each run: the GPIO stand-in switched to the bus, reset, then N selftests; a stall shows as a selftest over 1.5 s, over 100% CPU, or a loop() pass over 0.5 s (stallcount.mjs).
+The same, PSRAM chip left alone (devboard_nopsram): 30 in 30 s, 60 in 60 s, 30 in 30 s: none slower, none over 100%, no long pass.

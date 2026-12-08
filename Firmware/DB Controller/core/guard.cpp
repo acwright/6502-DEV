@@ -87,6 +87,7 @@ extern "C" {
 #endif
 }
 static bool stretchedForReboot = false;
+static uint32_t lastFeedMs = 0;   // the last feed by anything but busLockWait()
 
 static bool rebootAsked() {
   bool asked = false;
@@ -109,12 +110,21 @@ void guardFeed() {
   }
   WDOG1_WSR = 0x5555;
   WDOG1_WSR = 0xAAAA;
+  lastFeedMs = millis();
 }
 
 // Hooks the release's code calls where it may wait (empty there without the
 // guard): the machine's lock waiting for a slow clock's period, and an SD card
 // put in while running, which SdFat starts inside loop() (each step up to 1 s).
-void busLockWait() { guardFeed(); }
+// The lock's wait is fed for 3 s past loop()'s last feed and no longer: a
+// period at 1 Hz takes 2, and a lock that never gets the bus (an access held
+// on it for ever) must still end in the warning and the reset, with its record.
+void busLockWait() {
+  if (millis() - lastFeedMs < 3000) {
+    WDOG1_WSR = 0x5555;
+    WDOG1_WSR = 0xAAAA;
+  }
+}
 void halSdSlowBegin() { guardStretch(20); }
 void halSdSlowEnd() { guardRestore(); }
 
@@ -230,6 +240,26 @@ void guardBegin() {
 }
 
 const GuardState &guard() { return state; }
+
+bool guardCrash(uint32_t out[7]) {
+  const arm_fault_info_struct *info = (const arm_fault_info_struct *)0x2027FF80;
+  if (info->len != sizeof(*info) / 4) return false;
+  uint32_t crc = 0xFFFFFFFF;
+  const uint32_t *p = (const uint32_t *)info, *end = p + (sizeof(*info) / 4 - 1);
+  while (p < end) {
+    crc ^= *p++;
+    for (int i = 0; i < 32; i++) crc = (crc >> 1) ^ (crc & 1) * 0xEDB88320;
+  }
+  if (crc != info->crc) return false;
+  out[0] = info->cfsr;
+  out[1] = info->hfsr;
+  out[2] = info->mmfar;
+  out[3] = info->bfar;
+  out[4] = info->ret;
+  out[5] = info->xpsr;
+  out[6] = info->time;
+  return true;
+}
 
 void guardClear() {
   record.watchdogResets = record.faultResets = record.warnings = record.haveLast = 0;

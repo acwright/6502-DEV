@@ -64,6 +64,11 @@ class Commands {
 
     // Running
     bool running() const { return wantRunning; }
+#ifdef DBC_GUARD
+    // The guarded release's diagnosis (src/main.cpp): what keeps settled() false.
+    bool diagTesting() const { return testing; }
+    bool diagFrequencyWaiting() const { return frequencyWaiting; }
+#endif
     CmdStatus run();
     CmdStatus stop();
     CmdStatus toggleRun() { return wantRunning ? stop() : run(); }

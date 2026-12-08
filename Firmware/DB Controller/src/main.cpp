@@ -197,6 +197,45 @@ static void guardFigures() {
   guardCyclesFrom = c;
 }
 
+// The menu port, taken over in the guarded build: a line `guard` there is
+// answered straight from loop(), whatever the release's own layers are doing
+// (its agent and menu take input only once the machine is settled), with what
+// keeps them unsettled, the batches' share and whether SysTick is moving.
+static char diagLine[32];
+static uint32_t diagLen = 0, diagBootCyccnt = 0;
+
+static void diagPort() {
+  uint8_t b;
+  while (hal_port_read(HAL_PORT_MENU, &b, 1) == 1) {
+    if (b != '\n' && b != '\r') {
+      if (diagLen < sizeof(diagLine) - 1) diagLine[diagLen++] = (char)b;
+      continue;
+    }
+    diagLine[diagLen] = 0;
+    const bool asked = diagLen && !strncasecmp(diagLine, "guard", 5);
+    diagLen = 0;
+    if (!asked) continue;
+    Commands &c = firmware.commands;
+    uint64_t cycles;
+    do { cycles = *(volatile uint64_t *)&runner.cyclesRun; } while (cycles != *(volatile uint64_t *)&runner.cyclesRun);
+    char reply[700];
+    snprintf(reply, sizeof(reply),
+             "{\"ok\":true,\"diag\":true,\"millis\":%lu,\"realMs\":%lu,\"busyMs\":%lu,\"stage\":%lu,\"wantRunning\":%s,\"stopped\":%s,"
+             "\"settled\":%s,\"testing\":%s,\"frequencyWaiting\":%s,\"agentReady\":%s,\"agentAnswering\":%s,\"menuReady\":%s,"
+             "\"batches\":%lu,\"cycles\":%llu,\"yields\":%lu,\"externals\":%lu,\"moves\":%lu,\"lates\":%lu,\"lowestLead\":%ld,"
+             "\"worstWakeLate\":%lu,\"maxGapUs\":%lu,\"warnings\":%lu}\r\n",
+             (unsigned long)millis(), (unsigned long)((ARM_DWT_CYCCNT - diagBootCyccnt) / 600000u), (unsigned long)(guardBusyClocks / 600000u),
+             (unsigned long)guardStage, c.running() ? "true" : "false", runner.stopped() ? "true" : "false", c.settled() ? "true" : "false",
+             c.diagTesting() ? "true" : "false", c.diagFrequencyWaiting() ? "true" : "false", firmware.agent.ready() ? "true" : "false",
+             firmware.agent.answering() ? "true" : "false", firmware.menu.ready() ? "true" : "false", (unsigned long)runner.batches,
+             (unsigned long long)cycles, (unsigned long)runner.yields, (unsigned long)runner.externals, (unsigned long)runner.moves,
+             (unsigned long)coreLateCount, (long)runner.lowestLead, (unsigned long)runner.worstWakeLate, (unsigned long)dbcGuardMaxGapUs,
+             (unsigned long)guard().warningsThisBoot);
+    hal_port_write(HAL_PORT_MENU, (const uint8_t *)reply, strlen(reply));
+    usb_serial_flush_output();
+  }
+}
+
 // Safe mode: none of the release's set-up, the bus idle with RESB low, and a
 // small agent on the third port that answers `guard` (or `info`), `bootloader`,
 // and `start` or `reboot` (a restart into normal mode).
@@ -234,10 +273,20 @@ static void safeLoop() {
     } else if (!strncasecmp(safeLine, "guard", 5) || !strncasecmp(safeLine, "info", 4)) {
       snprintf(reply, sizeof(reply),
                "{\"ok\":true,\"fw\":\"dbc-guard\",\"build\":\"%08lx\",\"mode\":\"safe\",\"reason\":\"%s\",\"srsr\":%lu,\"boots\":%lu,"
-               "\"watchdogResets\":%lu,\"faultResets\":%lu,\"warnings\":%lu,\"warningsThisBoot\":%lu,\"running\":false,\"lastWarning\":",
+               "\"watchdogResets\":%lu,\"faultResets\":%lu,\"warnings\":%lu,\"warningsThisBoot\":%lu,\"running\":false,",
                (unsigned long)g.build, g.reason, (unsigned long)g.srsr, (unsigned long)g.boots, (unsigned long)g.watchdogResets,
                (unsigned long)g.faultResets, (unsigned long)g.warnings, (unsigned long)g.warningsThisBoot);
       safeSay(reply);
+      uint32_t crash[7];
+      if (guardCrash(crash)) {
+        snprintf(reply, sizeof(reply), "\"crash\":{\"cfsr\":%lu,\"hfsr\":%lu,\"mmfar\":%lu,\"bfar\":%lu,\"ret\":%lu,\"xpsr\":%lu,\"time\":%lu},",
+                 (unsigned long)crash[0], (unsigned long)crash[1], (unsigned long)crash[2], (unsigned long)crash[3],
+                 (unsigned long)crash[4], (unsigned long)crash[5], (unsigned long)crash[6]);
+        safeSay(reply);
+      } else {
+        safeSay("\"crash\":null,");
+      }
+      safeSay("\"lastWarning\":");
       if (g.haveLast) {
         snprintf(reply, sizeof(reply), "{\"pc\":%lu,\"lr\":%lu,\"exc\":%lu,\"cyccnt\":%lu,\"uptimeMs\":%lu,\"boot\":%lu,\"batchUs\":%lu,"
                  "\"loopPc\":%lu,\"loopLr\":%lu,\"bootMs\":%lu,\"stage\":%lu,\"busyMs\":%lu,\"stack\":[%lu,%lu,%lu,%lu],\"extra\":[%lu,%lu,%lu,%ld,%lu]}}\n",
@@ -265,8 +314,11 @@ void setup() {
     runner.begin();   // the bus idle, RESB low, PHI2 stopped: nothing else
     return;
   }
-  guardStretch(255);   // the set-up's SD card start and a new Storage.bin take up to half a minute
-#define GUARD_STAGE(n) (guardStage = (n))
+  // Set-up runs under the normal watchdog, its steps numbered, so a hang in any
+  // of them is caught at 0.5 s with the step in the record; only the SD card's
+  // start (up to a second or two) and the making of a missing Storage.bin (half
+  // a minute) get it lengthened.
+#define GUARD_STAGE(n) (guardStage = (n), guardFeed())
 #else
 #define GUARD_STAGE(n) ((void)0)
 #endif
@@ -276,7 +328,13 @@ void setup() {
   runner.begin();
   hal_teensy_buttons_begin();
   GUARD_STAGE(2);
+#ifdef DBC_GUARD
+  guardStretch(20);
+#endif
   hal_teensy_sd_begin();
+#ifdef DBC_GUARD
+  guardRestore();
+#endif
   GUARD_STAGE(3);
   hal_teensy_usb_begin();
   GUARD_STAGE(4);
@@ -299,7 +357,14 @@ void setup() {
     say("Making Storage.bin on the SD card, 256 MB: about half a minute, once...\r\n");
   }
   GUARD_STAGE(5);
+#ifdef DBC_GUARD
+  const bool makingStorage = hal_sd_present() && !hal_exists("/" ST_STORAGE_FILE_NAME);
+  if (makingStorage) guardStretch(255);
+#endif
   if (!machine.begin()) say("No memory for the RAM Card!\r\n");
+#ifdef DBC_GUARD
+  if (makingStorage) guardRestore();
+#endif
   GUARD_STAGE(6);
   firmware.begin(hal_clock_get(), 80);
   GUARD_STAGE(7);
@@ -310,6 +375,7 @@ void setup() {
 #ifdef DBC_GUARD
   guardRestore();
   guardSecondFrom = ARM_DWT_CYCCNT;
+  diagBootCyccnt = guardSecondFrom;
   GUARD_STAGE(8);   // the batches running; loop() next
 #endif
 }
@@ -322,6 +388,7 @@ void loop() {
     return;
   }
   guardFigures();
+  diagPort();
   guardStage = 9;   // in firmware.pass()
   firmware.pass();
   guardStage = 10;  // between passes

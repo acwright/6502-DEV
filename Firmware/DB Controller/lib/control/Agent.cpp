@@ -489,6 +489,14 @@ void Agent::execute(char *text) {
                "\"watchdogResets\":%lu,\"faultResets\":%lu,\"warnings\":%lu,\"warningsThisBoot\":%lu,", (unsigned long)g.build,
                g.safe ? "safe" : "normal", g.reason, (unsigned long)g.srsr, (unsigned long)g.boots, (unsigned long)g.watchdogResets,
                (unsigned long)g.faultResets, (unsigned long)g.warnings, (unsigned long)g.warningsThisBoot);
+    uint32_t crash[7];
+    if (guardCrash(crash)) {
+      out.printf("\"crash\":{\"cfsr\":%lu,\"hfsr\":%lu,\"mmfar\":%lu,\"bfar\":%lu,\"ret\":%lu,\"xpsr\":%lu,\"time\":%lu},",
+                 (unsigned long)crash[0], (unsigned long)crash[1], (unsigned long)crash[2], (unsigned long)crash[3],
+                 (unsigned long)crash[4], (unsigned long)crash[5], (unsigned long)crash[6]);
+    } else {
+      out.print("\"crash\":null,");
+    }
     if (g.haveLast) {
       out.printf("\"lastWarning\":{\"pc\":%lu,\"lr\":%lu,\"exc\":%lu,\"cyccnt\":%lu,\"uptimeMs\":%lu,\"boot\":%lu,\"batchUs\":%lu,"
                  "\"loopPc\":%lu,\"loopLr\":%lu,\"bootMs\":%lu,\"stage\":%lu},",

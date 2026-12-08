@@ -71,6 +71,9 @@ FLASHMEM static void busLinesLow() {
 
 extern "C" FLASHMEM void startup_middle_hook(void) {
   busLinesLow();
+#ifdef DBC_NO_PSRAM
+  return;   // a diagnostic build (devboard_nopsram): the chip on the second footprint left alone
+#endif
   if (external_psram_size) return;  // the core found the chip on the first footprint
 
   // Reset whatever is on the second footprint, then ask it what it is. A flash

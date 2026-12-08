@@ -1,0 +1,22 @@
+{
+  "title": "DB Controller: the hang fixed, and the stall traced to the PSRAM chip (Q12)",
+  "machine": "DEV",
+  "boards": [
+    {
+      "board": "DEV Board",
+      "rev": "1.0",
+      "repo": "DEV",
+      "note": "its own Teensy 4.1, PSRAM on the larger (second) footprint; the SD card DBCONTROL; coin cell BT1 out for these runs"
+    },
+    {
+      "board": "Backplane",
+      "rev": "1.0",
+      "repo": "COB",
+      "note": "with the GPIO Card, the VCS Output Board and the Memory Card as sitting 1 left them"
+    }
+  ],
+  "supply": "USB from the Mac",
+  "clock": "1 MHz",
+  "rom": "BIOS 1.8 from the SD card",
+  "conclusion": "The 1.78 s stall comes with the PSRAM chip: present, 7-9 stalls in 30 selftests; left alone (devboard_nopsram), none in 120. The hang (a long batch left the PIT pending) is a different bug, fixed in ee081fb."
+}

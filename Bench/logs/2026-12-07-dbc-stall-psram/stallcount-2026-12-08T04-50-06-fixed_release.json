@@ -1,0 +1,4 @@
+{
+  "clean": false,
+  "result": "The release with the hang fix, the input pull-ups and the USB race fix (ee081fb, 9357427), PSRAM on: 30 in 55 s: 8 slower than 1.5 s, 0 over 100% CPU, 8 loop() passes over 0.5 s."
+}

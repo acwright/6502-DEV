@@ -1,0 +1,4 @@
+{
+  "clean": true,
+  "result": "The same, PSRAM chip left alone (devboard_nopsram): 30 in 30 s, 60 in 60 s, 30 in 30 s: none slower, none over 100%, no long pass."
+}
