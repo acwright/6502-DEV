@@ -27,11 +27,20 @@ void hal_teensy_sd_begin() {
   sdCheckedAt = millis();
 }
 
+// Where a card put in while running is started, inside loop() (each of
+// SdFat's steps can take up to 1 s): empty, but a build with a watchdog
+// lengthens it here (core/guard.cpp).
+__attribute__((weak)) void halSdSlowBegin() {}
+__attribute__((weak)) void halSdSlowEnd() {}
+
 // Asking the card costs a command, so the answer is kept for half a second.
 bool hal_sd_present(void) {
   if (millis() - sdCheckedAt >= 500) {
+    const bool wasAbsent = !sdPresent;
+    if (wasAbsent) halSdSlowBegin();
     sdCheckedAt = millis();
     sdPresent = SD.mediaPresent();
+    if (wasAbsent) halSdSlowEnd();
   }
   return sdPresent;
 }

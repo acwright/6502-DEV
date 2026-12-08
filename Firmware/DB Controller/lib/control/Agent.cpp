@@ -496,14 +496,18 @@ void Agent::execute(char *text) {
     } else {
       out.print("\"lastWarning\":null,");
     }
+    // The batches write these 64-bit counters: read twice until they agree.
+    uint64_t cyclesRun, moves;
+    do { cyclesRun = *(volatile uint64_t *)&cmd.runner.cyclesRun; } while (cyclesRun != *(volatile uint64_t *)&cmd.runner.cyclesRun);
+    do { moves = *(volatile uint64_t *)&cmd.runner.moves; } while (moves != *(volatile uint64_t *)&cmd.runner.moves);
     out.printf("\"running\":%s,\"hz\":%lu,\"cycles\":%llu,\"seconds\":%lu,\"slowSeconds\":%lu,\"rate\":%lu,\"minRate\":%lu,",
                cmd.runner.stopped() ? "false" : "true", (unsigned long)(600000000u / cmd.runner.period()),
-               (unsigned long long)cmd.runner.cyclesRun, (unsigned long)dbcGuardSeconds, (unsigned long)dbcGuardSlowSeconds,
+               (unsigned long long)cyclesRun, (unsigned long)dbcGuardSeconds, (unsigned long)dbcGuardSlowSeconds,
                (unsigned long)dbcGuardRate, (unsigned long)(dbcGuardMinRate == UINT32_MAX ? 0 : dbcGuardMinRate));
     out.printf("\"maxGapUs\":%lu,\"maxGapAtCyccnt\":%lu,\"lates\":%lu,\"longestBatchUs\":%lu,\"longestBatchPc6502\":%u,\"moves\":%llu,"
                "\"worstWakeLate\":%lu,\"lowestLead\":%ld}\n",
                (unsigned long)dbcGuardMaxGapUs, (unsigned long)dbcGuardMaxGapAt, (unsigned long)coreLateCount,
-               (unsigned long)(coreLongestBatch / 600u), (unsigned)coreLongestBatchPc, (unsigned long long)cmd.runner.moves,
+               (unsigned long)(coreLongestBatch / 600u), (unsigned)coreLongestBatchPc, (unsigned long long)moves,
                (unsigned long)cmd.runner.worstWakeLate, (long)cmd.runner.lowestLead);
   } else if (!strcasecmp(verb, "guardclear")) {
     dbcGuardClear();
@@ -521,9 +525,12 @@ void Agent::execute(char *text) {
     }
     out.print("]}\n");
   } else if (!strcasecmp(verb, "bootloader") || !strcasecmp(verb, "reboot") || !strcasecmp(verb, "hang")) {
+    // Only from a USB port: over the network the answer could never leave, and nobody on the LAN should.
+    if (out.portNumber() == OUTPUT_KEPT) return failWith("bad", "Only on the agent's USB port.");
     const char *how = !strcasecmp(verb, "hang") ? word(&rest) : nullptr;
     if (!strcasecmp(verb, "hang") && (!how || (strcasecmp(how, "loop") && strcasecmp(how, "isr")))) return failWith("bad", "hang loop or isr.");
-    out.printf("{\"ok\":true,\"%s\":true}\n", how ? how : verb);
+    if (how) out.printf("{\"ok\":true,\"hang\":\"%s\"}\n", how);
+    else out.printf("{\"ok\":true,\"%s\":true}\n", verb);
     // The answer out of the port before what doesn't come back.
     const uint32_t from = hal_millis();
     while (hal_millis() - from < 200) {
@@ -535,7 +542,7 @@ void Agent::execute(char *text) {
     while (hal_millis() - settle < 50) guardFeed();
     if (!strcasecmp(verb, "bootloader")) guardBootloader();
     if (!strcasecmp(verb, "reboot")) guardReboot();
-    if (!strcasecmp(how, "isr")) dbcHangInBatch = true;
+    if (how && !strcasecmp(how, "isr")) dbcHangInBatch = true;
     for (;;) __asm__ volatile("");
 #endif
   } else {

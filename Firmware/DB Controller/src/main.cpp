@@ -207,9 +207,9 @@ static void safeLoop() {
     } else if (!strncasecmp(safeLine, "guard", 5) || !strncasecmp(safeLine, "info", 4)) {
       snprintf(reply, sizeof(reply),
                "{\"ok\":true,\"fw\":\"dbc-guard\",\"build\":\"%08lx\",\"mode\":\"safe\",\"reason\":\"%s\",\"srsr\":%lu,\"boots\":%lu,"
-               "\"watchdogResets\":%lu,\"faultResets\":%lu,\"warnings\":%lu,\"warningsThisBoot\":0,\"lastWarning\":",
+               "\"watchdogResets\":%lu,\"faultResets\":%lu,\"warnings\":%lu,\"warningsThisBoot\":%lu,\"running\":false,\"lastWarning\":",
                (unsigned long)g.build, g.reason, (unsigned long)g.srsr, (unsigned long)g.boots, (unsigned long)g.watchdogResets,
-               (unsigned long)g.faultResets, (unsigned long)g.warnings);
+               (unsigned long)g.faultResets, (unsigned long)g.warnings, (unsigned long)g.warningsThisBoot);
       safeSay(reply);
       if (g.haveLast) {
         snprintf(reply, sizeof(reply), "{\"pc\":%lu,\"lr\":%lu,\"exc\":%lu,\"cyccnt\":%lu,\"uptimeMs\":%lu,\"boot\":%lu,\"batchUs\":%lu}}\n",

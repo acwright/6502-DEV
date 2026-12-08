@@ -139,7 +139,7 @@ void BusRunner::lock() {
     // An access is on the bus: a batch takes it off within a period or so.
     const uint64_t seen = batches;
     const uint32_t since = busNow();
-    while (batches == seen && (uint32_t)(busNow() - since) < 2u * P + BUS_CPU_HZ / 1000u) {}
+    while (batches == seen && (uint32_t)(busNow() - since) < 2u * P + BUS_CPU_HZ / 1000u) busLockWait();
 #else
     break;   // one thread: the batches never run while loop() does
 #endif

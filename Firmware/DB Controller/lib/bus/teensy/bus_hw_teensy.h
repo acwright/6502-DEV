@@ -69,6 +69,9 @@ void busPinBench(uint32_t clocks[BUS_PINBENCH]);
 #endif
 void busPhi2Stop();
 void busPadsInit();
+// Called while BusRunner::lock() waits for a batch (up to two periods: 2 s at
+// 1 Hz): empty, but a build with a watchdog feeds it here (core/guard.cpp).
+void busLockWait();
 
 // Pin 13 through the timer's own input (the pad's SION): GPIO can't read it
 // while the timer drives it.

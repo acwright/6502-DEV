@@ -52,6 +52,7 @@ class Output {
       }
     }
     bool empty() const { return count == 0; }
+    int portNumber() const { return port; }   // OUTPUT_KEPT for the network's
     uint32_t size() const { return count; }
     uint32_t lost() const { return dropped; }
 

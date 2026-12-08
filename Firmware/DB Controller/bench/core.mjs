@@ -196,7 +196,10 @@ async function askForBootloader() {
   if (answer?.ok && answer.bootloader === true) { silentAsks = 0; return 'the agent' }
   // A firmware that answers but has no bootloader command (the release): Teensyduino's request at once,
   // once its info confirms it isn't a core build (a stale line from an earlier command could say no).
-  if (answer && !answer.ok) {   // the release says "bad", the core builds "unknown"; info decides
+  if (answer && !answer.ok) {   // the release says "bad", the core builds "unknown": guard and info decide
+    // A guarded release (or its safe mode) has its own bootloader command: never Teensyduino's request.
+    const guarded = await withAgent((a) => a.command('guard', 3000), agent)
+    if (guarded?.fw === 'dbc-guard') return 'the guarded release answered something else: asking again shortly'
     const info = await withAgent((a) => a.command('info', 3000), agent)
     if (info?.ok && info.fw !== 'dbc-core') return rebootRequest(ports[0]) ? 'the reboot request (134 baud)' : 'no answer'
     return 'an unclear answer: asking again shortly'
@@ -248,7 +251,8 @@ async function uploadOnce(hex, limitMs) {
 }
 
 async function flash() {
-  if (!['6502_functional_test.bin', '65C02_extended_opcodes_test.bin', 'bios-1.8.bin'].every((f) => existsSync(join(IMAGES, f)))) images()
+  const needsImages = ENV !== 'devboard_guard'   // the guarded release carries none
+  if (needsImages && !['6502_functional_test.bin', '65C02_extended_opcodes_test.bin', 'bios-1.8.bin'].every((f) => existsSync(join(IMAGES, f)))) images()
   say('building')
   execFileSync(PIO, ['run', '-e', ENV], { cwd: project, stdio: 'pipe', maxBuffer: 64 << 20 })
   await upload()
@@ -453,9 +457,15 @@ async function soakReleaseRun(minutes, workload) {
     if (await typeOnConsole(STORAGE_PROGRAM)) totals.typed++
   }
   await prepare()
-  let last = null, latesSeen = 0, silentSince = null
+  let last = null, latesSeen = 0, silentSince = null, expectReboot = false
+  const soakCount = () => {
+    const m = [...consoleRead.matchAll(/SOAK\s+(\d+)/g)]
+    return m.length ? Number(m[m.length - 1][1]) : 0
+  }
+  let soakHigh = 0
   while (Date.now() < until) {
     drainConsole()
+    soakHigh = Math.max(soakHigh, soakCount())
     g = await guardOf()
     if (!g) {
       silentSince ??= Date.now()
@@ -467,7 +477,9 @@ async function soakReleaseRun(minutes, workload) {
       if (ms > 4000) { totals.silent++; events.push({ at: new Date().toISOString(), kind: 'silent', ms }); say(`no answer for ${(ms / 1000).toFixed(1)} s`) }
       silentSince = null
     }
-    if (last && g.boots !== last.boots) {
+    if (last && g.boots !== last.boots && expectReboot && g.reason === 'reboot') {
+      expectReboot = false   // our own start, out of safe mode: not a reset of the board's
+    } else if (last && g.boots !== last.boots) {
       totals.resets[g.reason] = (totals.resets[g.reason] ?? 0) + 1
       events.push({ at: new Date().toISOString(), kind: 'reset', reason: g.reason, mode: g.mode, lastWarning: g.lastWarning, before: last })
       say(`RESET (${g.reason}), now in ${g.mode} mode; the last warning: ${describeWarning(g.lastWarning)}`)
@@ -477,6 +489,7 @@ async function soakReleaseRun(minutes, workload) {
     if (g.mode === 'safe') {
       totals.safe++
       say('safe mode: restarting into normal mode')
+      expectReboot = true
       await withAgent((a) => a.command('start', 3000), corePort())
       await sleep(8000)
       await prepare()
@@ -498,16 +511,22 @@ async function soakReleaseRun(minutes, workload) {
   }
   drainConsole()
   const resets = Object.values(totals.resets).reduce((a, b) => a + b, 0)
-  const clean = !!last && resets === 0 && totals.silent === 0 && last.slowSeconds === 0 && last.warnings === 0
+  // Clean only if the 6502 ran the whole while (nearly every second counted) and, for storage, the BASIC
+  // loop's count kept rising.
+  const counted = (last?.seconds ?? 0) >= minutes * 60 * 0.9
+  const stored = workload !== 'storage' || soakHigh > 0
+  const clean = !!last && last.running === true && counted && stored && resets === 0 && totals.silent === 0 &&
+    last.slowSeconds === 0 && last.warnings === 0
   say(`the console port read ${consoleRead.length} characters; the last: ${JSON.stringify(consoleRead.slice(-200))}`)
   const summary = {
-    clean, minutes, workload, rung: 'guarded release', totals, resets, consoleTail: consoleRead.slice(-1000),
+    clean, minutes, workload, rung: 'guarded release', totals, resets, soakCount: soakHigh, consoleTail: consoleRead.slice(-1000),
     last: last && { seconds: last.seconds, slowSeconds: last.slowSeconds, minRate: last.minRate, maxGapUs: last.maxGapUs,
       lates: last.lates, longestBatchUs: last.longestBatchUs, moves: last.moves, warnings: last.warnings, worstWakeLate: last.worstWakeLate,
       lowestLead: last.lowestLead, hz: last.hz, running: last.running },
     events,
   }
-  say(`soak done: ${clean ? 'CLEAN' : 'NOT CLEAN'}. ${resets} resets; slow seconds ${last?.slowSeconds}; min rate ${last?.minRate}; ` +
+  say(`soak done: ${clean ? 'CLEAN' : 'NOT CLEAN'}. ${resets} resets; ${last?.seconds} seconds counted; the BASIC loop at ${soakHigh}; ` +
+    `slow seconds ${last?.slowSeconds}; min rate ${last?.minRate}; ` +
     `longest loop() gap ${last?.maxGapUs} us; late batches ${last?.lates}; warnings ${last?.warnings}`)
   return { summary, samples }
 }
@@ -518,9 +537,9 @@ async function proveRelease() {
   const steps = []
   const step = (name, ok, detail) => { steps.push({ name, ok, detail }); say(`${ok ? 'PASS' : 'FAIL'}  ${name}: ${detail}`); return ok }
   for (const how of ['loop', 'isr']) {
-    const before = await guardOf()
-    if (!before) { step(`hang ${how}`, false, 'not answering'); break }
-    if (before.mode === 'safe') { await withAgent((a) => a.command('start', 3000), corePort()); await sleep(8000); continue }
+    let before = await guardOf()
+    if (before?.mode === 'safe') { await withAgent((a) => a.command('start', 3000), corePort()); await sleep(8000); before = await guardOf() }
+    if (!before || before.mode !== 'normal') { step(`hang ${how}`, false, `not running normally first (${before?.mode})`); break }
     await withAgent((a) => a.command(`hang ${how}`, 3000), corePort())
     const t0 = Date.now()
     let after = null
@@ -538,6 +557,20 @@ async function proveRelease() {
     await sleep(8000)
     const g = await guardOf()
     step(`started again after hang ${how}`, g?.mode === 'normal' && g?.running === true, `${g?.mode} mode, running ${g?.running}`)
+  }
+  // An upload onto the guarded release hung where USB can't answer.
+  const hung = await withAgent((a) => a.command('hang isr', 3000), corePort())
+  if (!hung?.ok) step('upload onto a hung board', false, `hang isr not taken: ${JSON.stringify(hung)}`)
+  else {
+    const t0 = Date.now()
+    try {
+      await upload(HEX, 90000)
+      let back = null
+      for (const until = Date.now() + 40000; !back && Date.now() < until; ) { back = await guardOf(3000); if (!back) await sleep(1000) }
+      step('upload onto a hung board', back?.mode === 'normal', `took ${((Date.now() - t0) / 1000).toFixed(1)} s with no hand on the board; ${back ? `${back.mode} mode, reason ${back.reason}` : 'never answered'}`)
+    } catch (error) {
+      step('upload onto a hung board', false, error.message)
+    }
   }
   return { summary: { clean: steps.every((s) => s.ok), steps } }
 }
@@ -636,8 +669,9 @@ try {
   else if (verb === 'flash') await flash()
   else if (verb === 'upload') await upload()
   else if (verb === 'soak') {
-    const workload = option('--workload', 'klaus')
+    const workload = option('--workload', argv.includes('--release') ? 'storage' : 'klaus')
     if (!['klaus', 'bios', 'storage'].includes(workload)) throw new Error('--workload klaus, bios or storage')
+    if (argv.includes('--release') && workload === 'klaus') throw new Error('the guarded release runs the card\'s BIOS: --workload bios or storage')
     const minutes = Number(option('--minutes', '10'))
     process.exitCode = argv.includes('--release')
       ? ((await logged(`soak-release-${workload}`, () => soakRelease(minutes, workload))) ? 0 : 1)

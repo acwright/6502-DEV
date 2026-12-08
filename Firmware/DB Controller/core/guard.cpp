@@ -66,10 +66,52 @@ __attribute__((always_inline)) static inline void wdogWcr(uint8_t halves) {
   WDOG1_WCR = (uint16_t)(WDOG_WCR_WT(halves - 1) | WDOG_WCR_WDE | WDOG_WCR_WDA | WDOG_WCR_SRS);
 }
 
+// Teensyduino reboots into the bootloader 80 USB frames (about 10 ms) after a
+// port is set to 134 baud (usb.c), whoever asks: the Teensy Loader app,
+// teensy_reboot, a stty. The watchdog is stretched the moment it is seen, so
+// it can't reset the chip while the bootloader chip takes over.
+extern "C" {
+#ifdef CDC_STATUS_INTERFACE
+  extern uint32_t usb_cdc_line_coding[2];
+#endif
+#ifdef CDC2_STATUS_INTERFACE
+  extern uint32_t usb_cdc2_line_coding[2];
+#endif
+#ifdef CDC3_STATUS_INTERFACE
+  extern uint32_t usb_cdc3_line_coding[2];
+#endif
+}
+static bool stretchedForReboot = false;
+
+static bool rebootAsked() {
+  bool asked = false;
+#ifdef CDC_STATUS_INTERFACE
+  asked = asked || usb_cdc_line_coding[0] == 134;
+#endif
+#ifdef CDC2_STATUS_INTERFACE
+  asked = asked || usb_cdc2_line_coding[0] == 134;
+#endif
+#ifdef CDC3_STATUS_INTERFACE
+  asked = asked || usb_cdc3_line_coding[0] == 134;
+#endif
+  return asked;
+}
+
 void guardFeed() {
+  if (!stretchedForReboot && rebootAsked()) {
+    stretchedForReboot = true;
+    wdogWcr(255);   // 127.5 s, loaded by the feed below
+  }
   WDOG1_WSR = 0x5555;
   WDOG1_WSR = 0xAAAA;
 }
+
+// Hooks the release's code calls where it may wait (empty there without the
+// guard): the machine's lock waiting for a slow clock's period, and an SD card
+// put in while running, which SdFat starts inside loop() (each step up to 1 s).
+void busLockWait() { guardFeed(); }
+void halSdSlowBegin() { guardStretch(20); }
+void halSdSlowEnd() { guardRestore(); }
 
 // The watchdog armed as the core starts, before the clocks, the memory, the
 // constructors and the 300 ms wait for USB, so nothing in start-up can hang
@@ -182,7 +224,7 @@ void guardStretch(uint8_t halves) {
 }
 
 void guardRestore() {
-  wdogWcr(GUARD_TIMEOUT_HALVES);
+  if (!stretchedForReboot) wdogWcr(GUARD_TIMEOUT_HALVES);   // never shortened again once the bootloader is on its way
   guardFeed();
 }
 

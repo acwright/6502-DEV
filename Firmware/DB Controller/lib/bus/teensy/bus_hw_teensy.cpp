@@ -16,6 +16,8 @@ static constexpr uint32_t owned(uint8_t port) {
 }
 const uint32_t busOwned[BUS_PORTS] = { owned(BUS_GPIO6), owned(BUS_GPIO7), owned(BUS_GPIO8), owned(BUS_GPIO9) };
 
+__attribute__((weak)) void busLockWait() {}
+
 // The Teensy's pins: the bus's outputs and its inputs (devboard.h).
 static const uint8_t OUTPUT_PINS[] = { 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 24, 25, 30, 31,   // A0-A15
                                        19, 18, 14, 15, 40, 41, 17, 16,                          // D0-D7
