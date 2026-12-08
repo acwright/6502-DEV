@@ -225,3 +225,14 @@ edge is not shown.
   twice**; unfixed (d36844df, built from the committed code) 7 and 17. **So the few 9s were the firmware's.** 0 reads
   wrong throughout. selftest on the fixed build as before: 999,509 cycles a second, nothing moved, CPU 75.4%.
 - Left on the board: the fixed guarded release (71f4d567).
+
+## The Backplane with the fix (18:58), the card in its slot 1 (J5), as in the early tests
+
+Rule set first: the 256 of 256 drop to none, the Backplane's 9s were the firmware too; they stay, a separate fault.
+1.5 twice on the fixed guarded release (71f4d567): **256 of 256 counted 9, both runs**; 0 reads wrong; moved cycles in
+the step about 2,200, as in J4 with the fix. A separate fault.
+
+What stands, with the firmware fixed and the same in both places, and the same test: the card in the DEV Board's J4
+counts every pair 8; on the Backplane, through J5's ribbon, every pair 9, and the DEV's own record (bus log, 17:11)
+puts the two reads 8 periods apart, on time; a probe on PHI2 at the Backplane's J7 brings it to a few. The firmware
+cannot tell one slot from the other. No mechanism is named.
