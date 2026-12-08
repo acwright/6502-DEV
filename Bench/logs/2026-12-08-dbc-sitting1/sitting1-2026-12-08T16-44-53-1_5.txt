@@ -1,0 +1,8 @@
+Steps 1.5 only (--from, --to)
+Sitting 1: the Teensy, then the bus with real cards
+
+1.5. GPIO Card (65C22) at IO 6, its stand-in off: every register 100,000 times, timer 1's count
+  Already on the Backplane (--fitted): Fit the GPIO Card on the Backplane, its J2 shunt beside $9400 (IO 6).
+  FAIL   80 passes of 5 registers x 256 values, 0 read back wrong; timer 1 read 8 cycles apart 256 times, 256 not 8 (the last 9); IFR $40; guard: 11 late batch(es), up to 1637 us, 4 slow second(s), 11,856 moved cycles
+
+Sitting 1, steps 1.5: 0 passed, 1 failed, 0 skipped

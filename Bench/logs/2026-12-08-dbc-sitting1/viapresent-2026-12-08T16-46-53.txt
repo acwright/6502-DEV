@@ -1,0 +1,5 @@
+DDRB written $AA, then DDRA $55: DDRB read $AA
+DDRB written $55, then DDRA $AA: DDRB read $55
+DDRB written $F, then DDRA $F0: DDRB read $0F
+DDRB written $C3, then DDRA $3C: DDRB read $C3
+A 65C22 answers at IO 6.

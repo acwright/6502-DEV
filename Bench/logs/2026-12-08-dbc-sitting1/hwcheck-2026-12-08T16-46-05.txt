@@ -1,0 +1,3 @@
+IO 6 inside the DEV: HW_PRESENT $3F (RAM L, RAM H, RTC, Storage, Serial, GPIO)
+IO 6 on the bus: HW_PRESENT $3F (RAM L, RAM H, RTC, Storage, Serial, GPIO)
+A card answers at IO 6.

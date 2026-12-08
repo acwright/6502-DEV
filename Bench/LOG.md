@@ -16,12 +16,14 @@ one-line pointer under *Sessions on other machines*. How the folders are laid ou
 - **Jumpers and switches:** GPIO Card JP1 bridged as shipped, its J2 at IO 6. Cards are fitted as the steps ask, one at a time, with the power off
 - **Clock:** 1 MHz, then 500 kHz to 1 Hz
 - **ROM:** BIOS 1.8 (6502-BIOS v1.x) from the SD card's ROMs/BIOS.bin
-- **Program:** `sitting1`, `phi2phase`, `heldread`, `viacatch`
+- **Program:** `sitting1`, `phi2phase`, `heldread`, `viacatch`, `hwcheck`, `viapresent`
 - **Result**, run by run in order:
-  - `sitting1` ×12: fail (1.1), fail (1.1), fail (1.2-1.3), fail (1.2-1.3), fail (1.5), fail (1.5), clean (1.2), fail (1.10), fail (1.10), clean (1.4), fail (1.9), clean (1.9)
+  - `sitting1` ×17: fail (1.1), fail (1.1), fail (1.2-1.3), fail (1.2-1.3), fail (1.5), fail (1.5), clean (1.2), fail (1.10), fail (1.10), clean (1.4), fail (1.9), clean (1.9), fail (1.5), fail (1.5), fail (1.5), fail (1.5), fail (1.1)
   - `phi2phase` ×1: clean
   - `heldread` ×1: fail (neither chip answers; the run's own verdict was wrong, see its txt)
   - `viacatch` ×9: fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard), fail (guard)
+  - `hwcheck` ×1: clean
+  - `viapresent` ×1: clean
 - **Log:** [`logs/2026-12-08-dbc-sitting1/`](logs/2026-12-08-dbc-sitting1/)
 - **Conclusion:** (to be written)
 

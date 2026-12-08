@@ -39,7 +39,19 @@ setups and `LOG.md` entries with it.
   three times out of three, so the rule was set first: three readings while held, two of 1 MHz to count as running.
   The rerun (16:06) read 1.0000 MHz three times: 1.9 passes. The first run's fail was the reading.
 
-## Not yet run
+## 1.5's firmware A/B (16:43 to 16:45), after the probes came off and the USB was replugged
 
-1.5's firmware A/B (the plain release against the guarded one): started at 16:11, stopped at once, as the DEV was
-found unplugged (no Teensy on USB). Nothing was flashed or logged.
+The plain release (`devboard`), then the guarded one, two runs each, after this morning's two guarded runs (260 and
+279 wrong). Two of the four broke before dev-via ran, on its upload over the agent port ("ended short of the size
+given", then a `data` line the agent didn't parse): new since the replug, every upload before it worked. The two that
+ran, one of each release, read **0 wrong, and every one of the 256 timer readings 9, not 8**: the second read one
+PHI2 period late every time, where this morning it was 1 or 2 in 256. So the guard and the changes since `d8b0baa`
+are not what changed: both releases behave alike. What changed is the bench, two ways at once (the four probes off
+J7, and the USB unplugged and plugged in again), so neither can be named.
+
+- **hwcheck (16:47):** the BIOS finds a GPIO card at IO 6 on the bus. But its probe (DDRB written $AA and read back)
+  passes on a bus that still holds the byte just written, so it can't tell (BIOS 1.8's ProbeGPIO, unlike
+  ProbeSerial, has no guard against that).
+- **viapresent (16:49):** a 65C22 answers at IO 6: DDRB read back right four times of four with another byte written
+  to DDRA between.
+- **1.1 (16:50):** selftest as this morning: 75.2%, nothing moved, PHI2 6 clocks off.

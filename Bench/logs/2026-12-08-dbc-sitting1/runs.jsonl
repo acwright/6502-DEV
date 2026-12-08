@@ -21,3 +21,10 @@
 {"name":"sitting1","label":"1.4","started":"2026-12-08T16:00:39.693Z","finished":"2026-12-08T16:03:42.100Z","result":"clean","files":["sitting1-2026-12-08T16-00-39-1_4.txt","sitting1-2026-12-08T16-00-39-1_4.json"]}
 {"name":"sitting1","label":"1.9","started":"2026-12-08T16:03:42.172Z","finished":"2026-12-08T16:05:52.219Z","result":"fail","files":["sitting1-2026-12-08T16-03-42-1_9.txt","sitting1-2026-12-08T16-03-42-1_9.json"]}
 {"name":"sitting1","label":"1.9","started":"2026-12-08T16:06:37.525Z","finished":"2026-12-08T16:07:34.704Z","result":"clean","files":["sitting1-2026-12-08T16-06-37-1_9.txt","sitting1-2026-12-08T16-06-37-1_9.json"]}
+{"name":"sitting1","label":"1.5","started":"2026-12-08T16:43:55.573Z","finished":"2026-12-08T16:44:12.150Z","result":"fail","files":["sitting1-2026-12-08T16-43-55-1_5.txt","sitting1-2026-12-08T16-43-55-1_5.json"]}
+{"name":"sitting1","label":"1.5","started":"2026-12-08T16:44:12.258Z","finished":"2026-12-08T16:44:30.174Z","result":"fail","files":["sitting1-2026-12-08T16-44-12-1_5.txt","sitting1-2026-12-08T16-44-12-1_5.json"]}
+{"name":"sitting1","label":"1.5","started":"2026-12-08T16:44:53.401Z","finished":"2026-12-08T16:45:11.353Z","result":"fail","files":["sitting1-2026-12-08T16-44-53-1_5.txt","sitting1-2026-12-08T16-44-53-1_5.json"]}
+{"name":"sitting1","label":"1.5","started":"2026-12-08T16:45:11.472Z","finished":"2026-12-08T16:45:28.040Z","result":"fail","files":["sitting1-2026-12-08T16-45-11-1_5.txt","sitting1-2026-12-08T16-45-11-1_5.json"]}
+{"name":"hwcheck","label":"","started":"2026-12-08T16:46:05.776Z","finished":"2026-12-08T16:46:23.721Z","result":"clean","files":["hwcheck-2026-12-08T16-46-05.txt","hwcheck-2026-12-08T16-46-05.json"]}
+{"name":"viapresent","label":"","started":"2026-12-08T16:46:53.585Z","finished":"2026-12-08T16:47:05.455Z","result":"clean","files":["viapresent-2026-12-08T16-46-53.txt","viapresent-2026-12-08T16-46-53.json"]}
+{"name":"sitting1","label":"1.1","started":"2026-12-08T16:47:15.772Z","finished":"2026-12-08T16:47:16.802Z","result":"fail","files":["sitting1-2026-12-08T16-47-15-1_1.txt","sitting1-2026-12-08T16-47-15-1_1.json"]}

@@ -1,0 +1,10 @@
+{
+  "clean": true,
+  "result": {
+    "internal": 63,
+    "bus": 63
+  },
+  "gpioOnBus": true,
+  "sound": false,
+  "video": false
+}
