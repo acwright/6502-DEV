@@ -3,6 +3,8 @@
 
 ![6502-DEV.png](./Images/6502-DEV.png)
 
+*A render of the DEV Board Rev 1.1 with a Backplane. Photos of real builds are under [Photos](#photos).*
+
 An **AC6502** retro-style 8-bit computer based on the **65C02** microprocessor.
 
 > 📖 **Guide:** [AC6502 Documentation](https://acwright.github.io/6502-DOCS/) — the user's and programmer's guide for the whole family.
@@ -24,6 +26,7 @@ An **AC6502** retro-style 8-bit computer based on the **65C02** microprocessor.
 - [Works with the stock BIOS](#works-with-the-stock-bios)
 - [Firmware](#firmware)
   - [DB Controller](#db-controller)
+- [Photos](#photos)
 - [CAD](#cad)
 - [Production](#production)
 - [Schematics](#schematics)
@@ -149,6 +152,12 @@ The DEV's firmware, version 1.0.0, which makes the Teensy 4.1 the CPU of an AC65
 - A menu, a console and a port for scripts, on three USB serial ports; the four buttons; and the same commands over Ethernet, with a control page at `http://6502.local/`.
 
 See [Firmware/DB Controller/README.md](./Firmware/DB%20Controller/README.md) for how to build it, flash it and use it.
+
+## Photos
+
+Photos of the DEV as it was built. They're in `Images/Photos/`, a folder for each revision, and each is named for the build it shows, since some are of builds that have changed since. The picture at the top of this README is a render.
+
+- **[DEV with DEV Output Board](Images/Photos/Rev%201.0/DEV%20with%20DEV%20Output%20Board.png)** (Rev 1.0): The first DEV: a DEV Board Rev 1.0 beside the DEV Output Board Rev 1.0, since retired. A DEV today drives a Backplane and real cards.
 
 ## CAD
 `CAD/`
