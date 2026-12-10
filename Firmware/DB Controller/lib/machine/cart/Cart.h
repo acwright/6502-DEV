@@ -13,7 +13,7 @@
 // A cartridge in the slot: the 32 KB ROM cart this firmware has always taken,
 // and the banked Flash Cart.
 //
-// The contract is 6502-VCS `PLAN.md` §§1-3, which is the normative copy: three
+// The contract is AC6502-VCS `PLAN.md` §§1-3, which is the normative copy: three
 // emulators and one programmer have to agree bit for bit, so the rules live in
 // that plan rather than in any one implementation. The section markers below
 // cite it.
@@ -189,7 +189,7 @@ class Cart {
     void write(uint32_t addr, uint8_t value);
 
     // Writes the dirty sectors to <stem>.sav beside the .crt, in the container
-    // of 6502-VCS PLAN.md §4, so a save can be carried to the desktop emulator
+    // of AC6502-VCS PLAN.md §4, so a save can be carried to the desktop emulator
     // or merged onto a real chip with `6502-flash merge`. Returns false if the
     // file could not be written; a cart with nothing dirty writes nothing and
     // returns true.

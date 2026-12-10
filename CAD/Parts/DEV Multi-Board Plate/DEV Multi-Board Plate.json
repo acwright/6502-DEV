@@ -14,7 +14,7 @@
    "short": "Used by",
    "boards": [
     {"board": "DEV Board", "rev": "1.1", "at": [10, 10], "rot": 180, "hide_refs": true},
-    {"board": "Backplane", "repo": "COB", "rev": "1.1", "at": [120, 10], "rot": 180, "hide_refs": true, "title": "Backplane (6502-COB)"}
+    {"board": "Backplane", "repo": "COB", "rev": "1.1", "at": [120, 10], "rot": 180, "hide_refs": true, "title": "Backplane (AC6502-COB)"}
    ]
   }
  ],

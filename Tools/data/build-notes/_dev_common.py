@@ -15,14 +15,14 @@ def boards_page(G):
              'A Rev 1.0 board is in the DEV Rev 1.0 guide. The DEV Board Rev 1.0 and Rev 1.1 differ only in the USB-C port\'s CC resistors.')
     return f'''
 {h2(None, "The boards in this build")}
-<p>A DEV is the <b>DEV Board</b>, whose Teensy 4.1 is the computer's CPU, with a standard passive <b>Backplane</b> from 6502-COB on its bus connector, J5. On the Backplane go a <b>VGA Card</b> and a <b>Sound Card</b> for the picture and the sound, and any other card you add. The Backplane and the cards are built from the COB's parts lists and build guide. The ROM, the RAM and the other cards the BIOS looks for are inside the Teensy.</p>
+<p>A DEV is the <b>DEV Board</b>, whose Teensy 4.1 is the computer's CPU, with a standard passive <b>Backplane</b> from AC6502-COB on its bus connector, J5. On the Backplane go a <b>VGA Card</b> and a <b>Sound Card</b> for the picture and the sound, and any other card you add. The Backplane and the cards are built from the COB's parts lists and build guide. The ROM, the RAM and the other cards the BIOS looks for are inside the Teensy.</p>
 {boards_table(G, NEEDS)}
 <p style="margin-top:4pt">{other} {LABEL_NOTE}</p>
 <p>The DEV Board has no jumper to set. J2, the SPI header, is free for your own use.</p>
 {h2(None, "The programmed parts")}
 {table(["Part", "Program it with", "How"], [
     ["The DEV Board's Teensy 4.1", "The DB Controller firmware in this repository", "<code>Firmware/DB Controller/DB Controller.hex</code>, version 1.0.0, in PJRC's Teensy Loader app: open it and press the Teensy's button. Or with PlatformIO, in that folder: <code>pio run -e devboard -t upload</code>. Either way the board's clock is set to your computer's time. The firmware finds a PSRAM chip for itself, so it is the same build with or without one"],
-    ["A microSD card, for the Teensy 4.1", "<code>ROMs/BIOS.bin</code>: BIOS 1.x, from the <code>v1.x</code> branch of 6502-BIOS, which the DEV is tested with", "Format it FAT32, and make the folders <code>ROMs</code>, <code>Carts</code>, <code>Programs</code> and <code>Snapshots</code>. The firmware loads <code>ROMs/BIOS.bin</code> at start-up, and makes <code>Storage.bin</code>, the Storage Card's 256 MB, the first time: about half a minute, once"],
+    ["A microSD card, for the Teensy 4.1", "<code>ROMs/BIOS.bin</code>: BIOS 1.x, from the <code>v1.x</code> branch of AC6502-BIOS, which the DEV is tested with", "Format it FAT32, and make the folders <code>ROMs</code>, <code>Carts</code>, <code>Programs</code> and <code>Snapshots</code>. The firmware loads <code>ROMs/BIOS.bin</code> at start-up, and makes <code>Storage.bin</code>, the Storage Card's 256 MB, the first time: about half a minute, once"],
     ["The VGA Card's and the Sound Card's own chips", "As the COB's build guide says", "Program them before the cards go on the Backplane"],
 ], ["120pt", "150pt", None])}
 {h2(None, "What the DEV Board connects to")}

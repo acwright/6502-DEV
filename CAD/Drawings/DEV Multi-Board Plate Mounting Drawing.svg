@@ -5,7 +5,7 @@
 <polygon points="124.782,109.998 124.347,109.960 123.917,109.884 123.496,109.771 123.086,109.622 122.690,109.437 122.312,109.219 121.955,108.969 121.620,108.688 121.312,108.380 121.031,108.045 120.781,107.688 120.563,107.310 120.378,106.914 120.229,106.504 120.116,106.083 120.040,105.653 120.002,105.218 120.000,105.000 120.000,15.000 120.002,14.782 120.040,14.347 120.116,13.917 120.229,13.496 120.378,13.086 120.563,12.690 120.781,12.312 121.031,11.955 121.312,11.620 121.620,11.312 121.955,11.031 122.312,10.781 122.690,10.563 123.086,10.378 123.496,10.229 123.917,10.116 124.347,10.040 124.782,10.002 125.000,10.000 215.000,10.000 215.218,10.002 215.653,10.040 216.083,10.116 216.504,10.229 216.914,10.378 217.310,10.563 217.688,10.781 218.045,11.031 218.380,11.312 218.688,11.620 218.969,11.955 219.219,12.312 219.437,12.690 219.622,13.086 219.771,13.496 219.884,13.917 219.960,14.347 219.998,14.782 220.000,15.000 220.000,105.000 219.998,105.218 219.960,105.653 219.884,106.083 219.771,106.504 219.622,106.914 219.437,107.310 219.219,107.688 218.969,108.045 218.688,108.380 218.380,108.688 218.045,108.969 217.688,109.219 217.310,109.437 216.914,109.622 216.504,109.771 216.083,109.884 215.653,109.960 215.218,109.998 215.000,110.000 125.000,110.000" fill="#e4f1e6" stroke="#2c6e49" stroke-width="0.45"/>
 <text x="60" y="60" font-size="3.8" text-anchor="middle" fill="#1d5236" font-weight="bold">DEV Board</text>
 <text x="60" y="64.3" font-size="2.9" text-anchor="middle" fill="#2c6e49" font-weight="normal">100 × 100, turned 180°</text>
-<text x="170" y="60" font-size="3.8" text-anchor="middle" fill="#1d5236" font-weight="bold">Backplane (6502-COB)</text>
+<text x="170" y="60" font-size="3.8" text-anchor="middle" fill="#1d5236" font-weight="bold">Backplane (AC6502-COB)</text>
 <text x="170" y="64.3" font-size="2.9" text-anchor="middle" fill="#2c6e49" font-weight="normal">100 × 100, turned 180°</text>
 <circle cx="5" cy="5" r="1.6" fill="#fff" stroke="#7b3fbf" stroke-width="0.5"/>
 <text x="7.7" y="3.5" font-size="2.8" text-anchor="start" fill="#7b3fbf" font-weight="bold">1</text>
@@ -126,7 +126,7 @@
 <text x="360" y="57" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">100 × 100</text>
 <text x="382" y="57" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">(10, 10)</text>
 <text x="414" y="57" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">turned 180°</text>
-<text x="298" y="62.05" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">Backplane (6502-COB)</text>
+<text x="298" y="62.05" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">Backplane (AC6502-COB)</text>
 <text x="360" y="62.05" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">100 × 100</text>
 <text x="382" y="62.05" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">(120, 10)</text>
 <text x="414" y="62.05" font-size="3" text-anchor="start" fill="#16202c" font-weight="normal">turned 180°</text>
@@ -178,5 +178,5 @@
 <text x="42" y="15" font-size="7.2" text-anchor="start" fill="#16202c" font-weight="bold">DEV Multi-Board Plate: mounting drawing</text>
 <text x="42" y="23" font-size="3.6" text-anchor="start" fill="#7b8794" font-weight="normal">Looking down on the plate, as the computer is used. All dimensions in mm.</text>
 <line x1="34" y1="276.6" x2="494" y2="276.6" stroke="#16202c" stroke-width="0.25"/>
-<text x="34" y="281.6" font-size="3" text-anchor="start" fill="#7b8794" font-weight="normal">6502-DEV · CAD/Drawings/DEV Multi-Board Plate Mounting Drawing.svg · three layers of 3 mm opaque acrylic</text>
+<text x="34" y="281.6" font-size="3" text-anchor="start" fill="#7b8794" font-weight="normal">AC6502-DEV · CAD/Drawings/DEV Multi-Board Plate Mounting Drawing.svg · three layers of 3 mm opaque acrylic</text>
 <text x="494" y="281.6" font-size="3" text-anchor="end" fill="#7b8794" font-weight="normal">© 2026 A.C. Wright Design</text></svg>

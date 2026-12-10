@@ -22,7 +22,7 @@
 // covers the chips' total. Port B has no pins: a speculative read that reaches
 // it, inside that region, makes FlexSPI2 hold the bus for 2^30 clocks. On the
 // DB Controller, with the larger pads' chip moved down and port B left at its
-// reset size, that was a 1.78 s stall every 2^32 clocks (6502-DEV Bench,
+// reset size, that was a 1.78 s stall every 2^32 clocks (AC6502-DEV Bench,
 // 2026-12-07 dbc-psram-code); PJRC's forum found the same stall with two chips
 // and a 32 MB region (thread 78171), and the core after 1.62 cuts its region
 // to the chips the same way.

@@ -2,10 +2,10 @@
 // does, and its busy handshake with loop().
 //
 // The reference is the SD controller firmware that answers on the bus as a
-// card does (6502-COB `Firmware/SCP Controller/core/ata.c` and `identify.c`).
+// card does (AC6502-COB `Firmware/SCP Controller/core/ata.c` and `identify.c`).
 // 6502-EMULATOR's Storage.ts and the PicoCalc's storage.c follow the same card,
 // with the same checks. The checks down to the busy ones are the DB Emulator's
-// (each one of the five places 6502-DEV#1 found the model differing from a
+// (each one of the five places AC6502-DEV#1 found the model differing from a
 // card, or a fault found with them), run here with loop()'s part played by
 // settle(). The busy ones are new: the card shows BSY while loop() has the SD
 // card's work, as a real card does while it reads its flash.

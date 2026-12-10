@@ -2,7 +2,7 @@
 #include "SerialCard.h"
 
 // The card modelled is the standard Serial Card with its `CTS EN` jumper at
-// ground, which is how every board has been built (6502-COB `09988ca`). On that
+// ground, which is how every board has been built (AC6502-COB `09988ca`). On that
 // card DCDB and DSRB are tied to ground and DTRB is not connected, so all three
 // of the R6551's modem inputs are permanently low — asserted:
 //

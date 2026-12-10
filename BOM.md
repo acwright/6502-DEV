@@ -1,4 +1,4 @@
-# Bill of materials: 6502-DEV
+# Bill of materials: AC6502-DEV
 
 Every part for every board in this repository, by revision, with supplier numbers.
 
@@ -66,7 +66,7 @@ How to build each board, where it needs more than its parts list.
   - **Blinkenlights Card:** the DEV's CPU and memory are inside the Teensy and their traffic stays there, so the LEDs wouldn't show the program running.
   - **Mega Helper:** its Arduino Mega is wired to drive the bus, and the DEV Board can't let go of it.
 - **`BE`:** unsupported, because the DEV Board can't release the bus.
-- **The Backplane and its cards:** a standard passive Backplane, a VGA Card and a Sound Card, from [6502-COB](https://github.com/AC6502/AC6502-COB)'s parts lists, on a 40-way ribbon from J5. The VCS Output Board, on the ribbon in the Backplane's place, also gives the picture and the sound.
+- **The Backplane and its cards:** a standard passive Backplane, a VGA Card and a Sound Card, from [AC6502-COB](https://github.com/AC6502/AC6502-COB)'s parts lists, on a 40-way ribbon from J5. The VCS Output Board, on the ribbon in the Backplane's place, also gives the picture and the sound.
 
 <!-- End of build notes. -->
 

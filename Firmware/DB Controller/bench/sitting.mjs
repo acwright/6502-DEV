@@ -24,7 +24,7 @@
 // Options: --yes answers every question "skipped" (a dry run); --address ADDR
 // is the board's network address (the one its agent port gives, unless
 // given; 6502.local for sitting 3); --banked-cart FILE
-// a banked cart to send (BankedDemo-512K is built from 6502-ASM when it's
+// a banked cart to send (BankedDemo-512K is built from AC6502-ASM when it's
 // there); --output-board: the video and the sound chip are on one board (the
 // VCS Output Board), fitted at the video step; --emulator DIR 6502-EMULATOR (for BIOS 1.8 and Wizards Lab with
 // --devsim, and the ROM file the checks compare against).

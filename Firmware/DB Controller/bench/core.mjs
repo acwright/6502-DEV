@@ -19,7 +19,7 @@
 //   ... soak --release, prove --release    the same for the guarded release (devboard_guard): the release
 //                                          itself with the guard, its agent on the third port
 //
-// soak and prove are bench runs, logged in 6502-DEV's Bench/ (--session NAME, --setup FILE on a session's
+// soak and prove are bench runs, logged in AC6502-DEV's Bench/ (--session NAME, --setup FILE on a session's
 // first run, --log-dir DIR), as every runner in Tools/bench is.
 //
 // THE UPLOAD never needs the program button. teensy_loader_cli waits for the bootloader while this asks
@@ -75,7 +75,7 @@ function images() {
     if (!existsSync(from)) throw new Error(`${from} is missing: 6502-EMULATOR's npm run fetch:conformance fetches it (or set CPU_SUITES)`)
     copyFileSync(from, join(IMAGES, f))
   }
-  // BIOS 1.8: 6502-BIOS's v1.x branch, built in a scratch folder (the repository's own checkout is left alone).
+  // BIOS 1.8: AC6502-BIOS's v1.x branch, built in a scratch folder (the repository's own checkout is left alone).
   const work = join(project, 'bench/build/core/bios-1.x')
   rmSync(work, { recursive: true, force: true })
   mkdirSync(work, { recursive: true })

@@ -1,7 +1,7 @@
 # The DB Controller at the bench
 
 Three sittings, each a script that does every step the tools can and asks for the rest. Each run is logged in
-6502-DEV's `Bench/LOG.md`, as every bench run is (`Tools/bench/README.md`, *A session*).
+AC6502-DEV's `Bench/LOG.md`, as every bench run is (`Tools/bench/README.md`, *A session*).
 
 ```sh
 cd "Firmware/DB Controller"
@@ -94,7 +94,7 @@ for a hand four times, all in its first few minutes and its third step:
 
 1. A USB keyboard (`PRINT 6*7` typed on it, 42 seen on the console through the BIOS's serial mirror), then an Xbox
    One or Xbox 360 controller in its place, every direction and button seen by `JOY(1)` and nothing a stick can't give.
-2. WizardsLab and BankedDemo-512K (from 6502-ASM, or `--banked-cart FILE`) from the SD card, each measured by the
+2. WizardsLab and BankedDemo-512K (from AC6502-ASM, or `--banked-cart FILE`) from the SD card, each measured by the
    board's `counts` while it plays (its speed against the clock, moved and late cycles), and looked at and listened to.
 3. The clock kept across a reset; then one power-off, with a file saved, the RAM Card's stand-in switched to the bus
    and the clock read before it: after it, the clock moved as the Mac's did, the switch is kept and the file runs.

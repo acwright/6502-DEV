@@ -199,7 +199,7 @@ void Cart::refillWindow() {
 // A write anywhere in $E000-$FFFF latches the register and reaches no flash.
 //
 // The guard on "actually changed" is not an optimisation to be tidied away:
-// SetBank in the 6502-CRT cartridge template writes the register
+// SetBank in the AC6502-CRT cartridge template writes the register
 // unconditionally, so a game that calls it in a loop would otherwise copy 8 KB
 // per call.
 void Cart::latchBank(uint8_t value) {

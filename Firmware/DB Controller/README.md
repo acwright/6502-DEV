@@ -3,7 +3,7 @@
 **The DEV Board's firmware, version 1.0.0, tested on the board.** It has passed the bench tests with cards on the bus, Ethernet and
 the page, and a whole DEV on BIOS 1.8: a USB keyboard and an Xbox controller, a flat cart and a banked one from the SD
 card, and a file, a setting and the time kept across a power-off. The bench scripts are in [`bench/`](bench/README.md),
-and every run is in 6502-DEV's [bench log](../../Bench/LOG.md).
+and every run is in AC6502-DEV's [bench log](../../Bench/LOG.md).
 
 ## What it is
 
@@ -232,7 +232,7 @@ has none.
 **The settings** are in `/Settings.ini` on the SD card, read at power-on and rewritten when one changes: the ROM to
 start with (the last one loaded), the clock, whether to run at power-on, the network, and each switch.
 
-`devctl`, in 6502-DEV's `Tools/bench/`, sends one agent line from the command line and prints the answer, or uploads
+`devctl`, in AC6502-DEV's `Tools/bench/`, sends one agent line from the command line and prints the answer, or uploads
 a file: `node Tools/bench/devctl.mjs info`, `node Tools/bench/devctl.mjs upload FILE /ROMs/NAME`. With `--net`, it
 does the same over the network: `--net=192.168.1.5`, or `DEV_NET` set to the address.
 
@@ -257,7 +257,7 @@ test/run.sh quick    # only what needs nothing from another repository
 test/run.sh sittings # the three bench sittings' scripts against devsim, about half an hour
 ```
 
-The full run reads 6502-EMULATOR (its CPU test suites, BIOS 1.8, a cart and its goldens) and 6502-ASM
+The full run reads 6502-EMULATOR (its CPU test suites, BIOS 1.8, a cart and its goldens) and AC6502-ASM
 (BankedDemo's source), expected beside the `Kicad/` folder that holds this repository, and needs cc65 and
 python3. Each folder's `run.sh` names what it reads and how to point it elsewhere.
 

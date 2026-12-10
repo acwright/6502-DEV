@@ -5,13 +5,13 @@
                                                    CH3 RWB, CH4 D0), 12 ms of the bus at 4 ns while dev-scope runs:
                                                    PHI2's periods, and each external cycle's timing (below)
     python scope.py --host ADDR start-catch [--save F]   the same probes, 24 ms at 8 ns from A14's first fall after a
-                                                   silence: a test program's start (viacatch, in 6502-DEV's Bench/logs/
+                                                   silence: a test program's start (viacatch, in AC6502-DEV's Bench/logs/
                                                    2026-12-08-dbc-sitting1/), each external cycle timed
     python scope.py --host ADDR poweron [--save F] CH3 moved to RESB (J7 pin 3): 6 s either side of RESB's first rise
                                                    after a power-on, against PHI2
     python scope.py analyse bus|poweron|tail F     a saved capture again
 
-Run with ~/.venvs/scope/bin/python (numpy). The scope's client is 6502-DEV's Bench/tools/scope/rigol.py, over
+Run with ~/.venvs/scope/bin/python (numpy). The scope's client is AC6502-DEV's Bench/tools/scope/rigol.py, over
 the network: deep reads over USB come back damaged. --save keeps the samples (numpy's .npz) for a second look;
 they are bulk, not for git.
 
