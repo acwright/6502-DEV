@@ -33,7 +33,7 @@ node bench/sitting.mjs 1 --session dbc-sitting1 --from 1.5 --fitted --scope 192.
   power-off, and keeps RESB against PHI2 from the power coming back to RESB's release. 1.9 times the PC while RDY is
   held, and 1.10 measures PHI2 at each slow clock. Probes go on J7 only: with the VCS Output Board on its ribbon in J7,
   there are none, so the scope's steps come before it. The captures are kept in 6502-WORKING `archive/dev/sitting1-scope/` (bulk,
-  not git); `scope.py analyse bus FILE` reads one again.
+  not git); `scope.py analyze bus FILE` reads one again.
 - On the guarded release (`devboard_guard`), each step is watched by its guard: a reset or a watchdog warning during a
   step fails it; late batches, slow seconds and moved cycles are noted.
 
