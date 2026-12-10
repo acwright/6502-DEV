@@ -754,7 +754,7 @@ static void testSlowCore() {
   printf("A core slower than PHI2:\n");
   // The last two at 500 kHz: there a cycle's byte leaves time to end the cycle
   // before the idle is due, unless the cycle takes as long as these do, which
-  // only the learnt end budget (endBudget) knows.
+  // only the learned end budget (endBudget) knows.
   for (int which = 0; which < 8; which++) {
   const Program &p = which < 3 || which >= 6 ? MIX_ON_CARD : MIX_INTERNAL;
   const uint32_t hertz = which >= 6 ? 500000 : 1000000;

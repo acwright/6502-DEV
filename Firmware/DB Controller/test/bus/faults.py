@@ -70,7 +70,7 @@ FAULTS = [
     ("the data lines one bit off", 'devboard.h', "#define DEV_DATA_SHIFT 16", "#define DEV_DATA_SHIFT 17", "FAIL"),
     ("no catch-up for a core far behind", 'BusRunner.cpp',
      "    if (lead < -(int32_t)BUS_BEHIND_MAX) {", "    if (lead < INT32_MIN + 1) {", "can't have caught up"),
-    ("the end of a cycle not learnt", 'BusRunner.cpp',
+    ("the end of a cycle not learned", 'BusRunner.cpp',
      "endBudget = took + took / 4;", "endBudget = BUS_END_MAX;", "the model found faults"),
 ]
 

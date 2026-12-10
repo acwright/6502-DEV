@@ -3,7 +3,7 @@
 //
 // Every control is used and checked against what the agent port then says;
 // a file is uploaded through the page and compared byte for byte; the page's
-// colours must all be grays and its headings Bebas Neue; after commands, a
+// colors must all be grays and its headings Bebas Neue; after commands, a
 // reload must still be answered 304 (the browser kept its copy); with the network turned off from the page, the page says the
 // DEV isn't answering and comes back when the network does. Any script error
 // or console error fails it. A screenshot is left in build/page.png.
@@ -75,7 +75,7 @@ try {
   // The theme: Bebas Neue for headings and buttons, and nothing but grays.
   check(await js(`document.fonts.check('26px "Bebas Neue"') && getComputedStyle(document.querySelector('h1')).fontFamily.startsWith('"Bebas Neue"')
     && getComputedStyle(document.querySelector('.btn')).fontFamily.startsWith('"Bebas Neue"')`), 'Bebas Neue not used')
-  const colours = await js(`(() => {
+  const colors = await js(`(() => {
     const seen = new Set()
     for (const el of document.querySelectorAll('*')) {
       const s = getComputedStyle(el)
@@ -85,8 +85,8 @@ try {
     }
     return [...seen]
   })()`)
-  const notGray = colours.filter((c) => { const [r, g, b] = c.split(',').map(Number); return !(r === g && g === b) })
-  check(notGray.length === 0, `colours that aren't gray: ${notGray.join(' | ')}`)
+  const notGray = colors.filter((c) => { const [r, g, b] = c.split(',').map(Number); return !(r === g && g === b) })
+  check(notGray.length === 0, `colors that aren't gray: ${notGray.join(' | ')}`)
 
   // Run, stop, step, tick, as the agent port then sees them.
   await click('#stop')

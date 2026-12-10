@@ -17,7 +17,7 @@
 
 class XmodemReceiver {
   public:
-    enum Event : uint8_t { XM_WAITING, XM_BLOCK, XM_DONE, XM_CANCELLED, XM_FAILED };
+    enum Event : uint8_t { XM_WAITING, XM_BLOCK, XM_DONE, XM_CANCELED, XM_FAILED };
 
     // Starts asking the sender to begin: 'C', every three seconds, for a minute.
     void begin(Output &out, uint32_t nowMs);

@@ -2,7 +2,7 @@
  * The network's request parser (lib/net/http.c), on its own: good requests,
  * each refused one with its status, every request cut off at every byte, and
  * random and mangled input, checked against what the parser promises. Built
- * with the address and undefined-behaviour sanitizers by run.sh.
+ * with the address and undefined-behavior sanitizers by run.sh.
  */
 #include <stdio.h>
 #include <stdlib.h>

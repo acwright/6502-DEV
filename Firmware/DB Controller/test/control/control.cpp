@@ -321,12 +321,12 @@ static void testXmodem() {
   feed(packet(1, "sum", false), 34000);
   CHECK(feed("\x04", 34100) == XmodemReceiver::XM_DONE && got.compare(0, 3, "sum") == 0, "a checksum block wasn't taken");
 
-  // Out of order, cancelled, and nothing sent.
+  // Out of order, canceled, and nothing sent.
   x.begin(out, 0);
   feed(packet(1, "a", true), 1);
   CHECK(feed(packet(3, "c", true), 2) == XmodemReceiver::XM_FAILED, "a block out of order wasn't refused");
   x.begin(out, 0);
-  CHECK(feed("\x18", 1) == XmodemReceiver::XM_CANCELLED, "CAN didn't cancel");
+  CHECK(feed("\x18", 1) == XmodemReceiver::XM_CANCELED, "CAN didn't cancel");
   x.begin(out, 0);
   XmodemReceiver::Event e = XmodemReceiver::XM_WAITING;
   for (uint32_t t = 0; t <= 61000 && e == XmodemReceiver::XM_WAITING; t += 1000) e = x.poll(t);

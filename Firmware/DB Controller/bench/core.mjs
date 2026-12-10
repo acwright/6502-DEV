@@ -172,7 +172,7 @@ function quitTeensyApp() {
 // The core build (one port) through its agent, which stretches the watchdog first: Teensyduino's own
 // request would leave it at 2 s while the bootloader chip takes over. A core build that doesn't answer is
 // hung or starting, and answers in safe mode within seconds; only after three asks (over a watchdog's
-// cycle) with no answer does it get Teensyduino's request too, which the core's USB interrupt honours
+// cycle) with no answer does it get Teensyduino's request too, which the core's USB interrupt honors
 // as long as USB runs. Another firmware (the release has three ports) gets that request at once: any of
 // its serial ports set to 134 baud (usb.c), as teensy_reboot sends it. (teensy_reboot itself goes
 // through the Teensy Loader app, which this has quit.)

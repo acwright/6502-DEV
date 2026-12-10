@@ -146,7 +146,7 @@ class BusRunner {
     int32_t lowestLead = INT32_MAX;
     uint32_t worstEnd = 0;
     void clearWorst() { worstWakeLate = 0; lowestLead = INT32_MAX; worstEnd = 0; }
-    // What ending a cycle is allowed, learnt as it runs: BUS_END_MAX to start
+    // What ending a cycle is allowed, learned as it runs: BUS_END_MAX to start
     // with, and a quarter more than the longest seen. An idle that a cycle's
     // end could run past goes out first, so a slow core spaces back-to-back
     // bus cycles out rather than leave an access on the bus as PHI2 rises.

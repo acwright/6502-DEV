@@ -81,7 +81,7 @@
 #define ST_STORAGE_SIZE   0x10000000    // 256MB (268435456 bytes) - 256 BIOS disk banks
 #define ST_SECTOR_SIZE    0x200         // 512 bytes
 #define ST_SECTOR_COUNT   0x80000       // 524288 512 byte sectors
-#define ST_INIT_BLOCK     0x1000        // 4096 byte block used to initialise the backing file
+#define ST_INIT_BLOCK     0x1000        // 4096 byte block used to initialize the backing file
 
 #define ST_STORAGE_FILE_NAME    "Storage.bin"
 

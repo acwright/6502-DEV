@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-// A card on devsim's bus: a real card's behaviour, on the Mac. tick() is
+// A card on devsim's bus: a real card's behavior, on the Mac. tick() is
 // called every cycle, as PHI2 falls, whether the cycle reached the bus or not,
 // and returns the card's IRQB: 0x80 while it pulls it low.
 class TestCard {

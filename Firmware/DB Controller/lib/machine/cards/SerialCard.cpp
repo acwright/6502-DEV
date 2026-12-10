@@ -1,7 +1,7 @@
 
 #include "SerialCard.h"
 
-// The card modelled is the standard Serial Card with its `CTS EN` jumper at
+// The card modeled is the standard Serial Card with its `CTS EN` jumper at
 // ground, which is how every board has been built (AC6502-COB `09988ca`). On that
 // card DCDB and DSRB are tied to ground and DTRB is not connected, so all three
 // of the R6551's modem inputs are permanently low — asserted:
@@ -13,7 +13,7 @@
 //   chip's interrupt on a modem-line change can never fire either.
 // - DTRB reaching nothing on the card does not stop command bit 0 gating the
 //   receiver, the transmitter and the interrupts inside the chip; that is
-//   modelled, and is not a mistake.
+//   modeled, and is not a mistake.
 //
 // No card picker, no jumpers, and none of the Serial Card Pro's lines: the DEV
 // is one fixed card, and its USB port's own line state is not wired to it. With
@@ -40,7 +40,7 @@ bool SerialCard::receiverEnabled() {
 // than 00, because 00 is "RTSB = High, Transmitter Off" on Rockwell's Rev. 4
 // sheet and Synertek's — settled on the bench in 2026 against a real R6551.
 //
-// Only the DTR half is modelled here. TIC 00 raises RTS and nothing more, and
+// Only the DTR half is modeled here. TIC 00 raises RTS and nothing more, and
 // that is deliberate: this firmware embeds no ROM. It runs whatever 32 KB
 // image is in /ROMs on the SD card, so there is no ROM to check the way the
 // PicoCalc port can check its built-in BIOS, and the images most likely to be

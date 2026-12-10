@@ -9,7 +9,7 @@
                                                    2026-12-08-dbc-sitting1/), each external cycle timed
     python scope.py --host ADDR poweron [--save F] CH3 moved to RESB (J7 pin 3): 6 s either side of RESB's first rise
                                                    after a power-on, against PHI2
-    python scope.py analyse bus|poweron|tail F     a saved capture again
+    python scope.py analyze bus|poweron|tail F     a saved capture again
 
 Run with ~/.venvs/scope/bin/python (numpy). The scope's client is AC6502-DEV's Bench/tools/scope/rigol.py, over
 the network: deep reads over USB come back damaged. --save keeps the samples (numpy's .npz) for a second look;
@@ -225,10 +225,10 @@ def bus(s, save=None):
     v, dt = capture(s)
     if save:
         np.savez_compressed(save, dt=dt, **{k: v[k] for k in v})
-    return analyse_bus(v, dt, srate)
+    return analyze_bus(v, dt, srate)
 
 
-def analyse_bus(v, dt, srate=None):
+def analyze_bus(v, dt, srate=None):
     ns = dt * 1e9
     p_r, p_f, _ = edges(v["CHAN1"], 1.2, 3.3, 2.5)
     a_r, a_f, a_lv = edges(v["CHAN2"], 1.2, 3.3, 2.5)
@@ -352,10 +352,10 @@ def poweron(s, save=None, wait=180):
     v, dt = capture(s, ("CHAN1", "CHAN3"))
     if save:
         np.savez_compressed(save, dt=dt, **{k: v[k] for k in v})
-    return analyse_poweron(v, dt)
+    return analyze_poweron(v, dt)
 
 
-def analyse_poweron(v, dt):
+def analyze_poweron(v, dt):
     phi2, resb = v["CHAN1"], v["CHAN3"]
     ms = lambda i: round(float(i * dt * 1e3), 3)  # noqa: E731
     moves = np.flatnonzero(np.abs(np.diff((phi2 > 2.5).astype(np.int8))))
@@ -375,7 +375,7 @@ def analyse_poweron(v, dt):
 
 # --- The last accesses before the bus went quiet (a program that stops at a fault) ---
 
-def analyse_tail(v, dt, last=14):
+def analyze_tail(v, dt, last=14):
     """Every external cycle in the capture, timed; the last `last` of them in full, and any that broke a rule."""
     ns = dt * 1e9
     p_r, p_f, _ = edges(v["CHAN1"], 1.2, 3.3, 2.5)
@@ -424,7 +424,7 @@ def main(argv):
         save = argv[i + 1]
         argv = argv[:i] + argv[i + 2:]
     verb = argv[:1]
-    s = None if verb == ["analyse"] else (Scope(host=host, timeout=20) if host else Scope(timeout=20))
+    s = None if verb == ["analyze"] else (Scope(host=host, timeout=20) if host else Scope(timeout=20))
     if verb == ["freq"] and len(argv) == 3:
         out = freq(s, argv[1], float(argv[2]))
     elif verb == ["bus"]:
@@ -441,15 +441,15 @@ def main(argv):
             v, dt = capture(s)
             if save:
                 np.savez_compressed(save, dt=dt, **{k: v[k] for k in v})
-            out = analyse_tail(v, dt)
+            out = analyze_tail(v, dt)
     elif verb == ["poweron"]:
         out = poweron(s, save)
-    elif verb == ["analyse"] and len(argv) == 3:   # analyse bus|poweron|tail FILE.npz: a saved capture again
+    elif verb == ["analyze"] and len(argv) == 3:   # analyze bus|poweron|tail FILE.npz: a saved capture again
         z = np.load(argv[2])
         v = {k: z[k] for k in z.files if k.startswith("CHAN")}
-        out = {"bus": analyse_bus, "poweron": analyse_poweron, "tail": analyse_tail}[argv[1]](v, float(z["dt"]))
+        out = {"bus": analyze_bus, "poweron": analyze_poweron, "tail": analyze_tail}[argv[1]](v, float(z["dt"]))
     else:
-        out = {"error": "scope.py --host ADDR freq CHAN HZ | bus | start-catch | poweron [--save F.npz] | analyse KIND F.npz"}
+        out = {"error": "scope.py --host ADDR freq CHAN HZ | bus | start-catch | poweron [--save F.npz] | analyze KIND F.npz"}
     print(json.dumps(out))
     return 2 if "error" in out else 0
 

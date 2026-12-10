@@ -66,12 +66,12 @@ XmodemReceiver::Event XmodemReceiver::feed(uint8_t byte, uint32_t nowMs) {
     if (byte == EOT) {
       send(ACK);
       out = nullptr;
-      return started ? XM_DONE : XM_CANCELLED;
+      return started ? XM_DONE : XM_CANCELED;
     }
     if (byte == CAN) {
       out = nullptr;
       why = "the sender cancelled";
-      return XM_CANCELLED;
+      return XM_CANCELED;
     }
     if (byte != SOH && byte != STX) return XM_WAITING;   // noise between blocks
     started = true;

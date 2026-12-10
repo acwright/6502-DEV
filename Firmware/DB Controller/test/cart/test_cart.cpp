@@ -161,7 +161,7 @@ int main(void) {
     checkByte(cart.read(0xD000), 0x05, "$85 mirrors bank 5");
     checkByte(cart.bank(), 0x85, "and the register still holds $85");
 
-    // B6 selects U2, which a 128K cart has not got: open bus, modelled as $FF.
+    // B6 selects U2, which a 128K cart has not got: open bus, modeled as $FF.
     cart.write(0xE000, 0x40);
     checkByte(cart.read(0xD000), 0xFF, "the absent U2 reads open bus");
     checkByte(cart.read(0xC000), 0xFF, "open bus all the way across the window");
@@ -208,7 +208,7 @@ int main(void) {
     programByte(cart, 0x0E, 0xC010, 0xF0);
     cart.write(0xE000, 0x0E);
     checkByte(cart.read(0xC010), 0x00, "a byte programmed into the live window reads back");
-    checkByte(cart.read(0xC011), 0x0E, "and its neighbour is untouched");
+    checkByte(cart.read(0xC011), 0x0E, "and its neighbor is untouched");
 
     // Byte program clears bits only. A program that expects a 0 bit back as a 1
     // without an erase is a bug on hardware, and has to be one here too.

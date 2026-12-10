@@ -65,7 +65,7 @@ class SerialCard: public IO {
     uint8_t rxPollCounter;
 
     // The R6551's DTR gate on the receiver and the transmitter; see the
-    // comments on their definitions for what is and is not modelled
+    // comments on their definitions for what is and is not modeled
     bool receiverEnabled();
     bool transmitterEnabled();
 
