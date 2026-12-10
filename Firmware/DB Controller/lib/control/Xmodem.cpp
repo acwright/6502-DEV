@@ -70,7 +70,7 @@ XmodemReceiver::Event XmodemReceiver::feed(uint8_t byte, uint32_t nowMs) {
     }
     if (byte == CAN) {
       out = nullptr;
-      why = "the sender cancelled";
+      why = "the sender canceled";
       return XM_CANCELED;
     }
     if (byte != SOH && byte != STX) return XM_WAITING;   // noise between blocks

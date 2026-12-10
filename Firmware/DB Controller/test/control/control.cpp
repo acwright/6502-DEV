@@ -387,11 +387,11 @@ static void testMenu() {
   CHECK(file.size() == 256 && file.compare(0, 18, "uploaded by XMODEM") == 0 && file.compare(128, 16, "the second block") == 0,
         "the file uploaded by XMODEM");
   s = rig.menu("lrX\r\x1b");
-  CHECK(has(s, "Cancelled.") && readFile("/ROMs/X.part") == "<none>", "Escape before the first block doesn't cancel");
+  CHECK(has(s, "Canceled.") && readFile("/ROMs/X.part") == "<none>", "Escape before the first block doesn't cancel");
   s = rig.menu("lr\x1b");
-  CHECK(has(s, "Cancelled."), "Escape at the name doesn't cancel");
+  CHECK(has(s, "Canceled."), "Escape at the name doesn't cancel");
   s = rig.menu("lc\r");
-  CHECK(has(s, "Cancelled."), "an empty name doesn't cancel");
+  CHECK(has(s, "Canceled."), "an empty name doesn't cancel");
 }
 
 static void testAgent() {

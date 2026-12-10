@@ -45,7 +45,7 @@ void Menu::feed(uint8_t byte) {
     case KEYS: key((char)byte); break;
     case UPLOAD_FOLDER: {
       const char c = (char)(byte | 0x20);
-      if (byte == 0x1B) { mode = KEYS; out.line("Cancelled."); break; }
+      if (byte == 0x1B) { mode = KEYS; out.line("Canceled."); break; }
       if (c != 'r' && c != 'c' && c != 'a') break;
       uploadFolder = c == 'r' ? FOLDER_ROMS : c == 'c' ? FOLDER_CARTS : FOLDER_PROGRAMS;
       nameLength = 0;
@@ -409,7 +409,7 @@ void Menu::uploadName(uint8_t byte) {
   if (byte == 0x1B) {
     mode = KEYS;
     out.line();
-    out.line("Cancelled.");
+    out.line("Canceled.");
   } else if (byte == 0x08 || byte == 0x7F) {
     if (nameLength) {
       nameLength--;
@@ -419,7 +419,7 @@ void Menu::uploadName(uint8_t byte) {
     out.line();
     if (nameLength == 0) {
       mode = KEYS;
-      out.line("Cancelled.");
+      out.line("Canceled.");
       return;
     }
     name[nameLength] = 0;
@@ -447,7 +447,7 @@ void Menu::uploadXmodem(uint8_t byte) {
     cmd.uploadCancel();
     mode = KEYS;
     out.line();
-    out.line("Cancelled.");
+    out.line("Canceled.");
     return;
   }
   const XmodemReceiver::Event e = xmodem.feed(byte, hal_millis());
@@ -471,6 +471,6 @@ void Menu::uploadXmodem(uint8_t byte) {
     else problem(status);
   } else {
     cmd.uploadCancel();
-    out.printf("The upload went wrong: %s.\r\n", xmodem.problem()[0] ? xmodem.problem() : "cancelled");
+    out.printf("The upload went wrong: %s.\r\n", xmodem.problem()[0] ? xmodem.problem() : "canceled");
   }
 }
