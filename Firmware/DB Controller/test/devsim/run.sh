@@ -12,7 +12,7 @@
 # core doesn't, so its frames fall on other cycles.
 #
 # Reads, from beside this repository unless set:
-#   EMULATOR  6502-EMULATOR: BIOS 1.8, Wizards Lab and the goldens
+#   EMULATOR  AC6502-EMULATOR: BIOS 1.8, Wizards Lab and the goldens
 #   ASM       AC6502-ASM: BankedDemo's source
 # and needs cc65 (ca65, ld65) and python3.
 set -euo pipefail
@@ -23,14 +23,14 @@ BUILD="$HERE/build"
 rm -rf "$BUILD"
 mkdir -p "$BUILD"
 
-EMULATOR="$(cd "${EMULATOR:-../../../../../../NodeJS/6502-EMULATOR}" && pwd)"
+EMULATOR="$(cd "${EMULATOR:-../../../../../../NodeJS/AC6502-EMULATOR}" && pwd)"
 ASM="$(cd "${ASM:-../../../../../../Assembly/AC6502-ASM}" && pwd)"
 GOLDENS="$EMULATOR/src/tests/goldens/tms9918a"
 BIOS="$EMULATOR/src/renderer/public/roms/BIOS.bin"
 BIOS_1_8=03dc44223ffc1138faeb57e9df5c531a9dffb1ae   # shasum of AC6502-BIOS's v1.8 BIOS.bin
 
 if [[ ! -f "$GOLDENS/bios/ok.vram.bin" || ! -f "$ASM/BankedDemo/BankedDemo.asm" ]]; then
-  echo "6502-EMULATOR or AC6502-ASM is not where it was looked for, so devsim was NOT tested. Set EMULATOR and ASM."
+  echo "AC6502-EMULATOR or AC6502-ASM is not where it was looked for, so devsim was NOT tested. Set EMULATOR and ASM."
   exit 1
 fi
 if [[ "$(shasum "$BIOS" | cut -d' ' -f1)" != "$BIOS_1_8" ]]; then

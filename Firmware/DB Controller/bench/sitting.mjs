@@ -26,7 +26,7 @@
 // given; 6502.local for sitting 3); --banked-cart FILE
 // a banked cart to send (BankedDemo-512K is built from AC6502-ASM when it's
 // there); --output-board: the video and the sound chip are on one board (the
-// VCS Output Board), fitted at the video step; --emulator DIR 6502-EMULATOR (for BIOS 1.8 and Wizards Lab with
+// VCS Output Board), fitted at the video step; --emulator DIR AC6502-EMULATOR (for BIOS 1.8 and Wizards Lab with
 // --devsim, and the ROM file the checks compare against).
 //
 // --from STEP and --to STEP run only the steps from one to the other (1.5, say),
@@ -84,7 +84,7 @@ if (![1, 2, 3].includes(SITTING)) {
 const DEVSIM = flag('--devsim')
 const ASK_NOTHING = DEVSIM || flag('--yes')
 const OUTPUT_BOARD = flag('--output-board')
-const emulator = resolve(option('--emulator', process.env.EMULATOR ?? join(repo, '../../NodeJS/6502-EMULATOR')))
+const emulator = resolve(option('--emulator', process.env.EMULATOR ?? join(repo, '../../NodeJS/AC6502-EMULATOR')))
 const asmRepo = resolve(option('--asm', join(repo, '../../Assembly/AC6502-ASM')))
 const biosFile = join(emulator, 'src/renderer/public/roms/BIOS.bin')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -153,7 +153,7 @@ async function stopDevsim() {
 
 if (DEVSIM) {
   if (!existsSync(biosFile)) {
-    console.error(`6502-EMULATOR isn't at ${emulator}: --devsim needs its BIOS 1.8 and Wizards Lab. Give --emulator DIR.`)
+    console.error(`AC6502-EMULATOR isn't at ${emulator}: --devsim needs its BIOS 1.8 and Wizards Lab. Give --emulator DIR.`)
     process.exit(1)
   }
   execFileSync(join(firmware, 'devsim/build.sh'))

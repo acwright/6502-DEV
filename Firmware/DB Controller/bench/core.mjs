@@ -49,7 +49,7 @@ const TOOLS = join(homedir(), '.platformio/packages/tool-teensy')
 const LOADER = join(TOOLS, 'teensy_loader_cli')
 const HEX = process.argv.includes('--hex') ? process.argv[process.argv.indexOf('--hex') + 1] : join(project, `.pio/build/${ENV}/firmware.hex`)
 const IMAGES = join(project, 'bench/build/core')
-const SUITES = process.env.CPU_SUITES ?? join(project, '../../../../NodeJS/6502-EMULATOR/test-suites')
+const SUITES = process.env.CPU_SUITES ?? join(project, '../../../../NodeJS/AC6502-EMULATOR/test-suites')
 const BIOS_REPO = process.env.BIOS_REPO ?? join(project, '../../../../Assembly/AC6502-BIOS')
 const PJRC = 0x16c0
 
@@ -72,7 +72,7 @@ function images() {
   mkdirSync(IMAGES, { recursive: true })
   for (const f of ['6502_functional_test.bin', '65C02_extended_opcodes_test.bin']) {
     const from = join(SUITES, 'klaus', f)
-    if (!existsSync(from)) throw new Error(`${from} is missing: 6502-EMULATOR's npm run fetch:conformance fetches it (or set CPU_SUITES)`)
+    if (!existsSync(from)) throw new Error(`${from} is missing: AC6502-EMULATOR's npm run fetch:conformance fetches it (or set CPU_SUITES)`)
     copyFileSync(from, join(IMAGES, f))
   }
   // BIOS 1.8: AC6502-BIOS's v1.x branch, built in a scratch folder (the repository's own checkout is left alone).

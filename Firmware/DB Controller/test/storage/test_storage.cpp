@@ -3,7 +3,7 @@
 //
 // The reference is the SD controller firmware that answers on the bus as a
 // card does (AC6502-COB `Firmware/SCP Controller/core/ata.c` and `identify.c`).
-// 6502-EMULATOR's Storage.ts and the PicoCalc's storage.c follow the same card,
+// AC6502-EMULATOR's Storage.ts and the PicoCalc's storage.c follow the same card,
 // with the same checks. The checks down to the busy ones are the DB Emulator's
 // (each one of the five places AC6502-DEV#1 found the model differing from a
 // card, or a fault found with them), run here with loop()'s part played by

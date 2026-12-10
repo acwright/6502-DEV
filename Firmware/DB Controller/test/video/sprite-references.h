@@ -1,4 +1,4 @@
-// Written by make-sprite-references.mjs from 6502-EMULATOR's TMS9918A.ts. Don't edit.
+// Written by make-sprite-references.mjs from AC6502-EMULATOR's TMS9918A.ts. Don't edit.
 // { seed, CRC-32 of the frame's palette indices, sprite status (bits 6-0) }
 struct SpriteReference { uint32_t seed; uint32_t crc; uint8_t status; };
 static const SpriteReference SPRITE_REFERENCES[] = {

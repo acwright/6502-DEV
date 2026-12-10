@@ -8,7 +8,7 @@
 // DEV isn't answering and comes back when the network does. Any script error
 // or console error fails it. A screenshot is left in build/page.png.
 //
-// Reads BIOS 1.8 and Wizards Lab from 6502-EMULATOR (EMULATOR, as test/devsim).
+// Reads BIOS 1.8 and Wizards Lab from AC6502-EMULATOR (EMULATOR, as test/devsim).
 // Needs Google Chrome (CHROME names another).
 import { spawn, execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
@@ -19,11 +19,11 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '../..')
 const tools = resolve(root, '../../Tools/bench')
-const emulator = resolve(process.env.EMULATOR ?? resolve(root, '../../../../NodeJS/6502-EMULATOR'))
+const emulator = resolve(process.env.EMULATOR ?? resolve(root, '../../../../NodeJS/AC6502-EMULATOR'))
 const bios = join(emulator, 'src/renderer/public/roms/BIOS.bin')
 const cart = join(emulator, 'src/tests/fixtures/WizardsLab.crt')
 const { openChrome, CHROME } = await import(join(here, 'chrome.mjs'))
-for (const [what, path] of [['6502-EMULATOR', bios], ['Chrome', CHROME]]) {
+for (const [what, path] of [['AC6502-EMULATOR', bios], ['Chrome', CHROME]]) {
   if (!existsSync(path)) {
     console.log(`${what} is not at ${path}, so the page was NOT tested.`)
     process.exit(1)

@@ -1,4 +1,4 @@
-// devsim's TMS9918A against 6502-EMULATOR's TMS9918A goldens.
+// devsim's TMS9918A against AC6502-EMULATOR's TMS9918A goldens.
 //
 // Each golden is a moment of a real program on the emulator's TMS9918A: its
 // VRAM, its registers, the frame as palette indices and the name table as text.

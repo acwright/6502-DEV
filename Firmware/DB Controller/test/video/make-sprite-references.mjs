@@ -1,9 +1,9 @@
-// Draws the random sprite scenes of sprites.cpp with 6502-EMULATOR's TMS9918A
+// Draws the random sprite scenes of sprites.cpp with AC6502-EMULATOR's TMS9918A
 // model and writes what it drew to sprite-references.h: one CRC-32 of the
 // frame's palette indices and the sprite status for each scene.
 //
 // The emulator's goldens have no sprite on screen, so this is how devsim's
-// TMS9918A is held to the emulator's sprites. It needs 6502-EMULATOR beside
+// TMS9918A is held to the emulator's sprites. It needs AC6502-EMULATOR beside
 // this repository (or EMULATOR=path) with its node_modules:
 //
 //   node make-sprite-references.mjs
@@ -16,7 +16,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const emulator = process.env.EMULATOR ?? join(here, '../../../../../../NodeJS/6502-EMULATOR')
+const emulator = process.env.EMULATOR ?? join(here, '../../../../../../NodeJS/AC6502-EMULATOR')
 const out = mkdtempSync(join(tmpdir(), 'tms-'))
 const bundle = join(out, 'tms.mjs')
 execFileSync(join(emulator, 'node_modules/.bin/esbuild'),
@@ -83,7 +83,7 @@ for (let seed = 1; seed <= SCENES; seed++) {
 }
 
 writeFileSync(join(here, 'sprite-references.h'),
-`// Written by make-sprite-references.mjs from 6502-EMULATOR's TMS9918A.ts. Don't edit.
+`// Written by make-sprite-references.mjs from AC6502-EMULATOR's TMS9918A.ts. Don't edit.
 // { seed, CRC-32 of the frame's palette indices, sprite status (bits 6-0) }
 struct SpriteReference { uint32_t seed; uint32_t crc; uint8_t status; };
 static const SpriteReference SPRITE_REFERENCES[] = {

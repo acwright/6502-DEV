@@ -5,7 +5,7 @@
 
 // The TMS9918A on the Video Card, for devsim.
 //
-// A port of 6502-EMULATOR's TMS9918A.ts (itself vrEmuTms9918 by Troy Schrapel),
+// A port of AC6502-EMULATOR's TMS9918A.ts (itself vrEmuTms9918 by Troy Schrapel),
 // drawing the same 320 x 240 frame of palette indices, so it is held to the
 // same goldens (test/video/). One difference, for the chip: the frame flag is
 // set at the end of every active display, and register 1's interrupt enable

@@ -509,7 +509,7 @@ void Cart::command(uint8_t chip, uint32_t at, uint8_t value) {
 // loops still terminate, because a read after the write already returns data.
 // The consequence is in the README's accuracy notes: a self-programming routine
 // that runs from ROM instead of RAM works here and hangs on real hardware.
-// 6502-EMULATOR models the window and is where that bug is meant to be caught.
+// AC6502-EMULATOR models the window and is where that bug is meant to be caught.
 void Cart::program(uint8_t chip, uint32_t at, uint8_t value) {
   uint32_t index = (uint32_t) chip * this->chipSize + at;
   uint8_t stored = this->data[index] & value;

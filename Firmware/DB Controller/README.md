@@ -87,7 +87,7 @@ devsim/build/devsim --sd SDFOLDER --until OK --type 'PRINT "HELLO"\r' --until HE
 `--screen` prints the screen as text and `--picture` saves it as a PNG. With `--pins`, the bus is the pin code
 driving the model of the board, and `devsim` stops at the first rule broken; `--late` makes the code late
 wherever the Teensy can be. The comment at the top of [`devsim/main.cpp`](devsim/main.cpp) lists every option
-and step. The TMS9918A test card is a port of 6502-EMULATOR's, held to the same pictures.
+and step. The TMS9918A test card is a port of AC6502-EMULATOR's, held to the same pictures.
 
 **The network,** in [`lib/net/`](lib/net/NetServer.h): the same commands over Ethernet, as a POST. The body is one
 agent-port line, and the answer is the agent port's line of JSON. It is written for the DEV's rule that the network
@@ -257,7 +257,7 @@ test/run.sh quick    # only what needs nothing from another repository
 test/run.sh sittings # the three bench sittings' scripts against devsim, about half an hour
 ```
 
-The full run reads 6502-EMULATOR (its CPU test suites, BIOS 1.8, a cart and its goldens) and AC6502-ASM
+The full run reads AC6502-EMULATOR (its CPU test suites, BIOS 1.8, a cart and its goldens) and AC6502-ASM
 (BankedDemo's source), expected beside the `Kicad/` folder that holds this repository, and needs cc65 and
 python3. Each folder's `run.sh` names what it reads and how to point it elsewhere.
 
@@ -270,7 +270,7 @@ python3. Each folder's `run.sh` names what it reads and how to point it elsewher
 | `test/bus/` | the pin code against the model of the board. Each program runs twice, through the pins and with the cards called directly, and must end the same: every kind of access with the RAM switched off and the COB Memory Card on the bus, a 65C22 (the GPIO Card's) and its timer, a card holding `RDY`, the SID, interrupts from the cards, a reset, Run, Stop and Step at random moments, and clocks from 1 MHz to 1 Hz. The code is made late wherever the Teensy can be late, at random and then at every such point in turn. A core slower than `PHI2` must catch up by moving to the period under way, and learn how long a cycle's end takes, with every rule kept. Then each rule is broken on purpose, 26 ways, and each must be caught. `run.sh whole` runs Klaus Dormann's functional test to its end with the RAM switched off, every cycle on the bus |
 | `test/control/` | the commands, the settings file, uploads (good, short, out of order, the wrong CRC, the wrong place), the XMODEM receiver, the menu's keys and every agent command; then, in the full run, every agent command again against `devsim --serve` through the bench tools' own client, BASIC typed on the console, and an upload through the menu by XMODEM |
 | `test/net/` | the network's request parser, with good requests, every refusal, every request cut off at every byte, and 600,000 random and mangled ones, under the address and undefined-behaviour sanitizers; then the server through real sockets with the computer running behind it: every command, every refusal, requests too slow, silent, dripped a byte at a time, cut off, reset, two in one, answers not read, several clients at once, the network turned off and on from each port, a late address, and no connection left open. Then each rule is broken on purpose, 15 ways, and each must be caught. The page is sent whole from its built-in copy, across many passes, a browser's copy is answered 304, and a browser that stops reading is dropped. `run.sh full` runs every agent command over the network against `devsim`, and the page in headless Chrome (`page.mjs`): every control, checked against what the agent port then says; an upload byte for byte; only grays and Bebas Neue; a reload answered 304; the network turned off from the page and back. `run.sh stability` is the stability check before the board: 100,000 commands from four clients, each answer checked, with clients misbehaving meanwhile and the page open in two browsers, the agent port and BASIC answering throughout, the clock at 1 MHz, and devsim's memory and open files the same at the end |
-| `test/video/` | `devsim`'s TMS9918A against 6502-EMULATOR's goldens, every pixel, and its sprites against the emulator's model in 40 random scenes |
+| `test/video/` | `devsim`'s TMS9918A against AC6502-EMULATOR's goldens, every pixel, and its sprites against the emulator's model in 40 random scenes |
 | `test/devsim/` | `devsim` on the released BIOS 1.8: the emulator's TMS9918A goldens replayed, every byte of video memory the same at every checkpoint (the BIOS to its prompt, typing and scrolling, and the Wizards Lab cart playing itself); a file saved and loaded on the Storage Card, and again after a power-off; a program run; BankedDemo-512K through all eight banks; all 512 KB of the RAM Card; and the USB keyboard. All of it three times: with the cards called directly, through the pins and the model of the board, and through the pins made late |
 
 ## Licence

@@ -16,8 +16,8 @@ failure. A test suite that cannot be found makes `run.sh` fail, so a missing sui
 - **A C compiler** (`cc`), which macOS has once the command line tools are installed.
 - **cc65**, for `ca65` and `ld65`, to build Klaus Dormann's interrupt test: `brew install cc65`.
 - **The third-party test suites.** These are not in this repository: Tom Harte's alone is about a gigabyte.
-  6502-EMULATOR downloads them into its `test-suites/` folder with `npm run fetch:conformance`, and `run.sh`
-  reads them from there, expecting 6502-EMULATOR to be checked out at `NodeJS/6502-EMULATOR` beside the
+  AC6502-EMULATOR downloads them into its `test-suites/` folder with `npm run fetch:conformance`, and `run.sh`
+  reads them from there, expecting AC6502-EMULATOR to be checked out at `NodeJS/AC6502-EMULATOR` beside the
   `Kicad/` folder that holds this repository. If it is somewhere else, set `CPU_SUITES` to its `test-suites`
   folder:
 

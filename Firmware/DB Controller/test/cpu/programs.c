@@ -4,7 +4,7 @@
  * core cycle by cycle, from 64 KB of RAM.
  *
  * Usage: programs SUITE_DIR BUILD_DIR
- *   SUITE_DIR  6502-EMULATOR's test-suites/ (klaus/ and hmc/)
+ *   SUITE_DIR  AC6502-EMULATOR's test-suites/ (klaus/ and hmc/)
  *   BUILD_DIR  where run.sh assembled the interrupt test (its .bin and .lbl)
  *
  * Klaus's tests and AllSuiteA end in a trap: an instruction that jumps or

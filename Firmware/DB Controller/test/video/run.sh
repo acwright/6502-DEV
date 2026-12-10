@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# devsim's TMS9918A against 6502-EMULATOR's TMS9918A goldens, read from GOLDENS,
-# by default 6502-EMULATOR's src/tests/goldens beside this repository.
+# devsim's TMS9918A against AC6502-EMULATOR's TMS9918A goldens, read from GOLDENS,
+# by default AC6502-EMULATOR's src/tests/goldens beside this repository.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 mkdir -p build
 
-GOLDENS="${GOLDENS:-../../../../../../NodeJS/6502-EMULATOR/src/tests/goldens}"
+GOLDENS="${GOLDENS:-../../../../../../NodeJS/AC6502-EMULATOR/src/tests/goldens}"
 if [[ ! -f "$GOLDENS/tms9918a/bios/ok.idx.bin" ]]; then
   echo "The TMS9918A goldens are not in $GOLDENS, so they were NOT checked. Set GOLDENS."
   exit 1

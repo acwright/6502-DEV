@@ -5,7 +5,7 @@
 //
 // With --net, every command goes over the network instead (DevNet), as a POST.
 //
-// Reads BIOS 1.8 and Wizards Lab from 6502-EMULATOR (EMULATOR, as test/devsim).
+// Reads BIOS 1.8 and Wizards Lab from AC6502-EMULATOR (EMULATOR, as test/devsim).
 import { spawn, execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -15,11 +15,11 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '../..')
 const tools = resolve(root, '../../Tools/bench')
-const emulator = resolve(process.env.EMULATOR ?? resolve(root, '../../../../NodeJS/6502-EMULATOR'))
+const emulator = resolve(process.env.EMULATOR ?? resolve(root, '../../../../NodeJS/AC6502-EMULATOR'))
 const bios = join(emulator, 'src/renderer/public/roms/BIOS.bin')
 const cart = join(emulator, 'src/tests/fixtures/WizardsLab.crt')
 if (!existsSync(bios) || !existsSync(cart)) {
-  console.log(`6502-EMULATOR is not at ${emulator}, so the agent port was NOT tested. Set EMULATOR.`)
+  console.log(`AC6502-EMULATOR is not at ${emulator}, so the agent port was NOT tested. Set EMULATOR.`)
   process.exit(1)
 }
 

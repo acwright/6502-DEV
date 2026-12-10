@@ -1,4 +1,4 @@
-// devsim's TMS9918A's sprites, against 6502-EMULATOR's TMS9918A model.
+// devsim's TMS9918A's sprites, against AC6502-EMULATOR's TMS9918A model.
 //
 // The emulator's goldens have no sprite on screen, so these random scenes stand
 // in: random VRAM, registers in every mode but text, and sprite tables with

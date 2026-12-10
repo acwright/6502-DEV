@@ -17,7 +17,7 @@
 //
 // No card picker, no jumpers, and none of the Serial Card Pro's lines: the DEV
 // is one fixed card, and its USB port's own line state is not wired to it. With
-// every line at ground this agrees with the reference model, 6502-EMULATOR's
+// every line at ground this agrees with the reference model, AC6502-EMULATOR's
 // src/core/IO/ACIA.ts and SerialCard.ts, in all but the two places commented
 // below: transmitterEnabled() on TIC 00, and tick() on a byte that arrives
 // while the receiver is off.
@@ -49,7 +49,7 @@ bool SerialCard::receiverEnabled() {
 // buffer fills and then echoes through a routine that spins on TDRE. Turning
 // the transmitter off at TIC 00 would deadlock those on a long paste, where
 // today they merely get noisy. Adopt it once the DEV board pins a known ROM;
-// the reasoning, and the bench transcript behind it, are in 6502-EMULATOR's
+// the reasoning, and the bench transcript behind it, are in AC6502-EMULATOR's
 // src/core/IO/ACIA.ts.
 bool SerialCard::transmitterEnabled() {
   return (this->cmd & SC_CMD_DTR) != 0x00;

@@ -17,7 +17,7 @@
 //
 //   node stability.mjs [COMMANDS] [--browsers N]
 //
-// Reads BIOS 1.8 from 6502-EMULATOR (EMULATOR, as test/devsim).
+// Reads BIOS 1.8 from AC6502-EMULATOR (EMULATOR, as test/devsim).
 import { spawn, execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, copyFileSync } from 'node:fs'
 import { connect } from 'node:net'
@@ -28,10 +28,10 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '../..')
 const tools = resolve(root, '../../Tools/bench')
-const emulator = resolve(process.env.EMULATOR ?? resolve(root, '../../../../NodeJS/6502-EMULATOR'))
+const emulator = resolve(process.env.EMULATOR ?? resolve(root, '../../../../NodeJS/AC6502-EMULATOR'))
 const biosPath = join(emulator, 'src/renderer/public/roms/BIOS.bin')
 if (!existsSync(biosPath)) {
-  console.log(`6502-EMULATOR is not at ${emulator}, so the network was NOT tested. Set EMULATOR.`)
+  console.log(`AC6502-EMULATOR is not at ${emulator}, so the network was NOT tested. Set EMULATOR.`)
   process.exit(1)
 }
 const args = process.argv.slice(2)

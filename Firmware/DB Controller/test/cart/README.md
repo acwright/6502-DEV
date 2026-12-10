@@ -18,7 +18,7 @@ is shimmed: the cart compiled here is the cart that runs on the Teensy.
 ## The fixtures
 
 `fixtures/` is a copy of `AC6502-VCS Firmware/FH Programmer/host/test/fixtures/`, the shared
-oracle. 6502-EMULATOR's tests, the PicoCalc port's, `6502-flash`'s own and these all check
+oracle. AC6502-EMULATOR's tests, the PicoCalc port's, `6502-flash`'s own and these all check
 against **those files** rather than against each other, which is the only way four
 implementations of one contract end up agreeing rather than sharing a bug.
 

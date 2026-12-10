@@ -1,7 +1,7 @@
 // images.S: the memory images the core build carries in flash, so it needs no
 // SD card. bench/core.mjs `images` puts them in bench/build/core/ (not kept in
 // the repository): Klaus Dormann's functional and 65C02 extended-opcode tests
-// (64 KB each, from 6502-EMULATOR's test-suites, as test/cpu uses them) and
+// (64 KB each, from AC6502-EMULATOR's test-suites, as test/cpu uses them) and
 // BIOS 1.8 (32 KB, built from AC6502-BIOS's v1.x branch). Paths are from the
 // project folder, where PlatformIO runs the assembler.
 
