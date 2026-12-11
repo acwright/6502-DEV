@@ -19,7 +19,7 @@ A step that needs a card an earlier step fitted asks for it when it comes first.
 
 ```sh
 node bench/sitting.mjs 1 --devsim --from 1.5 --to 1.6
-node bench/sitting.mjs 1 --session dbc-sitting1 --from 1.5 --fitted --scope 192.168.0.124 --answers answers.txt
+node bench/sitting.mjs 1 --session dbc-sitting1 --from 1.5 --fitted --scope 192.168.0.124 --scope-archive DIR --answers answers.txt
 ```
 
 - `--fitted`: the cards the steps ask for are on the Backplane already, so no power-off is asked for to fit one.
@@ -32,8 +32,9 @@ node bench/sitting.mjs 1 --session dbc-sitting1 --from 1.5 --fitted --scope 192.
   chip's and the sound chip's reads against the moment the byte is taken; 1.4 then asks for CH3 on RESB and a
   power-off, and keeps RESB against PHI2 from the power coming back to RESB's release. 1.9 times the PC while RDY is
   held, and 1.10 measures PHI2 at each slow clock. Probes go on J7 only: with the VCS Output Board on its ribbon in J7,
-  there are none, so the scope's steps come before it. The captures are kept in 6502-WORKING `archive/dev/sitting1-scope/` (bulk,
-  not git); `scope.py analyze bus FILE` reads one again.
+  there are none, so the scope's steps come before it. The captures are bulk, so they are kept off the repository, on
+  the owner's Mac: `--scope-archive DIR`, which `--scope` needs, names the folder. `scope.py analyze bus FILE` reads
+  one again.
 - On the guarded release (`devboard_guard`), each step is watched by its guard: a reset or a watchdog warning during a
   step fails it; late batches, slow seconds and moved cycles are noted.
 

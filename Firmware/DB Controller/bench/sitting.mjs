@@ -42,6 +42,8 @@
 // finished, so the polling over USB isn't part of the test.
 // --scope HOST: the DS1054Z on the network, its CH1 on PHI2. 1.10 measures PHI2
 // at each slow clock with it (bench/scope.py), rather than asking.
+// --scope-archive DIR: the folder the scope's captures are saved in. They are
+// bulk, kept off the repository, so there is no default: --scope needs it.
 //
 // On the guarded release (devboard_guard) each step is watched by its guard: a
 // reset or a watchdog warning during a step fails it, with the guard's record;
@@ -95,6 +97,11 @@ const FITTED = flag('--fitted')
 const ANSWERS = option('--answers')
 const SAY = flag('--say')
 const SCOPE = option('--scope')
+const SCOPE_ARCHIVE = option('--scope-archive')
+if (SCOPE && !SCOPE_ARCHIVE) {
+  console.error('--scope needs --scope-archive DIR: the folder to save the scope\'s captures in, off the repository')
+  process.exit(2)
+}
 const QUIET_MS = Number(option('--quiet', '0'))
 
 // Each sitting's steps, in order: --from and --to name one of them.
@@ -451,7 +458,7 @@ async function selftest(label) {
 // --- The scope's steps (--scope): dev-scope's pattern on the bus, captured once and shared. ---
 
 const ns = (s) => (s ? (s.min === s.max ? `${s.min} ns` : `${s.min}-${s.max} ns (median ${s.median})`) : '-')
-const scopeArchive = resolve(option('--scope-archive', join(repo, '../../../Desktop/6502-WORKING/archive/dev/sitting1-scope')))
+const scopeArchive = SCOPE_ARCHIVE && resolve(SCOPE_ARCHIVE)
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
 function saveTo(kind) {
   mkdirSync(scopeArchive, { recursive: true })
