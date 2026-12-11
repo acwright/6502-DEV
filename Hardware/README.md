@@ -3,7 +3,7 @@
 The KiCad design of the DEV Board, with a folder for each revision inside its folder. This page has the board in
 detail, and what applies to every board on the bus. Which revision to make is in the
 [front README](../README.md#which-revision-to-make), and every revision's history is in
-[REVISIONS.md](../REVISIONS.md). The design opens in KiCad 7.0 or later.
+[REVISIONS.md](../REVISIONS.md). The design opens in KiCad 10 or later.
 
 A DEV is the DEV Board with a standard passive Backplane from [AC6502-COB](https://github.com/AC6502/AC6502-COB) on its bus connector (J5), and on the Backplane a VGA Card and a Sound Card, for picture and sound, with any other card the builder adds. The [VCS Output Board](https://github.com/AC6502/AC6502-VCS), on J5's ribbon in the Backplane's place, gives picture and sound too, with its video and sound chips at IO 8 (`$9C00`) and IO 7 (`$9800`): a DEV was tested that way.
 
