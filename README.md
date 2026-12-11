@@ -19,6 +19,8 @@ or a card, isn't working.
   Teensy. Each stand-in can be switched off, so that a real card takes its window.
 - **Bus:** a 40-pin bus connector for a Backplane's ribbon, and a card slot for one card on the board.
 - **Storage:** a microSD card on the Teensy, for ROMs, cartridges, programs and the Storage Card's disk.
+  Cartridges load only from the SD card, as image files. The DEV doesn't read `HRDB` (bus pins 4 and 6), so a real
+  cartridge in the card slot or on the Backplane doesn't switch out the ROM.
 - **Keyboard and joystick:** a USB host port for a keyboard, or an Xbox One or Xbox 360 controller.
 - **Network:** Ethernet, with a control page at `http://6502.local/`.
 - **Buttons:** Run/Stop, Step, Clock and Reset.
@@ -85,6 +87,8 @@ Then start with [the DEV in the docs](https://docs.ac6502.org/family/dev).
   **[Production/README.md](Production/README.md)**, **[Libraries/README.md](Libraries/README.md)** and
   **[Bench/README.md](Bench/README.md)** (every bench session on the DEV).
 - **Schematics** as PDFs, in [Schematics/](Schematics/).
+- **[Docs/CONTRIBUTING.md](Docs/CONTRIBUTING.md):** changing a board or a data file, the files the tools write,
+  and the checks to run.
 
 AC6502 is a family of five 65C02 computers: see [ac6502.org](https://ac6502.org) and
 [the family in the docs](https://docs.ac6502.org/family/).
