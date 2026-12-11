@@ -1,7 +1,7 @@
 # The DB Controller at the bench
 
 Three sittings, each a script that does every step the tools can and asks for the rest. Each run is logged in
-AC6502-DEV's `Bench/LOG.md`, as every bench run is (`Tools/bench/README.md`, *A session*).
+AC6502-DEV's `Bench/LOG.md`, as every bench run is (forge's `bench/README.md`, *A session*).
 
 ```sh
 cd "Firmware/DB Controller"

@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '../..')
-const tools = resolve(root, '../../Tools/bench')
+const bench = resolve(process.env.FORGE ?? resolve(root, '../../../AC6502-FORGE'), 'bench')
 const emulator = resolve(process.env.EMULATOR ?? resolve(root, '../../../AC6502-EMULATOR'))
 const biosPath = join(emulator, 'src/renderer/public/roms/BIOS.bin')
 if (!existsSync(biosPath)) {
@@ -40,8 +40,8 @@ const BROWSERS = browsersAt >= 0 ? Number(args.splice(browsersAt, 2)[1]) : 0
 const TOTAL = Number(args[0] ?? 100000)
 const WORKERS = 4
 
-const { DevAgent, DevNet } = await import(join(tools, 'lib/dev.mjs'))
-const { Ace } = await import(join(tools, 'lib/ace.mjs'))
+const { DevAgent, DevNet } = await import(join(root, 'tools/dev.mjs'))
+const { Ace } = await import(join(bench, 'lib/ace.mjs'))
 const { openChrome } = await import(join(here, 'chrome.mjs'))
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 

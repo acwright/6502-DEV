@@ -18,7 +18,6 @@ import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '../..')
-const tools = resolve(root, '../../Tools/bench')
 const emulator = resolve(process.env.EMULATOR ?? resolve(root, '../../../AC6502-EMULATOR'))
 const bios = join(emulator, 'src/renderer/public/roms/BIOS.bin')
 const cart = join(emulator, 'src/tests/fixtures/WizardsLab.crt')
@@ -52,7 +51,7 @@ let exited = null
 devsim.on('exit', (code) => { exited = code })
 for (let i = 0; i < 200 && !existsSync(join(ports, 'net')); i++) await sleep(50)
 process.env.DEV_PORTS = ports
-const { DevAgent, DevNet } = await import(join(tools, 'lib/dev.mjs'))
+const { DevAgent, DevNet } = await import(join(root, 'tools/dev.mjs'))
 const net = DevNet.open()
 const url = `http://${readFileSync(join(ports, 'net'), 'utf8').trim()}/`
 

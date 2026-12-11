@@ -20,7 +20,7 @@
 //                                          itself with the guard, its agent on the third port
 //
 // soak and prove are bench runs, logged in AC6502-DEV's Bench/ (--session NAME, --setup FILE on a session's
-// first run, --log-dir DIR), as every runner in Tools/bench is.
+// first run, --log-dir DIR), as every runner in forge's bench is.
 //
 // THE UPLOAD never needs the program button. teensy_loader_cli waits for the bootloader while this asks
 // for it: the core build's agent `bootloader` (which stretches the watchdog first), or, for another
@@ -33,14 +33,14 @@
 
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, writeFileSync, copyFileSync, rmSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { homedir } from 'node:os'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const project = join(here, '..')
-const tools = join(project, '../../Tools/bench')
-const { DevAgent, DevPort } = await import(join(tools, 'lib/dev.mjs'))
+const tools = resolve(process.env.FORGE ?? join(project, '../../../AC6502-FORGE'), 'bench')
+const { DevAgent, DevPort } = await import(join(project, 'tools/dev.mjs'))
 const { Session } = await import(join(tools, 'lib/benchlog.mjs'))
 
 const ENV = process.argv.includes('--env') ? process.argv[process.argv.indexOf('--env') + 1] : 'devboard_core'

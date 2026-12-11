@@ -1,7 +1,0 @@
-{
- "_about": "This repository's exceptions to Tools/offboard/offboard.json: headers that aren't off-board headers though their name says so (not_offboard_refs), and off-board headers accepted on another connector, with the reason (connector_accepted).",
- "not_offboard_refs": {},
- "connector_accepted": {
-  "DEV|DEV Board|J3": "Four buttons share one 2×4 header, drawn before the JST XH standard. The DEV Board keeps it as it is (owner, 2026-11-07). Its Rev 1.1 keeps it too."
- }
-}

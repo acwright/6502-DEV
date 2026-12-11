@@ -232,8 +232,8 @@ has none.
 **The settings** are in `/Settings.ini` on the SD card, read at power-on and rewritten when one changes: the ROM to
 start with (the last one loaded), the clock, whether to run at power-on, the network, and each switch.
 
-`devctl`, in AC6502-DEV's `Tools/bench/`, sends one agent line from the command line and prints the answer, or uploads
-a file: `node Tools/bench/devctl.mjs info`, `node Tools/bench/devctl.mjs upload FILE /ROMs/NAME`. With `--net`, it
+`devctl`, in [`tools/`](tools/), sends one agent line from the command line and prints the answer, or uploads
+a file: `node tools/devctl.mjs info`, `node tools/devctl.mjs upload FILE /ROMs/NAME`. With `--net`, it
 does the same over the network: `--net=192.168.1.5`, or `DEV_NET` set to the address.
 
 **On a Mac, with no board,** `devsim --serve` is the firmware with its three ports as pseudo-terminals:
@@ -241,7 +241,7 @@ does the same over the network: `--net=192.168.1.5`, or `DEV_NET` set to the add
 ```
 devsim/build/devsim --sd SDFOLDER --serve PORTS
 screen PORTS/menu 19200
-DEV_PORTS=PORTS node ../../Tools/bench/devctl.mjs info
+DEV_PORTS=PORTS node tools/devctl.mjs info
 ```
 
 It runs in real time at the clock, through the pin code and the model of the board, until Ctrl-C. A terminal,

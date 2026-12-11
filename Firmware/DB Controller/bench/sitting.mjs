@@ -67,8 +67,8 @@ import { lookup } from 'node:dns/promises'
 const here = dirname(fileURLToPath(import.meta.url))
 const firmware = resolve(here, '..')
 const repo = resolve(firmware, '../..')
-const tools = join(repo, 'Tools/bench')
-const { DevAgent, DevNet, devPorts, crc32 } = await import(join(tools, 'lib/dev.mjs'))
+const tools = resolve(process.env.FORGE ?? join(repo, '../AC6502-FORGE'), 'bench')
+const { DevAgent, DevNet, devPorts, crc32 } = await import(join(firmware, 'tools/dev.mjs'))
 const { Ace } = await import(join(tools, 'lib/ace.mjs'))
 const { Session } = await import(join(tools, 'lib/benchlog.mjs'))
 

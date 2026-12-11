@@ -1,6 +1,6 @@
 // Every agent command against devsim serving its three ports, through the bench
-// tools' own client (Tools/bench/lib/dev.mjs): what the README's table promises,
-// checked. Then BASIC on the console, as Tools/bench reaches it, and an upload
+// tools' own client (tools/dev.mjs): what the README's table promises,
+// checked. Then BASIC on the console, as forge's bench reaches it, and an upload
 // through the menu by XMODEM.
 //
 // With --net, every command goes over the network instead (DevNet), as a POST.
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '../..')
-const tools = resolve(root, '../../Tools/bench')
+const bench = resolve(process.env.FORGE ?? resolve(root, '../../../AC6502-FORGE'), 'bench')
 const emulator = resolve(process.env.EMULATOR ?? resolve(root, '../../../AC6502-EMULATOR'))
 const bios = join(emulator, 'src/renderer/public/roms/BIOS.bin')
 const cart = join(emulator, 'src/tests/fixtures/WizardsLab.crt')
@@ -23,7 +23,7 @@ if (!existsSync(bios) || !existsSync(cart)) {
   process.exit(1)
 }
 
-const { DevAgent, DevNet, DevPort, crc32 } = await import(join(tools, 'lib/dev.mjs'))
+const { DevAgent, DevNet, DevPort, crc32 } = await import(join(root, 'tools/dev.mjs'))
 const overNet = process.argv.includes('--net')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -161,7 +161,7 @@ try {
 
   // BASIC on the console, as the bench tools reach a machine: with DEV_PORTS
   // set, lib/ace.mjs takes devsim's console.
-  const { Ace } = await import(join(tools, 'lib/ace.mjs'))
+  const { Ace } = await import(join(bench, 'lib/ace.mjs'))
   await ask('reset')
   await sleep(1500)
   const ace = Ace.open()

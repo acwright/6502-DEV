@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The command layer, the settings, XMODEM, the menu and the agent port, on this
 # computer; then, with `full`, every agent command and the menu's upload against
-# devsim serving its ports, through Tools/bench's own client (agent.mjs).
+# devsim serving its ports, through devctl's own client (agent.mjs).
 #
 #   ./run.sh         the unit tests (needs nothing from another repository)
 #   ./run.sh full    and agent.mjs, which reads BIOS 1.8 from AC6502-EMULATOR
