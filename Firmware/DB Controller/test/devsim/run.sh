@@ -23,8 +23,8 @@ BUILD="$HERE/build"
 rm -rf "$BUILD"
 mkdir -p "$BUILD"
 
-EMULATOR="$(cd "${EMULATOR:-../../../../../../NodeJS/AC6502-EMULATOR}" && pwd)"
-ASM="$(cd "${ASM:-../../../../../../Assembly/AC6502-ASM}" && pwd)"
+EMULATOR="$(cd "${EMULATOR:-../../../../../AC6502-EMULATOR}" && pwd)"
+ASM="$(cd "${ASM:-../../../../../AC6502-ASM}" && pwd)"
 GOLDENS="$EMULATOR/src/tests/goldens/tms9918a"
 BIOS="$EMULATOR/src/renderer/public/roms/BIOS.bin"
 BIOS_1_8=03dc44223ffc1138faeb57e9df5c531a9dffb1ae   # shasum of AC6502-BIOS's v1.8 BIOS.bin

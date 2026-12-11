@@ -49,8 +49,8 @@ const TOOLS = join(homedir(), '.platformio/packages/tool-teensy')
 const LOADER = join(TOOLS, 'teensy_loader_cli')
 const HEX = process.argv.includes('--hex') ? process.argv[process.argv.indexOf('--hex') + 1] : join(project, `.pio/build/${ENV}/firmware.hex`)
 const IMAGES = join(project, 'bench/build/core')
-const SUITES = process.env.CPU_SUITES ?? join(project, '../../../../NodeJS/AC6502-EMULATOR/test-suites')
-const BIOS_REPO = process.env.BIOS_REPO ?? join(project, '../../../../Assembly/AC6502-BIOS')
+const SUITES = process.env.CPU_SUITES ?? join(project, '../../../AC6502-EMULATOR/test-suites')
+const BIOS_REPO = process.env.BIOS_REPO ?? join(project, '../../../AC6502-BIOS')
 const PJRC = 0x16c0
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))

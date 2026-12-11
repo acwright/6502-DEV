@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '../..')
 const tools = resolve(root, '../../Tools/bench')
-const emulator = resolve(process.env.EMULATOR ?? resolve(root, '../../../../NodeJS/AC6502-EMULATOR'))
+const emulator = resolve(process.env.EMULATOR ?? resolve(root, '../../../AC6502-EMULATOR'))
 const bios = join(emulator, 'src/renderer/public/roms/BIOS.bin')
 const cart = join(emulator, 'src/tests/fixtures/WizardsLab.crt')
 const { openChrome, CHROME } = await import(join(here, 'chrome.mjs'))

@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '../..')
 const tools = resolve(root, '../../Tools/bench')
-const emulator = resolve(process.env.EMULATOR ?? resolve(root, '../../../../NodeJS/AC6502-EMULATOR'))
+const emulator = resolve(process.env.EMULATOR ?? resolve(root, '../../../AC6502-EMULATOR'))
 const biosPath = join(emulator, 'src/renderer/public/roms/BIOS.bin')
 if (!existsSync(biosPath)) {
   console.log(`AC6502-EMULATOR is not at ${emulator}, so the network was NOT tested. Set EMULATOR.`)

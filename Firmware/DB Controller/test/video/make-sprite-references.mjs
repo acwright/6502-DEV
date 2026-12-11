@@ -16,7 +16,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const emulator = process.env.EMULATOR ?? join(here, '../../../../../../NodeJS/AC6502-EMULATOR')
+const emulator = process.env.EMULATOR ?? join(here, '../../../../../AC6502-EMULATOR')
 const out = mkdtempSync(join(tmpdir(), 'tms-'))
 const bundle = join(out, 'tms.mjs')
 execFileSync(join(emulator, 'node_modules/.bin/esbuild'),

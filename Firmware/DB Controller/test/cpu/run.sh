@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 mkdir -p build
 
-SUITES="${CPU_SUITES:-../../../../../../NodeJS/AC6502-EMULATOR/test-suites}"
+SUITES="${CPU_SUITES:-../../../../../AC6502-EMULATOR/test-suites}"
 CFLAGS=(-std=c99 -O2 -Wall -Wextra -Wpedantic -Werror -I ../../lib/w65c02)
 CORE=../../lib/w65c02/w65c02.c
 

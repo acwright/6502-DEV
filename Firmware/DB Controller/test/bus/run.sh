@@ -16,7 +16,7 @@ mkdir -p build
 LIB=../../lib
 BUS=$LIB/bus
 OUT=build/bus
-SUITES="${CPU_SUITES:-../../../../../../NodeJS/AC6502-EMULATOR/test-suites}"
+SUITES="${CPU_SUITES:-../../../../../AC6502-EMULATOR/test-suites}"
 SOURCES=(
   bus.cpp ../../devsim/board/DevBoard.cpp ../../devsim/cards/SID.cpp
   "$BUS/BusPins.cpp" "$BUS/BusRunner.cpp" "$BUS/mac/bus_hw_mac.cpp"
