@@ -10,7 +10,7 @@ W65C02S core of its own, one clock cycle at a time, and drives a real bus for th
 it, step it one instruction at a time and slow its clock, which makes it the quickest way to find out why a program,
 or a card, isn't working.
 
-**[Website](https://ac6502.org/dev)** · **[Docs](https://docs.ac6502.org/family/dev)** · **[Build it](#build-it)** · **[Buy boards](https://www.tindie.com/stores/acwrightdesign/)**
+**[Website](https://ac6502.org/dev)** · **[Docs](https://docs.ac6502.org/dev)** · **[Build it](#build-it)** · **[Buy boards](https://www.tindie.com/stores/acwrightdesign/)**
 
 ## What's on the board
 
@@ -75,7 +75,7 @@ Each revision carries one of three labels:
    [Firmware/README.md](Firmware/README.md) has the firmware.
 6. **House it,** if you like: the base plate, the top and the printed parts are in [CAD/README.md](CAD/README.md).
 
-Then start with [the DEV in the docs](https://docs.ac6502.org/family/dev).
+Then start with [the DEV in the docs](https://docs.ac6502.org/dev).
 
 ## More in this repository
 
@@ -90,8 +90,7 @@ Then start with [the DEV in the docs](https://docs.ac6502.org/family/dev).
 - **[Docs/CONTRIBUTING.md](Docs/CONTRIBUTING.md):** changing a board or a data file, the files the tools write,
   and the checks to run.
 
-AC6502 is a family of five 65C02 computers: see [ac6502.org](https://ac6502.org) and
-[the family in the docs](https://docs.ac6502.org/family/).
+AC6502 is a family of five 65C02 computers: see [ac6502.org](https://ac6502.org).
 
 ## License
 
